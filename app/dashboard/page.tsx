@@ -7,11 +7,13 @@ import {
   Compass,
   Headset,
   BookOpen,
+  SlidersHorizontal,
 } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
 import { validateAnswers, encodeAnswers } from "@/lib/answers";
 import { getProvider } from "@/lib/providers";
+import { listProfiles } from "@/lib/nextdns-api";
 import { ButtonLink } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "لوحتي" };
@@ -40,6 +42,7 @@ export default async function DashboardPage() {
     const answers = validateAnswers(row);
     return {
       id: row.id,
+      nextDnsId: row.nextDnsId,
       name: row.profileName || getProvider(row.recommendedId)?.name || "توصية",
       provider: getProvider(row.recommendedId),
       token: answers ? encodeAnswers(answers) : null,
@@ -48,6 +51,11 @@ export default async function DashboardPage() {
     };
   });
   const latestToken = profiles[0]?.token ?? null;
+
+  // Admins (the NextDNS account owner) see *every* profile in the account so
+  // they can configure any of them — including ones created directly in NextDNS.
+  const nextDnsProfiles =
+    user?.role === "admin" ? await listProfiles() : [];
 
   const status = activated
     ? {
@@ -164,23 +172,69 @@ export default async function DashboardPage() {
                     )}
                   </div>
                 </div>
-                {profile.token && (
-                  <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {profile.isNextDns && profile.nextDnsId && (
                     <Link
-                      href={`/result?a=${profile.token}`}
-                      className="rounded-full bg-brand-50 px-4 py-2 text-sm font-bold text-brand-600 transition-colors hover:bg-brand-100"
+                      href={`/dashboard/profiles/${profile.nextDnsId}`}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-4 py-2 text-sm font-bold text-teal-700 transition-colors hover:bg-teal-100"
                     >
-                      عرض التفاصيل
+                      <SlidersHorizontal className="size-4" />
+                      الإعدادات
                     </Link>
-                    <Link
-                      href={`/activate?a=${profile.token}`}
-                      className="rounded-full bg-brand-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-600"
-                    >
-                      التفعيل
-                    </Link>
-                  </div>
-                )}
+                  )}
+                  {profile.token && (
+                    <>
+                      <Link
+                        href={`/result?a=${profile.token}`}
+                        className="rounded-full bg-brand-50 px-4 py-2 text-sm font-bold text-brand-600 transition-colors hover:bg-brand-100"
+                      >
+                        عرض التفاصيل
+                      </Link>
+                      <Link
+                        href={`/activate?a=${profile.token}`}
+                        className="rounded-full bg-brand-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-600"
+                      >
+                        التفعيل
+                      </Link>
+                    </>
+                  )}
+                </div>
               </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* All NextDNS account profiles (admins/owner) */}
+      {nextDnsProfiles.length > 0 && (
+        <div>
+          <h2 className="mb-1 text-lg font-extrabold text-brand-800">
+            كل ملفاتك على NextDNS
+          </h2>
+          <p className="mb-3 text-sm text-ink-500">
+            جميع ملفات الحماية في حسابك على NextDNS — اضبط أيًّا منها مباشرة.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {nextDnsProfiles.map((p) => (
+              <Link
+                key={p.id}
+                href={`/dashboard/profiles/${p.id}`}
+                className="group flex items-center justify-between gap-3 rounded-2xl border border-border bg-white p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-card"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+                    <ShieldCheck className="size-5" />
+                  </span>
+                  <div>
+                    <div className="font-bold text-brand-800">{p.name}</div>
+                    <code className="font-latin text-xs text-ink-400">{p.id}</code>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 text-sm font-bold text-teal-700">
+                  <SlidersHorizontal className="size-4" />
+                  اضبط
+                </span>
+              </Link>
             ))}
           </div>
         </div>
