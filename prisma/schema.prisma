@@ -1,0 +1,87 @@
+// Weqaya data model (MongoDB via Prisma 6).
+//
+// Anticipates the platform vision: users, family/org accounts, providers,
+// and support all slot in without reshaping the public journey.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+/// A registered account. Roles gate the admin panel.
+model User {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("user") // user | admin
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  assessments Assessment[]
+
+  @@map("users")
+}
+
+/// One completed assessment from the public journey. Doubles as an
+/// anonymous lead + analytics record, and links to a user once they sign up.
+model Assessment {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  audience      String
+  block         String[]
+  priority      String
+  tech          String
+  devices       String[]
+  /// Interface language chosen per device (e.g. { "windows": "en" }); router excluded.
+  deviceLanguages Json?
+  /// Windows version when Windows is among the devices: win11 | win10 | win8 | win7.
+  windowsVersion String?
+  /// NextDNS customization (only when the block choices call for a profile).
+  apps          String[]
+  safeSearch    Boolean?
+  blockBypass   Boolean?
+  /// The provisioned NextDNS profile id, when one was created.
+  nextDnsId     String?
+  /// Human label for this protection profile — names the NextDNS profile and
+  /// separates a person's multiple profiles in the dashboard.
+  profileName   String?
+  recommendedId String
+  matchPercent  Int
+  activated     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user   User?   @relation(fields: [userId], references: [id])
+  userId String? @db.ObjectId
+
+  guidedRequest GuidedRequest?
+
+  @@map("assessments")
+}
+
+/// A request for a human to complete the setup ("guided activation").
+model GuidedRequest {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  name          String
+  phone         String
+  email         String?
+  country       String?
+  router        String?
+  devices       String[]
+  preferredTime String?
+  recommendedId String?
+  status        String   @default("new") // new | contacted | scheduled | done
+  note          String?
+
+  assessment   Assessment? @relation(fields: [assessmentId], references: [id])
+  assessmentId String?     @unique @db.ObjectId
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("guided_requests")
+}

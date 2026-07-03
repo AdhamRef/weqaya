@@ -1,0 +1,197 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  Users,
+  ClipboardCheck,
+  ShieldCheck,
+  Headset,
+  Database,
+} from "lucide-react";
+import { getDb } from "@/lib/prisma";
+import { getProvider } from "@/lib/providers";
+
+export const metadata: Metadata = { title: "لوحة الإدارة" };
+
+const STATUS_LABELS: Record<string, string> = {
+  new: "جديد",
+  contacted: "تم التواصل",
+  scheduled: "مجدول",
+  done: "منجز",
+};
+
+export default async function AdminOverviewPage() {
+  const db = getDb();
+  if (!db) return <DbNotice />;
+
+  const [users, assessments, activated, newRequests, recentReqs, recentRows] =
+    await Promise.all([
+      db.user.count().catch(() => 0),
+      db.assessment.count().catch(() => 0),
+      db.assessment.count({ where: { activated: true } }).catch(() => 0),
+      db.guidedRequest.count({ where: { status: "new" } }).catch(() => 0),
+      db.guidedRequest
+        .findMany({ orderBy: { createdAt: "desc" }, take: 6 })
+        .catch(() => []),
+      db.assessment
+        .findMany({ orderBy: { createdAt: "desc" }, take: 500 })
+        .catch(() => []),
+    ]);
+
+  // Provider distribution (tallied in-app to avoid connector groupBy quirks).
+  const dist = new Map<string, number>();
+  for (const r of recentRows) {
+    dist.set(r.recommendedId, (dist.get(r.recommendedId) ?? 0) + 1);
+  }
+  const topProviders = [...dist.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+
+  const activationRate =
+    assessments > 0 ? Math.round((activated / assessments) * 100) : 0;
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-extrabold text-brand-800 sm:text-3xl">
+          لوحة الإدارة
+        </h1>
+        <p className="mt-1 text-ink-500">القلب التشغيلي لمنصة وقاية.</p>
+      </div>
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat icon={ClipboardCheck} label="التقييمات" value={assessments} tone="brand" />
+        <Stat
+          icon={ShieldCheck}
+          label="تفعيلات مكتملة"
+          value={activated}
+          hint={`${activationRate}% معدل التفعيل`}
+          tone="mint"
+        />
+        <Stat icon={Headset} label="طلبات مساعدة جديدة" value={newRequests} tone="teal" />
+        <Stat icon={Users} label="المستخدمون" value={users} tone="brand" />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Recent guided requests */}
+        <div className="rounded-3xl border border-border bg-white p-6 shadow-soft">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-extrabold text-brand-800">أحدث طلبات المساعدة</h2>
+            <Link
+              href="/admin/requests"
+              className="text-sm font-bold text-brand-600 hover:text-brand-700"
+            >
+              عرض الكل
+            </Link>
+          </div>
+          {recentReqs.length === 0 ? (
+            <Empty text="لا توجد طلبات بعد." />
+          ) : (
+            <ul className="mt-4 divide-y divide-border">
+              {recentReqs.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-3 py-3">
+                  <div>
+                    <div className="font-bold text-brand-800">{r.name}</div>
+                    <div className="font-latin text-sm text-ink-400" dir="ltr">
+                      {r.phone}
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-600">
+                    {STATUS_LABELS[r.status] ?? r.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Provider distribution */}
+        <div className="rounded-3xl border border-border bg-white p-6 shadow-soft">
+          <h2 className="text-lg font-extrabold text-brand-800">
+            أكثر الحلول توصيةً
+          </h2>
+          {topProviders.length === 0 ? (
+            <Empty text="لا توجد بيانات بعد." />
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {topProviders.map(([id, count]) => {
+                const p = getProvider(id);
+                const pct = Math.round((count / recentRows.length) * 100);
+                return (
+                  <li key={id}>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-bold text-brand-800">
+                        {p?.name ?? id}
+                      </span>
+                      <span className="font-latin text-ink-400">{count}</span>
+                    </div>
+                    <div className="mt-1.5 h-2 rounded-full bg-ink-100">
+                      <div
+                        className="h-full rounded-full bg-linear-to-l from-mint-300 to-teal-400"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stat({
+  icon: Icon,
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: number;
+  hint?: string;
+  tone: "brand" | "mint" | "teal";
+}) {
+  const toneClass =
+    tone === "mint"
+      ? "bg-mint-100 text-mint-700"
+      : tone === "teal"
+        ? "bg-teal-100 text-teal-700"
+        : "bg-brand-50 text-brand-600";
+  return (
+    <div className="rounded-3xl border border-border bg-white p-5 shadow-soft">
+      <span className={"flex size-11 items-center justify-center rounded-2xl " + toneClass}>
+        <Icon className="size-6" />
+      </span>
+      <div className="mt-4 font-latin text-3xl font-extrabold text-brand-800">
+        {value}
+      </div>
+      <div className="text-sm font-bold text-ink-500">{label}</div>
+      {hint && <div className="mt-0.5 text-xs text-ink-400">{hint}</div>}
+    </div>
+  );
+}
+
+function Empty({ text }: { text: string }) {
+  return <p className="mt-6 text-center text-sm text-ink-400">{text}</p>;
+}
+
+function DbNotice() {
+  return (
+    <div className="mx-auto max-w-lg rounded-3xl border border-amber-200 bg-amber-50 p-8 text-center">
+      <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-amber-500 text-white">
+        <Database className="size-7" />
+      </div>
+      <h1 className="mt-5 text-xl font-extrabold text-brand-800">
+        قاعدة البيانات غير مهيّأة
+      </h1>
+      <p className="mt-2 text-sm leading-6 text-ink-600">
+        لعرض بيانات الإدارة، اضبط متغيّر <code className="font-latin">DATABASE_URL</code>{" "}
+        على عنوان MongoDB. عندها ستظهر التقييمات وطلبات المساعدة والمستخدمون هنا.
+      </p>
+    </div>
+  );
+}

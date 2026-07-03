@@ -1,0 +1,116 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { getDb } from "@/lib/prisma";
+import {
+  hashPassword,
+  verifyPassword,
+  startSession,
+  endSession,
+  type SessionUser,
+} from "@/lib/auth";
+import { decodeAnswers } from "@/lib/answers";
+import { provisionAndLink } from "@/lib/assessments";
+
+export interface AuthResult {
+  ok: boolean;
+  error?: string;
+  /** When the sign-up/login carried a finished assessment: the token to view
+   *  the result, and the saved assessment id (for activation analytics). */
+  token?: string;
+  assessmentId?: string;
+}
+
+/**
+ * If this auth request carried a finished assessment (the quiz gate), create
+ * the person's NextDNS profile + save the assessment against their new session.
+ */
+async function finalizeFromForm(
+  formData: FormData,
+  user: SessionUser,
+): Promise<{ token?: string; assessmentId?: string }> {
+  const answers = decodeAnswers(String(formData.get("answers") ?? ""));
+  if (!answers) return {};
+  const res = await provisionAndLink(answers, user);
+  return { token: res.token, assessmentId: res.assessmentId };
+}
+
+const NO_DB =
+  "المصادقة تتطلب قاعدة بيانات. اضبط DATABASE_URL على عنوان MongoDB لتفعيل الحسابات.";
+
+function isEmail(v: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+}
+
+export async function registerUser(formData: FormData): Promise<AuthResult> {
+  const name = String(formData.get("name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+
+  if (name.length < 2) return { ok: false, error: "الاسم مطلوب" };
+  if (!isEmail(email)) return { ok: false, error: "بريد إلكتروني غير صحيح" };
+  if (password.length < 8)
+    return { ok: false, error: "كلمة المرور يجب ألا تقل عن ٨ أحرف" };
+
+  const db = getDb();
+  if (!db) return { ok: false, error: NO_DB };
+
+  try {
+    const existing = await db.user.findUnique({ where: { email } });
+    if (existing) return { ok: false, error: "هذا البريد مسجّل بالفعل" };
+
+    // Bootstrap: the very first account becomes the admin.
+    const count = await db.user.count();
+    const role = count === 0 ? "admin" : "user";
+
+    const user = await db.user.create({
+      data: { name, email, passwordHash: hashPassword(password), role },
+    });
+
+    const sessionUser: SessionUser = { id: user.id, email, name, role };
+    await startSession(sessionUser);
+
+    // If they just finished the quiz, create their profile + save it to the
+    // new account now, and hand back the token to view their result.
+    const linked = await finalizeFromForm(formData, sessionUser);
+    return { ok: true, ...linked };
+  } catch {
+    return { ok: false, error: "تعذّر إنشاء الحساب. حاول مرة أخرى." };
+  }
+}
+
+export async function loginUser(formData: FormData): Promise<AuthResult> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+
+  if (!isEmail(email) || !password)
+    return { ok: false, error: "أدخل البريد وكلمة المرور" };
+
+  const db = getDb();
+  if (!db) return { ok: false, error: NO_DB };
+
+  try {
+    const user = await db.user.findUnique({ where: { email } });
+    if (!user || !verifyPassword(password, user.passwordHash))
+      return { ok: false, error: "البريد أو كلمة المرور غير صحيحة" };
+
+    const sessionUser: SessionUser = {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role === "admin" ? "admin" : "user",
+    };
+    await startSession(sessionUser);
+
+    // Logging in from the quiz gate finalizes the assessment onto this account.
+    const linked = await finalizeFromForm(formData, sessionUser);
+    return { ok: true, ...linked };
+  } catch {
+    return { ok: false, error: "تعذّر تسجيل الدخول. حاول مرة أخرى." };
+  }
+}
+
+export async function logoutUser(): Promise<void> {
+  await endSession();
+  redirect("/");
+}
