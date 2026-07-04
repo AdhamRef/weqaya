@@ -119,7 +119,7 @@ export function ProfileNameGate({
           } catch {
             /* harmless */
           }
-          router.replace(`/result?a=${res.token}`);
+          router.replace(`/activate?a=${res.token}`);
           return;
         }
         setError(res.error ?? "تعذّر تجهيز الملف. حاول مرة أخرى.");

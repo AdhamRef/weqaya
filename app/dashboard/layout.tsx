@@ -11,8 +11,8 @@ export default async function DashboardLayout({
   if (!user) redirect("/login");
 
   const nav = [
-    { href: "/dashboard", label: "لوحتي" },
-    { href: "/start", label: "اختبار جديد" },
+    { href: "/dashboard", label: "حسابي" },
+    { href: "/start", label: "حماية جديدة" },
     ...(user.role === "admin" ? [{ href: "/admin", label: "الإدارة" }] : []),
   ];
 

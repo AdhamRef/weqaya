@@ -8,8 +8,8 @@ import { finalizeAssessment } from "@/app/actions";
 /**
  * Shown when someone finishes the quiz while ALREADY signed in. It provisions
  * their NextDNS profile + links the assessment to their account, then forwards
- * to the result — no form to fill in. Falls back to the raw token if anything
- * goes wrong, so the person always reaches their recommendation.
+ * to activation — no form to fill in. Falls back to the raw token if anything
+ * goes wrong, so the person always reaches setup.
  */
 export function FinalizeRedirect({ token }: { token: string }) {
   const router = useRouter();
@@ -28,13 +28,13 @@ export function FinalizeRedirect({ token }: { token: string }) {
           } catch {
             /* harmless */
           }
-          router.replace(`/result?a=${res.token}`);
+          router.replace(`/activate?a=${res.token}`);
           return;
         }
       } catch {
         /* fall through to the raw token */
       }
-      router.replace(`/result?a=${token}`);
+      router.replace(`/activate?a=${token}`);
     })();
   }, [token, router]);
 
@@ -49,7 +49,7 @@ export function FinalizeRedirect({ token }: { token: string }) {
       <h1 className="mt-8 text-2xl font-extrabold text-brand-800">
         نجهّز حمايتك المخصّصة…
       </h1>
-      <p className="mt-2 text-ink-500">لحظات ونعرض لك توصيتك.</p>
+      <p className="mt-2 text-ink-500">لحظات ونبدأ خطوات التفعيل.</p>
     </main>
   );
 }

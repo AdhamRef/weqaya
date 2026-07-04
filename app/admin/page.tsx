@@ -9,7 +9,7 @@ import {
   HeartHandshake,
 } from "lucide-react";
 import { getDb } from "@/lib/prisma";
-import { getProvider } from "@/lib/providers";
+import { BLOCK_LABELS, type BlockCategory } from "@/lib/types";
 
 export const metadata: Metadata = { title: "لوحة الإدارة" };
 
@@ -46,14 +46,14 @@ export default async function AdminOverviewPage() {
       .catch(() => []),
   ]);
 
-  // Provider distribution (tallied in-app to avoid connector groupBy quirks).
-  const dist = new Map<string, number>();
+  // Block-category demand across recent assessments (what people ask to block).
+  const blockDemand = new Map<string, number>();
   for (const r of recentRows) {
-    dist.set(r.recommendedId, (dist.get(r.recommendedId) ?? 0) + 1);
+    for (const b of r.block) blockDemand.set(b, (blockDemand.get(b) ?? 0) + 1);
   }
-  const topProviders = [...dist.entries()]
+  const topBlocks = [...blockDemand.entries()]
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
+    .slice(0, 6);
 
   const activationRate =
     assessments > 0 ? Math.round((activated / assessments) * 100) : 0;
@@ -120,23 +120,22 @@ export default async function AdminOverviewPage() {
           )}
         </div>
 
-        {/* Provider distribution */}
+        {/* Block-category demand */}
         <div className="rounded-3xl border border-border bg-white p-6 shadow-soft">
           <h2 className="text-lg font-extrabold text-brand-800">
-            أكثر الحلول توصيةً
+            أكثر الفئات طلبًا للحجب
           </h2>
-          {topProviders.length === 0 ? (
+          {topBlocks.length === 0 ? (
             <Empty text="لا توجد بيانات بعد." />
           ) : (
             <ul className="mt-4 space-y-3">
-              {topProviders.map(([id, count]) => {
-                const p = getProvider(id);
+              {topBlocks.map(([id, count]) => {
                 const pct = Math.round((count / recentRows.length) * 100);
                 return (
                   <li key={id}>
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-bold text-brand-800">
-                        {p?.name ?? id}
+                        {BLOCK_LABELS[id as BlockCategory] ?? id}
                       </span>
                       <span className="font-latin text-ink-400">{count}</span>
                     </div>

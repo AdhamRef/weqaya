@@ -28,7 +28,7 @@ export default async function ProfileSettingsPage({
         className="inline-flex items-center gap-1.5 text-sm font-bold text-ink-500 transition-colors hover:text-brand-600"
       >
         <ArrowRight className="size-4" />
-        العودة إلى لوحتي
+        العودة إلى حسابي
       </Link>
 
       <div className="mt-4 mb-6 flex items-center gap-4">

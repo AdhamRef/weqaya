@@ -5,23 +5,24 @@ const COLUMNS = [
   {
     title: "المنتج",
     links: [
-      { href: "/start", label: "ابدأ الحماية" },
+      { href: "/start", label: "ابدأ مجانًا" },
       { href: "/#how", label: "كيف تعمل" },
-      { href: "/#protect", label: "ما نحجبه" },
+      { href: "/#protect", label: "ما يمكنك حجبه" },
       { href: "/#faq", label: "الأسئلة الشائعة" },
     ],
   },
   {
-    title: "الدعم",
+    title: "المنصّة",
     links: [
-      { href: "/start", label: "طلب مساعدة" },
+      { href: "/about", label: "من نحن" },
+      { href: "/start", label: "اطلب المساعدة" },
       { href: "/#trust", label: "لماذا تثق بنا" },
     ],
   },
 ];
 
 export function SiteFooter() {
-  const year = 1447; // Placeholder; wire to real date source when needed.
+  const year = 2026; // Placeholder; wire to real date source when needed.
   return (
     <footer className="border-t border-border bg-surface-muted">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
@@ -32,8 +33,9 @@ export function SiteFooter() {
               <span className="text-xl font-extrabold text-brand-700">وقاية</span>
             </div>
             <p className="mt-4 text-sm leading-7 text-ink-500">
-              نحمي عائلتك من المحتوى الضار على الإنترنت بأبسط طريقة ممكنة — نفهم
-              وضعك، نوصي بالحل الأمثل، ونرشدك خطوة بخطوة حتى تصبح محميًا.
+              وقاية تعينك على حماية نفسك وأهلك من الإباحية والمحتوى الضار — حصنٌ
+              تصنعه بنفسك، تتحكّم به وتعدّله في أي وقت. على كل أجهزتك، ومجانًا
+              بالكامل.
             </p>
           </div>
 
@@ -67,7 +69,7 @@ export function SiteFooter() {
             </a>
           </div>
           <p className="inline-flex items-center gap-1.5">
-            صُنع بعناية لحماية العائلات
+            صُنع بعناية لحماية من تحب
             <Heart className="size-4 fill-mint-300 text-mint-300" />
           </p>
         </div>

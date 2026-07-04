@@ -13,21 +13,12 @@ import type { BlockCategory } from "./types";
  * key) lives in `nextdns-api.ts`, imported only from the server.
  */
 
-/** Categories that only a customizable, per-service resolver (NextDNS) can block. */
-export const APP_BLOCK_CATEGORIES: BlockCategory[] = [
-  "dating",
-  "social",
-  "gaming",
-  "streaming",
-];
-
 /**
- * Does this set of block choices call for a personal NextDNS profile? True when
- * the person wants to block app/service-level categories that fixed public
- * resolvers can't handle.
+ * NextDNS is the single protection engine, so any protection means a personal
+ * profile. True whenever the person asked to block anything at all.
  */
 export function needsNextDns(block: BlockCategory[]): boolean {
-  return block.some((c) => APP_BLOCK_CATEGORIES.includes(c));
+  return block.length > 0;
 }
 
 /** A blockable app/service (maps to a NextDNS parental-control service id). */

@@ -12,34 +12,22 @@ import {
   CircleHelp,
   Copy,
   CheckCheck,
+  Headset,
 } from "lucide-react";
 import { Icon } from "@/components/icon";
 import { Logo } from "@/components/ui/logo";
 import { ButtonLink } from "@/components/ui/button";
-import { CopyField } from "@/components/result/copy-field";
 import { recordActivation } from "@/app/actions";
 import type { DeviceGuide } from "@/lib/guides";
 import { DEVICE_LANGUAGE_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-/** What the always-visible reference box shows. Either or both may be present:
- *  a personal NextDNS profile (for individual devices) and/or a standard
- *  provider (for the router, or the whole setup when NextDNS isn't used). */
-export interface ActivationReference {
-  nextDns: { id: string; doh: string; dot: string } | null;
-  provider: { name: string; ipv4: [string, string]; doh?: string } | null;
-  /** True when `provider` is specifically the router's resolver in a split setup. */
-  providerIsRouter: boolean;
-}
-
 export function Activation({
   token,
   guides,
-  reference,
 }: {
   token: string;
   guides: DeviceGuide[];
-  reference: ActivationReference;
 }) {
   const [tab, setTab] = useState(0);
   const [done, setDone] = useState<Record<string, boolean[]>>(() =>
@@ -95,17 +83,18 @@ export function Activation({
 
   return (
     <div className="min-h-dvh bg-aurora">
-      <header className="sticky top-0 z-40 border-b border-white/40 glass">
+      {/* <header className="sticky top-0 z-40 border-b border-white/40 glass">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
           <Logo />
           <Link
-            href={`/result?a=${token}`}
-            className="rounded-full px-4 py-2 text-sm font-bold text-ink-600 transition-colors hover:bg-brand-50 hover:text-brand-700"
+            href={`/help?a=${token}`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-white px-4 py-2 text-sm font-bold text-brand-700 transition-colors hover:border-brand-300 hover:bg-brand-50"
           >
-            العودة للتوصية
+            <Headset className="size-4" />
+            أحتاج مساعدة
           </Link>
         </div>
-      </header>
+      </header> */}
 
       <main className="mx-auto max-w-4xl px-4 pb-24 pt-10 sm:px-6">
         {view === "setup" ? (
@@ -123,67 +112,6 @@ export function Activation({
                 دائمًا بالأسفل وقابل للنسخ.
               </p>
             </div>
-
-            {/* Split-setup explainer — only when devices run a personal profile */}
-            {/* {reference.nextDns && reference.providerIsRouter && (
-              <div className="mt-6 flex items-start gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-4 text-sm leading-6 text-brand-700">
-                <ShieldCheck className="mt-0.5 size-5 shrink-0 text-teal-500" />
-                <span>
-                  أجهزتك الشخصية تستخدم <b>ملف حمايتك المخصّص</b> بكل ما اخترت
-                  حجبه، بينما يستخدم <b>الراوتر</b> مزوّدًا سريعًا بلا حدود
-                  استخدام — لأنه يخدم كل المنزل معًا.
-                </span>
-              </div>
-            )} */}
-
-            {/* DNS reference — always visible */}
-            {/* <div className="mt-6 grid gap-4 md:grid-cols-2">
-              {reference.nextDns && (
-                <div className="rounded-3xl border border-border bg-white p-5 shadow-soft">
-                  <div className="mb-3 flex items-center gap-2 text-sm font-bold text-teal-700">
-                    <ShieldCheck className="size-4" />
-                    ملف حمايتك المخصّص (لأجهزتك)
-                  </div>
-                  <div className="grid gap-3">
-                    <CopyField label="معرّف الملف" value={reference.nextDns.id} />
-                    <CopyField
-                      label="اسم مضيف DNS الخاص (أندرويد)"
-                      value={reference.nextDns.dot}
-                    />
-                    <CopyField
-                      label="DNS عبر HTTPS"
-                      value={reference.nextDns.doh}
-                    />
-                  </div>
-                </div>
-              )}
-              {reference.provider && (
-                <div className="rounded-3xl border border-border bg-white p-5 shadow-soft">
-                  <div className="mb-3 flex items-center gap-2 text-sm font-bold text-brand-700">
-                    <Copy className="size-4" />
-                    {reference.providerIsRouter
-                      ? `أرقام الراوتر — ${reference.provider.name}`
-                      : `أرقام الحماية — ${reference.provider.name}`}
-                  </div>
-                  <div className="grid gap-3">
-                    <CopyField
-                      label="الأساسي (IPv4)"
-                      value={reference.provider.ipv4[0]}
-                    />
-                    <CopyField
-                      label="الاحتياطي (IPv4)"
-                      value={reference.provider.ipv4[1]}
-                    />
-                    {reference.provider.doh && (
-                      <CopyField
-                        label="DNS عبر HTTPS"
-                        value={reference.provider.doh}
-                      />
-                    )}
-                  </div>
-                </div>
-              )}
-            </div> */}
 
             {/* Device tabs */}
             {guides.length > 1 && (
@@ -351,31 +279,37 @@ export function Activation({
                 )}
               </div>
 
-              {/* Next-device or verify prompt */}
-              <div className="mt-6 flex flex-col items-center gap-3">
-                {guideComplete && tab < guides.length - 1 && (
+              {/* Actions */}
+              <div className="mt-8 flex flex-col items-center gap-4">
+                <div className="flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
+                  {guideComplete && tab < guides.length - 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setTab(tab + 1)}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-500 px-7 py-3 font-bold text-white shadow-soft transition-all hover:bg-brand-600 active:scale-[0.98] sm:w-auto"
+                    >
+                      التالي: {guides[tab + 1].label}
+                      <ArrowLeft className="size-4" />
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => setTab(tab + 1)}
-                    className="inline-flex items-center gap-2 rounded-full bg-brand-500 px-7 py-3 font-bold text-white shadow-soft transition-all hover:bg-brand-600 active:scale-[0.98]"
+                    onClick={() => setView("verify")}
+                    className="inline-flex cursor-pointer w-full items-center justify-center gap-2 rounded-full bg-mint-500 px-7 py-3 font-bold text-white shadow-glow transition-all hover:bg-mint-600 active:scale-[0.98] sm:w-auto"
                   >
-                    التالي: {guides[tab + 1].label}
-                    <ArrowLeft className="size-4" />
+                    <Check className="size-5" />
+                    {allComplete ? "تحقّق من الحماية الآن" : "أنهيت الإعداد"}
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setView("verify")}
-                  className={cn(
-                    "inline-flex items-center gap-2 rounded-full px-7 py-3 font-bold transition-all active:scale-[0.98]",
-                    allComplete
-                      ? "bg-mint-400 text-brand-900 shadow-glow hover:bg-mint-500"
-                      : "bg-white text-brand-600 shadow-soft hover:shadow-card",
-                  )}
+                </div>
+
+                {/* Fallback for anyone who couldn't finish it themselves. */}
+                <Link
+                  href={`/help?a=${token}`}
+                  className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold text-ink-500 transition-colors hover:bg-white hover:text-brand-700"
                 >
-                  <ShieldCheck className="size-5" />
-                  {allComplete ? "تحقّق من الحماية الآن" : "أنهيت الإعداد — تحقّق من الحماية"}
-                </button>
+                  <Headset className="size-4" />
+                  لم أستطِع إتمام الإعداد؟ دع فريقنا يفعّلها لك
+                </Link>
               </div>
             </div>
           </>
@@ -457,7 +391,7 @@ function VerifyScreen({
           <button
             type="button"
             onClick={onSuccess}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-mint-400 px-6 py-4 font-bold text-brand-900 shadow-soft transition-all hover:bg-mint-500 active:scale-[0.98]"
+            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-mint-400 px-6 py-4 font-bold text-brand-900 shadow-soft transition-all hover:bg-mint-500 active:scale-[0.98]"
           >
             <Check className="size-5" strokeWidth={3} />
             مُنعت من الوصول — الحماية تعمل!

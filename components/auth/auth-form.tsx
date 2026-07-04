@@ -63,7 +63,7 @@ export function AuthForm({
           } catch {
             /* sessionStorage unavailable — harmless */
           }
-          router.replace(`/result?a=${res.token}`);
+          router.replace(`/activate?a=${res.token}`);
         } else {
           router.push("/dashboard");
         }

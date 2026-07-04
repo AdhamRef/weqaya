@@ -18,14 +18,16 @@ const poppins = Poppins({
 
 const SITE_NAME = "وقاية";
 const SITE_DESCRIPTION =
-  "وقاية تحمي عائلتك من المحتوى الضار على الإنترنت بأبسط طريقة ممكنة. نفهم وضعك، نوصي بالحل الأمثل، ونرشدك خطوة بخطوة حتى تصبح محميًا.";
+  "وقاية تبني لك حصن حماية خاصًا بك ولأهلك ضد الإباحية والمحتوى الضار — تختار ما يُحجب، نجهّزه لك في ثوانٍ، وتتحكّم به وتعدّله في أي وقت. على كل أجهزتك، ومجانًا بالكامل.";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://weqaya.app";
+
+const SITE_TITLE = "وقاية — احمِ نفسك وأهلك من الإباحية والمحتوى الضار، مجانًا";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "وقاية — حماية عائلتك على الإنترنت بلا تعقيد",
+    default: SITE_TITLE,
     template: "%s | وقاية",
   },
   description: SITE_DESCRIPTION,
@@ -33,8 +35,9 @@ export const metadata: Metadata = {
   keywords: [
     "حجب المواقع الإباحية",
     "حماية الأطفال على الإنترنت",
-    "DNS",
+    "حماية العائلة من الإباحية",
     "الرقابة الأبوية",
+    "حجب المحتوى الضار",
     "أمان العائلة الرقمي",
     "وقاية",
   ],
@@ -43,12 +46,12 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ar_AR",
     siteName: SITE_NAME,
-    title: "وقاية — حماية عائلتك على الإنترنت بلا تعقيد",
+    title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "وقاية — حماية عائلتك على الإنترنت بلا تعقيد",
+    title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
   robots: { index: true, follow: true },

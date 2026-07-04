@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(rm -f \"app/admin/providers/page.tsx\")",
+      "Bash(rmdir \"app/admin/providers\")",
+      "Bash(grep -rn \"/result\" --include=*.ts --include=*.tsx app lib components proxy.ts)",
+      "Bash(grep -rln \"CopyField\\\\|RatingBar\\\\|result/copy-field\\\\|result/rating-bar\" --include=*.tsx app components)",
+      "Bash(ls components/result/)",
+      "Bash(grep -v \"^\\\\s*//\\\\|/\\\\*\\\\|\\\\*/\")",
+      "Bash(grep -vE \"^\\\\s*[0-9]+:\\\\s*\\(//|\\\\*\\)\")"
+    ]
+  }
+}

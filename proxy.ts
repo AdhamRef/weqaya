@@ -37,10 +37,10 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 
-  // The result & activation pages are behind the sign-up gate. Send anonymous
-  // visitors to register, preserving their answers token so the account is
-  // created *with* the assessment (and they land back on their result).
-  if ((pathname === "/result" || pathname === "/activate") && !role) {
+  // The activation page is behind the sign-up gate. Send anonymous visitors to
+  // register, preserving their answers token so the account is created *with*
+  // the assessment (and they land back on activation).
+  if (pathname === "/activate" && !role) {
     const url = new URL("/register", req.url);
     const a = req.nextUrl.searchParams.get("a");
     if (a) url.searchParams.set("a", a);
@@ -51,5 +51,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/result", "/activate"],
+  matcher: ["/dashboard/:path*", "/admin/:path*", "/activate"],
 };

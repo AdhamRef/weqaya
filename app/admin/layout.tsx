@@ -15,8 +15,7 @@ export default async function AdminLayout({
     { href: "/admin", label: "نظرة عامة" },
     { href: "/admin/requests", label: "طلبات المساعدة" },
     { href: "/admin/beneficiaries", label: "المستفيدون" },
-    { href: "/admin/providers", label: "المزودات" },
-    { href: "/dashboard", label: "لوحتي" },
+    { href: "/dashboard", label: "حسابي" },
   ];
 
   return (

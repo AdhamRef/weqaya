@@ -27,6 +27,7 @@ import {
   Users,
   Gamepad2,
   MonitorPlay,
+  ShieldPlus,
 } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
@@ -41,7 +42,7 @@ import { BLOCK_LABELS, DEVICE_LABELS } from "@/lib/types";
 import type { BlockCategory, Device } from "@/lib/types";
 import { ButtonLink } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "لوحتي" };
+export const metadata: Metadata = { title: "حسابي" };
 
 /* Icons per blockable category and per device — for at-a-glance coverage. */
 const BLOCK_ICON: Record<BlockCategory, React.ComponentType<{ className?: string }>> = {
@@ -206,11 +207,11 @@ export default async function DashboardPage() {
                 ))}
               {activated && latestToken && (
                 <ButtonLink
-                  href={`/result?a=${latestToken}`}
+                  href={`/activate?a=${latestToken}`}
                   variant="white"
                   className="group"
                 >
-                  عرض توصيتك
+                  دليل التفعيل
                   <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" />
                 </ButtonLink>
               )}
@@ -349,8 +350,8 @@ export default async function DashboardPage() {
         <div className="grid gap-4 sm:grid-cols-3">
           <ActionCard
             href="/start"
-            icon={Compass}
-            title="اختبار جديد"
+            icon={ShieldPlus}
+            title="حماية جديدة"
             text="احصل على توصية جديدة بإجابات مختلفة."
           />
           <ActionCard
@@ -516,7 +517,7 @@ function ProfileCard({
             {profile.provider && (
               <div className="mt-0.5 text-sm text-ink-400">
                 {profile.isNextDns
-                  ? `أجهزتك على ملف مخصّص · الراوتر على ${profile.provider.name}`
+                  ? "ملف حماية مخصّص على كل أجهزتك"
                   : profile.provider.name}
               </div>
             )}
@@ -587,25 +588,23 @@ function ProfileCard({
             الإعدادات
           </Link>
         )}
-        {profile.token && (
-          <>
+        {profile.token &&
+          (profile.activated ? (
             <Link
-              href={`/result?a=${profile.token}`}
+              href={`/activate?a=${profile.token}`}
               className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-4 py-2 text-sm font-bold text-brand-600 transition-colors hover:bg-brand-100"
             >
-              عرض التفاصيل
+              دليل التفعيل
             </Link>
-            {!profile.activated && (
-              <Link
-                href={`/activate?a=${profile.token}`}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-600"
-              >
-                <ShieldCheck className="size-4" />
-                التفعيل
-              </Link>
-            )}
-          </>
-        )}
+          ) : (
+            <Link
+              href={`/activate?a=${profile.token}`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-600"
+            >
+              <ShieldCheck className="size-4" />
+              التفعيل
+            </Link>
+          ))}
       </div>
     </div>
   );

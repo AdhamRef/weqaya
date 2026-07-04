@@ -3,7 +3,7 @@ import {
   ArrowLeft,
   Sparkles,
   ShieldCheck,
-  Clock,
+  SlidersHorizontal,
   Gift,
   Wifi,
   Check,
@@ -13,47 +13,50 @@ import {
 } from "lucide-react";
 
 const TRUST_CHIPS = [
-  { icon: Gift, label: "مجاني بالكامل" },
-  { icon: Clock, label: "أقل من ٣ دقائق" },
-  { icon: Wifi, label: "يعمل على كل الأجهزة" },
+  { icon: Gift, label: "مجانية ١٠٠٪" },
+  { icon: SlidersHorizontal, label: "تتحكّم بها وتعدّلها" },
+  { icon: Wifi, label: "على كل أجهزتك" },
 ];
 
 const ORBIT = [
   { label: "لا إباحية", className: "top-4 right-0", delay: "0s" },
-  { label: "لا احتيال", className: "top-1/3 -left-3", delay: "1.2s" },
-  { label: "لا عنف", className: "bottom-24 right-1", delay: "0.6s" },
-  { label: "لا مقامرة", className: "bottom-6 left-6", delay: "1.8s" },
+  { label: "لا محتوى ضار", className: "top-1/3 -left-3", delay: "1.2s" },
+  { label: "تطبيقات محجوبة", className: "bottom-24 right-1", delay: "0.6s" },
+  { label: "بيت مطمئن", className: "bottom-6 left-6", delay: "1.8s" },
 ];
 
-const APP_STATUS = ["حماية نشطة على كل الأجهزة", "تصفّح آمن للجميع"];
+const APP_STATUS = ["تحجب ما اخترته بالضبط", "على كل أجهزة العائلة"];
 
 export function Hero() {
   return (
     <section className="relative overflow-hidden bg-aurora">
       <div className="pointer-events-none absolute inset-0 bg-grid" aria-hidden />
-      <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:pb-28 lg:pt-24">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:pb-24 lg:pt-16">
         {/* Copy */}
         <div className="animate-fade-up text-center lg:text-right">
           <span className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white/70 px-4 py-1.5 text-sm font-bold text-brand-600 shadow-soft">
             <Sparkles className="size-4 text-teal-400" />
-            منصة الأمان الرقمي للعائلة
+            حصنٌ رقمي لك ولأهلك — مجانًا بالكامل
           </span>
 
           <h1 className="mt-6 text-balance text-4xl font-extrabold leading-[1.2] tracking-tight text-brand-800 sm:text-5xl lg:text-6xl lg:leading-[1.15]">
-            احمِ عائلتك من
-            <span className="text-gradient"> المحتوى الضار </span>
-            على الإنترنت
+            احمِ نفسك وأهلك من
+            <span className="text-gradient"> الإباحية والمحتوى الضار </span>
           </h1>
 
           <p className="mx-auto mt-6 max-w-xl text-pretty text-lg leading-8 text-ink-600 lg:mx-0">
-            نفهم وضعك، نوصيك بالحل الأمثل، ونرشدك خطوة بخطوة حتى تصبح محميًا. بلا
-            مصطلحات تقنية، وبلا حيرة — فقط حماية تعمل.
+            خطرٌ يتسلّل إلى هواتف من تحب في صمت، ويترك أثره في القلب والبيت. وقاية
+            تبني لك حصنًا خاصًا يحجب الإباحية والمحتوى الضار والتطبيقات التي
+            تختارها — على كل الأجهزة، تتحكّم به وتعدّله وقتما شئت.{" "}
+            <span className="font-bold text-brand-700">
+              مجانًا تمامًا، لأن حماية أهلك أمانة.
+            </span>
           </p>
 
           <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
             <ButtonLink href="/start" size="lg" className="group w-full sm:w-auto">
               <ShieldCheck className="size-5" />
-              احمِ إنترنتي الآن
+             ابدأ الحماية مجانا
               <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
             </ButtonLink>
             <ButtonLink
@@ -123,7 +126,7 @@ export function Hero() {
                     </div>
                     <div className="mt-4 text-xl font-extrabold text-brand-800">محمي</div>
                     <div className="mt-0.5 text-xs text-ink-500">
-                      عائلتك في أمان الآن
+                      أهلك في أمان الآن
                     </div>
                   </div>
 
