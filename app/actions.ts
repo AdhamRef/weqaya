@@ -4,7 +4,12 @@ import { getDb } from "@/lib/prisma";
 import { PROVIDERS } from "@/lib/providers";
 import { getCurrentUser } from "@/lib/auth";
 import { decodeAnswers } from "@/lib/answers";
-import { provisionAndLink } from "@/lib/assessments";
+import { provisionAndLink, listProfileNames } from "@/lib/assessments";
+import {
+  validateBeneficiary,
+  beneficiaryKindFor,
+  type BeneficiaryInput,
+} from "@/lib/beneficiary";
 
 /**
  * Finalize a completed assessment for a person who is ALREADY signed in.
@@ -17,15 +22,47 @@ import { provisionAndLink } from "@/lib/assessments";
 export async function finalizeAssessment(
   rawToken: unknown,
   profileName?: unknown,
-): Promise<{ ok: boolean; token?: string; assessmentId?: string }> {
+  beneficiary?: { name?: unknown; phone?: unknown },
+): Promise<{
+  ok: boolean;
+  token?: string;
+  assessmentId?: string;
+  error?: string;
+}> {
   const user = await getCurrentUser();
-  if (!user) return { ok: false };
+  if (!user) return { ok: false, error: "يجب تسجيل الدخول أولًا." };
 
   const answers = decodeAnswers(typeof rawToken === "string" ? rawToken : null);
-  if (!answers) return { ok: false };
+  if (!answers) return { ok: false, error: "تعذّر قراءة نتائج الاختبار." };
 
-  const name = typeof profileName === "string" ? profileName : undefined;
-  const res = await provisionAndLink(answers, user, name);
+  const name = typeof profileName === "string" ? profileName.trim() : "";
+
+  // Beneficiary contact. Required when the audience means "for someone else",
+  // otherwise ignored.
+  const kind = beneficiaryKindFor(answers.audience);
+  let bene: BeneficiaryInput | undefined;
+  if (kind) {
+    const v = validateBeneficiary(beneficiary?.name, beneficiary?.phone);
+    if (!v)
+      return {
+        ok: false,
+        error: "أدخل اسم ورقم من تحميه لإكمال إعداد حمايته.",
+      };
+    bene = v;
+  }
+
+  // The label this profile will carry (explicit name → beneficiary → owner).
+  const label = name || bene?.name || user.name;
+
+  // A signed-in person must not reuse a profile name they already created.
+  const existing = await listProfileNames(user.id);
+  if (existing.some((n) => n.toLowerCase() === label.toLowerCase()))
+    return {
+      ok: false,
+      error: `لديك ملف باسم «${label}» بالفعل. اختر اسمًا مختلفًا.`,
+    };
+
+  const res = await provisionAndLink(answers, user, name || undefined, bene);
   return { ok: true, token: res.token, assessmentId: res.assessmentId };
 }
 

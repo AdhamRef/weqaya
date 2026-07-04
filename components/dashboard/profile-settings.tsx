@@ -1,13 +1,27 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Check, Loader2, Plus, X, ShieldCheck } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import {
+  Check,
+  Loader2,
+  Plus,
+  X,
+  ShieldCheck,
+  Info,
+  ChevronDown,
+  Sparkles,
+  Lock,
+} from "lucide-react";
 import { APP_SERVICES } from "@/lib/nextdns";
 import {
   PARENTAL_CATEGORIES,
   SECURITY_OPTIONS,
   PRIVACY_BLOCKLISTS,
   PRIVACY_NATIVES,
+  enforceLockedSettings,
+  isLockedCategory,
+  isLockedSecurity,
+  isLockedControl,
   type EditableSettings,
 } from "@/lib/nextdns-settings";
 import { saveNextDnsSettings } from "@/app/dashboard/profiles/[id]/actions";
@@ -29,11 +43,41 @@ export function ProfileSettings({
   nextDnsId: string;
   initial: EditableSettings;
 }) {
-  const [s, setS] = useState<EditableSettings>(initial);
+  // Seed with locked protections forced on, so the mandatory toggles show as
+  // active immediately (and a first save persists them).
+  const [s, setS] = useState<EditableSettings>(() =>
+    enforceLockedSettings(initial),
+  );
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
+  const [showAdvancedSecurity, setShowAdvancedSecurity] = useState(false);
+  const [showAllApps, setShowAllApps] = useState(false);
+
+  // Keep the essential protections up front; hide the deep technical ones
+  // behind a reveal so a first-time, non-technical user isn't overwhelmed.
+  const { basicSecurity, advancedSecurity } = useMemo(
+    () => ({
+      basicSecurity: SECURITY_OPTIONS.filter((o) => !o.advanced),
+      advancedSecurity: SECURITY_OPTIONS.filter((o) => o.advanced),
+    }),
+    [],
+  );
+
+  // Apps common in Egypt first; the rest sit behind a "show more" toggle. Any
+  // app already selected is always shown, so a hidden choice never disappears.
+  const { visibleApps, hiddenAppCount } = useMemo(() => {
+    const shown = APP_SERVICES.filter(
+      (a) => showAllApps || a.popular || s.services.includes(a.id),
+    );
+    return {
+      visibleApps: shown,
+      hiddenAppCount: APP_SERVICES.length - shown.length,
+    };
+  }, [showAllApps, s.services]);
 
   function toggleArray(field: ArrayField, id: string) {
+    // Locked categories (e.g. porn) can never be removed.
+    if (field === "categories" && isLockedCategory(id)) return;
     setStatus("idle");
     setS((prev) => {
       const arr = prev[field];
@@ -47,11 +91,15 @@ export function ProfileSettings({
   }
 
   function setBool(field: BoolField, value: boolean) {
+    // Locked controls (safe search, youtube restricted, bypass) stay on.
+    if (isLockedControl(field)) return;
     setStatus("idle");
     setS((prev) => ({ ...prev, [field]: value }));
   }
 
   function toggleSecurity(id: string) {
+    // Locked security protections (e.g. csam) can never be turned off.
+    if (isLockedSecurity(id)) return;
     setStatus("idle");
     setS((prev) => ({
       ...prev,
@@ -91,9 +139,50 @@ export function ProfileSettings({
 
   return (
     <div className="space-y-6 pb-28">
+      {/* Friendly, jargon-free orientation so anyone knows what this page does
+          and that they can't break anything. */}
+      {/* <div className="flex items-start gap-3 rounded-3xl border border-teal-200 bg-teal-50/60 p-5">
+        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-teal-500 shadow-soft">
+          <Info className="size-5" />
+        </span>
+        <div className="text-sm leading-7 text-ink-600">
+          <p className="font-extrabold text-brand-800">كيف تعمل هذه الصفحة؟</p>
+          <p className="mt-1">
+            كل خيار هنا يقرّر ما يُسمح به وما يُحجب على أجهزتك. لست مضطرًا لفهم كل
+            شيء — الخيارات المميّزة بـ
+            <span className="mx-1 inline-flex items-center gap-1 rounded-full bg-mint-100 px-2 py-0.5 text-xs font-bold text-mint-700">
+              <Sparkles className="size-3" />
+              موصى به
+            </span>
+            مناسبة لمعظم الناس، وأي تغيير يمكن التراجع عنه في أي وقت. لا تنسَ الضغط
+            على <span className="font-bold text-brand-700">«حفظ التغييرات»</span> بالأسفل.
+          </p>
+        </div>
+      </div> */}
+
+      {/* Locked protections notice — a self-lockout for recovery. */}
+      {/* <div className="flex items-start gap-3 rounded-3xl border border-brand-200 bg-brand-50/60 p-5">
+        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-soft">
+          <Lock className="size-5" />
+        </span>
+        <div className="text-sm leading-7 text-ink-600">
+          <p className="font-extrabold text-brand-800">حماية دائمة لا يمكن إيقافها</p>
+          <p className="mt-1">
+            بعض الإعدادات الأساسية —{" "}
+            <span className="font-bold text-brand-700">
+              حجب المحتوى الإباحي، البحث الآمن، وضع يوتيوب المقيّد، ومنع وسائل
+              التحايل
+            </span>{" "}
+            — مقفلة عمدًا ولا يمكن تعطيلها. هذا درعك في لحظات الضعف: حتى لو أردت
+            إيقافها، لن تستطيع. الخيارات المقفلة تظهر بعلامة{" "}
+            <Lock className="inline size-3.5 align-text-bottom text-brand-500" />.
+          </p>
+        </div>
+      </div> */}
+
       <Section
-        title="فئات المحتوى"
-        desc="اختر الفئات التي تريد حجبها بالكامل على أجهزتك."
+        title="ما الذي تريد حجبه؟"
+        desc="اختر أنواع المواقع التي تريد منعها تمامًا عن أجهزتك."
       >
         <ChipGrid>
           {PARENTAL_CATEGORIES.map((o) => (
@@ -101,6 +190,8 @@ export function ProfileSettings({
               key={o.id}
               active={s.categories.includes(o.id)}
               onClick={() => toggleArray("categories", o.id)}
+              title={o.description}
+              locked={isLockedCategory(o.id)}
             >
               {o.label}
             </Chip>
@@ -109,81 +200,150 @@ export function ProfileSettings({
       </Section>
 
       <Section
-        title="تطبيقات محدّدة"
-        desc="احجب تطبيقات بعينها بغضّ النظر عن فئتها."
+        title="حجب تطبيق معيّن"
+        desc="امنع تطبيقًا بعينه مثل تيك توك أو سناب شات، حتى لو لم تحجب فئته كاملة."
       >
         <ChipGrid>
-          {APP_SERVICES.map((o) => (
+          {visibleApps.map((o) => (
             <Chip
               key={o.id}
               active={s.services.includes(o.id)}
               onClick={() => toggleArray("services", o.id)}
             >
+              <img
+                src={o.img}
+                alt=""
+                aria-hidden
+                width={18}
+                height={18}
+                loading="lazy"
+                className="size-4.5 shrink-0 rounded-sm bg-white object-contain"
+              />
               {o.label}
             </Chip>
           ))}
         </ChipGrid>
+
+        {(hiddenAppCount > 0 || showAllApps) && (
+          <button
+            type="button"
+            onClick={() => setShowAllApps((v) => !v)}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-white px-4 py-2 text-sm font-bold text-ink-600 transition-colors hover:border-brand-200"
+          >
+            <ChevronDown
+              className={cn(
+                "size-4 transition-transform",
+                showAllApps && "rotate-180",
+              )}
+            />
+            {showAllApps ? "عرض أقل" : `عرض المزيد من التطبيقات (${hiddenAppCount}+)`}
+          </button>
+        )}
       </Section>
 
-      <Section title="ضوابط عامة">
+      <Section
+        title="ضوابط سريعة"
+        desc="إعدادات بسيطة تجعل التصفّح أكثر أمانًا للعائلة."
+      >
         <div className="space-y-3">
           <SwitchRow
-            title="فرض البحث الآمن"
-            desc="يخفي النتائج غير اللائقة من جوجل وبينج ويوتيوب."
+            title="تفعيل البحث الآمن"
+            desc="يخفي النتائج غير اللائقة تلقائيًا في بحث جوجل وبينج ويوتيوب."
             checked={s.safeSearch}
             onChange={(v) => setBool("safeSearch", v)}
+            locked={isLockedControl("safeSearch")}
           />
           <SwitchRow
             title="وضع يوتيوب المقيّد"
-            desc="يخفي المحتوى الحسّاس على يوتيوب."
+            desc="يخفي المقاطع الحسّاسة وغير المناسبة على يوتيوب."
             checked={s.youtubeRestrictedMode}
             onChange={(v) => setBool("youtubeRestrictedMode", v)}
+            locked={isLockedControl("youtubeRestrictedMode")}
           />
           <SwitchRow
             title="منع وسائل التحايل"
-            desc="يمنع تطبيقات VPN والبروكسي المستخدمة للالتفاف على الحجب."
+            desc="يمنع تطبيقات VPN والبروكسي التي تُستخدم للالتفاف على الحجب."
             checked={s.blockBypass}
             onChange={(v) => setBool("blockBypass", v)}
+            locked={isLockedControl("blockBypass")}
           />
         </div>
       </Section>
 
       <Section
-        title="الأمان"
-        desc="حماية من البرمجيات الخبيثة والتصيّد والتهديدات."
+        title="الحماية من المواقع الخطيرة"
+        desc="تحجب الفيروسات والمواقع الاحتيالية والبرمجيات الخبيثة تلقائيًا. ننصح بإبقائها مفعّلة."
       >
         <div className="space-y-3">
-          {SECURITY_OPTIONS.map((o) => (
+          {basicSecurity.map((o) => (
             <SwitchRow
               key={o.id}
               title={o.label}
               desc={o.description}
+              recommended={o.recommended}
               checked={Boolean(s.security[o.id])}
               onChange={() => toggleSecurity(o.id)}
+              locked={isLockedSecurity(o.id)}
             />
           ))}
         </div>
+
+        {/* Deeper technical protections, hidden by default. */}
+        <button
+          type="button"
+          onClick={() => setShowAdvancedSecurity((v) => !v)}
+          className="mt-4 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-white px-4 py-2 text-sm font-bold text-ink-600 transition-colors hover:border-brand-200"
+        >
+          <ChevronDown
+            className={cn(
+              "size-4 transition-transform",
+              showAdvancedSecurity && "rotate-180",
+            )}
+          />
+          {showAdvancedSecurity ? "إخفاء الخيارات المتقدّمة" : "خيارات حماية متقدّمة"}
+        </button>
+
+        {showAdvancedSecurity && (
+          <div className="mt-3 space-y-3">
+            {advancedSecurity.map((o) => (
+              <SwitchRow
+                key={o.id}
+                title={o.label}
+                desc={o.description}
+                checked={Boolean(s.security[o.id])}
+                onChange={() => toggleSecurity(o.id)}
+              />
+            ))}
+          </div>
+        )}
       </Section>
 
       <Section
-        title="الخصوصية"
-        desc="حجب الإعلانات والمتتبّعات وتتبّع الأجهزة."
+        title="حجب الإعلانات والتتبّع"
+        desc="امنع الإعلانات والنوافذ المزعجة والمتتبّعات التي تراقب نشاطك على الإنترنت."
       >
-        <p className="mb-2 text-sm font-bold text-brand-700">قوائم الحجب</p>
-        <ChipGrid>
+        <p className="mb-1 text-sm font-bold text-brand-700">مستوى الحجب</p>
+        <p className="mb-3 text-sm text-ink-500">
+          يكفي اختيار خيار واحد — والموصى به مناسب لمعظم الناس.
+        </p>
+        <div className="space-y-3">
           {PRIVACY_BLOCKLISTS.map((o) => (
-            <Chip
+            <SwitchRow
               key={o.id}
-              active={s.blocklists.includes(o.id)}
-              onClick={() => toggleArray("blocklists", o.id)}
-            >
-              {o.label}
-            </Chip>
+              title={o.label}
+              desc={o.description}
+              recommended={o.recommended}
+              checked={s.blocklists.includes(o.id)}
+              onChange={() => toggleArray("blocklists", o.id)}
+            />
           ))}
-        </ChipGrid>
+        </div>
 
-        <p className="mb-2 mt-5 text-sm font-bold text-brand-700">
-          حجب تتبّع الأجهزة
+        <p className="mb-1 mt-6 text-sm font-bold text-brand-700">
+          منع الأجهزة من تتبّعك
+        </p>
+        <p className="mb-3 text-sm text-ink-500">
+          فعّل ما يخصّ أجهزتك لمنعها من إرسال بيانات استخدامك إلى الشركات المصنّعة.
         </p>
         <ChipGrid>
           {PRIVACY_NATIVES.map((o) => (
@@ -197,16 +357,16 @@ export function ProfileSettings({
           ))}
         </ChipGrid>
 
-        <div className="mt-5 space-y-3">
+        <div className="mt-6 space-y-3">
           <SwitchRow
             title="حجب المتتبّعات المتخفّية"
-            desc="منع المتتبّعات التي تتنكّر كنطاقات تابعة للموقع."
+            desc="يمنع المتتبّعات التي تتنكّر كأنها جزء من الموقع نفسه."
             checked={s.disguisedTrackers}
             onChange={(v) => setBool("disguisedTrackers", v)}
           />
           <SwitchRow
             title="السماح بروابط الإحالة"
-            desc="عدم كسر روابط التسويق بالعمولة."
+            desc="يبقي روابط العروض والتسويق بالعمولة تعمل دون تعطيل."
             checked={s.allowAffiliate}
             onChange={(v) => setBool("allowAffiliate", v)}
           />
@@ -214,8 +374,8 @@ export function ProfileSettings({
       </Section>
 
       <Section
-        title="القائمة المحظورة"
-        desc="نطاقات تُحجب دائمًا، مهما كانت الإعدادات الأخرى."
+        title="مواقع تحجبها دائمًا"
+        desc="أضف مواقع معيّنة لحجبها على كل أجهزتك دائمًا، مهما كانت الإعدادات الأخرى."
       >
         <DomainList
           items={s.denylist}
@@ -225,8 +385,8 @@ export function ProfileSettings({
       </Section>
 
       <Section
-        title="القائمة المسموحة"
-        desc="نطاقات لا تُحجب أبدًا، حتى لو طابقت فئة محجوبة."
+        title="مواقع تسمح بها دائمًا"
+        desc="أضف مواقع تثق بها لتبقى متاحة دائمًا، حتى لو كانت ضمن فئة محجوبة."
       >
         <DomainList
           items={s.allowlist}
@@ -240,11 +400,11 @@ export function ProfileSettings({
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <span className="text-sm font-bold">
             {status === "saved" ? (
-              <span className="text-mint-700">✓ حُفظت التغييرات على NextDNS</span>
+              <span className="text-mint-700">✓ تم حفظ التغييرات بنجاح</span>
             ) : status === "error" ? (
-              <span className="text-red-600">تعذّر حفظ بعض الإعدادات</span>
+              <span className="text-red-600">تعذّر حفظ بعض الإعدادات، حاول مجددًا</span>
             ) : (
-              <span className="text-ink-500">التغييرات تُطبّق على أجهزتك فورًا</span>
+              <span className="text-ink-500">اضغط للحفظ — تُطبّق على أجهزتك فورًا</span>
             )}
           </span>
           <button
@@ -294,24 +454,35 @@ function Chip({
   active,
   onClick,
   children,
+  title,
+  locked,
 }: {
   active: boolean;
   onClick: () => void;
   children: React.ReactNode;
+  title?: string;
+  locked?: boolean;
 }) {
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={locked ? undefined : onClick}
       aria-pressed={active}
+      aria-disabled={locked}
+      title={locked ? "إعداد مقفل — لا يمكن تعطيله" : title}
       className={cn(
         "inline-flex items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-bold transition-all",
         active
           ? "border-teal-400 bg-teal-400 text-white shadow-soft"
           : "border-border bg-white text-ink-600 hover:border-brand-200",
+        locked && "cursor-not-allowed opacity-95",
       )}
     >
-      {active && <Check className="size-4" strokeWidth={3} />}
+      {locked ? (
+        <Lock className="size-3.5" strokeWidth={2.5} />
+      ) : (
+        active && <Check className="size-4" strokeWidth={3} />
+      )}
       {children}
     </button>
   );
@@ -322,39 +493,66 @@ function SwitchRow({
   desc,
   checked,
   onChange,
+  recommended,
+  locked,
 }: {
   title: string;
   desc?: string;
   checked: boolean;
   onChange: (v: boolean) => void;
+  recommended?: boolean;
+  locked?: boolean;
 }) {
   return (
     <button
       type="button"
-      onClick={() => onChange(!checked)}
+      onClick={locked ? undefined : () => onChange(!checked)}
       aria-pressed={checked}
+      aria-disabled={locked}
       className={cn(
         "flex w-full items-center gap-4 rounded-2xl border-2 p-3.5 text-right transition-all",
         checked ? "border-teal-300 bg-teal-50/50" : "border-border bg-white hover:border-brand-200",
+        locked && "cursor-not-allowed border-brand-200 bg-brand-50/40",
       )}
     >
       <span className="flex-1">
-        <span className="block font-bold text-brand-800">{title}</span>
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="font-bold text-brand-800">{title}</span>
+          {locked ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-bold text-brand-700">
+              <Lock className="size-3" />
+              مقفل
+            </span>
+          ) : (
+            recommended && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-mint-100 px-2 py-0.5 text-xs font-bold text-mint-700">
+                <Sparkles className="size-3" />
+                موصى به
+              </span>
+            )
+          )}
+        </span>
         {desc && <span className="mt-0.5 block text-sm text-ink-500">{desc}</span>}
       </span>
-      <span
-        className={cn(
-          "relative h-6 w-11 shrink-0 rounded-full transition-colors",
-          checked ? "bg-teal-400" : "bg-ink-200",
-        )}
-      >
+      {locked ? (
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white">
+          <Lock className="size-3.5" />
+        </span>
+      ) : (
         <span
           className={cn(
-            "absolute top-0.5 size-5 rounded-full bg-white shadow transition-all",
-            checked ? "inset-s-0.5" : "inset-s-5.5",
+            "relative h-6 w-11 shrink-0 rounded-full transition-colors",
+            checked ? "bg-teal-400" : "bg-ink-200",
           )}
-        />
-      </span>
+        >
+          <span
+            className={cn(
+              "absolute top-0.5 size-5 rounded-full bg-white shadow transition-all",
+              checked ? "inset-s-0.5" : "inset-s-5.5",
+            )}
+          />
+        </span>
+      )}
     </button>
   );
 }
@@ -388,7 +586,7 @@ function DomainList({
             }
           }}
           dir="ltr"
-          placeholder="example.com"
+          placeholder="youtube.com"
           className="w-full rounded-xl border-2 border-border bg-surface-muted px-4 py-2.5 text-brand-800 outline-none transition-colors placeholder:text-ink-300 focus:border-teal-400 focus:bg-white"
         />
         <button
@@ -397,9 +595,12 @@ function DomainList({
           className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-600"
         >
           <Plus className="size-4" />
-          أضف
+          إضافة
         </button>
       </div>
+      <p className="mt-2 text-xs text-ink-400">
+        اكتب اسم الموقع فقط بدون https، مثل: youtube.com ثم اضغط «إضافة».
+      </p>
       {items.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {items.map((d) => (

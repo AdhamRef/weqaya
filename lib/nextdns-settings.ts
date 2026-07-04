@@ -10,89 +10,138 @@ export interface NextDnsOption {
   id: string;
   label: string;
   description?: string;
+  /** Show a "موصى به" badge and, for a plain default, nudge the user toward it. */
+  recommended?: boolean;
+  /** Tuck behind the "advanced options" reveal so first-timers aren't overwhelmed. */
+  advanced?: boolean;
 }
 
 /** Parental-control content categories. */
 export const PARENTAL_CATEGORIES: NextDnsOption[] = [
-  { id: "porn", label: "المحتوى الإباحي" },
-  { id: "gambling", label: "المقامرة والرهان" },
-  { id: "dating", label: "مواقع المواعدة" },
-  { id: "piracy", label: "مواقع القرصنة والتحميل غير القانوني" },
-  { id: "social-networks", label: "شبكات التواصل الاجتماعي" },
-  { id: "gaming", label: "الألعاب" },
-  { id: "video-streaming", label: "منصات البث والفيديو" },
+  { id: "porn", label: "المحتوى الإباحي", description: "المواقع الإباحية والمحتوى غير اللائق." },
+  { id: "gambling", label: "المقامرة والرهان", description: "الكازينوهات ومواقع الرهان والقمار." },
+  { id: "dating", label: "مواقع المواعدة", description: "تطبيقات ومواقع التعارف والمواعدة." },
+  { id: "piracy", label: "القرصنة والتحميل غير القانوني", description: "مواقع تحميل الأفلام والبرامج المقرصنة." },
+  { id: "social-networks", label: "شبكات التواصل", description: "فيسبوك وإنستغرام وتيك توك وإكس وغيرها." },
+  { id: "gaming", label: "الألعاب", description: "مواقع ومنصات الألعاب الإلكترونية." },
+  { id: "video-streaming", label: "منصات البث والفيديو", description: "يوتيوب ونتفليكس ومنصات مشاهدة الفيديو." },
 ];
 
-/** Security protections (all booleans under /security). */
+/**
+ * Security protections (all booleans under /security). The first few are marked
+ * `recommended` and shown by default; the rest are `advanced` (deeper technical
+ * protections) so a non-technical user isn't faced with a wall of jargon.
+ */
 export const SECURITY_OPTIONS: NextDnsOption[] = [
   {
     id: "threatIntelligenceFeeds",
-    label: "خلاصات استخبارات التهديدات",
-    description: "حجب النطاقات الخبيثة المعروفة من مصادر متعددة.",
+    label: "حجب المواقع الخبيثة",
+    description: "يمنع المواقع الضارة المعروفة من الفتح على أجهزتك.",
+    recommended: true,
   },
   {
     id: "aiThreatDetection",
-    label: "كشف التهديدات بالذكاء الاصطناعي",
-    description: "اكتشاف النطاقات الخبيثة الجديدة تلقائيًا.",
+    label: "كشف التهديدات الجديدة",
+    description: "يكتشف المواقع الخطيرة الجديدة تلقائيًا بالذكاء الاصطناعي.",
+    recommended: true,
   },
   {
     id: "googleSafeBrowsing",
     label: "تصفّح جوجل الآمن",
-    description: "الاستفادة من قاعدة بيانات جوجل للمواقع الخطرة.",
+    description: "يستعين بقائمة جوجل للمواقع الاحتيالية والخطرة.",
+    recommended: true,
+  },
+  {
+    id: "csam",
+    label: "حجب محتوى إيذاء الأطفال",
+    description: "يحجب المواقع المرتبطة بالاعتداء على الأطفال.",
+    recommended: true,
   },
   {
     id: "cryptojacking",
-    label: "حجب تعدين العملات الخفي",
-    description: "منع المواقع من استغلال جهازك للتعدين.",
+    label: "منع تعدين العملات الخفي",
+    description: "يمنع المواقع من استغلال جهازك لتعدين العملات وإبطائه.",
   },
   {
     id: "dnsRebinding",
-    label: "الحماية من إعادة ربط DNS",
-    description: "منع هجمات DNS Rebinding على شبكتك المنزلية.",
+    label: "الحماية من هجمات الشبكة المنزلية",
+    description: "يحمي أجهزتك المنزلية من نوع متقدّم من الاختراق.",
+    advanced: true,
   },
   {
     id: "idnHomographs",
-    label: "حجب النطاقات المضلِّلة",
-    description: "منع النطاقات التي تحاكي مواقع شهيرة بأحرف مشابهة.",
+    label: "حجب المواقع المضلِّلة",
+    description: "يحجب المواقع المزيّفة التي تستخدم أحرفًا تشبه مواقع شهيرة.",
+    advanced: true,
   },
   {
     id: "typosquatting",
     label: "الحماية من الأخطاء الإملائية",
-    description: "منع النطاقات المزيّفة القريبة من أسماء مشهورة.",
+    description: "يحجب المواقع المزيّفة القريبة إملائيًا من الأسماء المشهورة (مثل googel).",
+    advanced: true,
   },
   {
     id: "dga",
-    label: "حجب النطاقات المولّدة آليًا (DGA)",
-    description: "منع النطاقات التي تنشئها البرمجيات الخبيثة.",
+    label: "حجب العناوين المولّدة آليًا",
+    description: "يحجب العناوين التي تنشئها البرمجيات الخبيثة تلقائيًا.",
+    advanced: true,
   },
   {
     id: "nrd",
-    label: "حجب النطاقات المُسجّلة حديثًا",
-    description: "النطاقات الجديدة كثيرًا ما تُستخدم في الاحتيال.",
+    label: "حجب المواقع المُسجّلة حديثًا",
+    description: "المواقع الجديدة جدًا كثيرًا ما تُستخدم في الاحتيال.",
+    advanced: true,
   },
   {
     id: "ddns",
-    label: "حجب نطاقات DNS الديناميكي",
+    label: "حجب العناوين المتغيّرة (DNS الديناميكي)",
+    description: "خيار تقني متقدّم لحجب العناوين التي تتغيّر باستمرار.",
+    advanced: true,
   },
   {
     id: "parking",
-    label: "حجب صفحات الإيقاف",
-    description: "منع النطاقات المركونة المليئة بالإعلانات.",
-  },
-  {
-    id: "csam",
-    label: "حجب مواد الاعتداء على الأطفال",
+    label: "حجب الصفحات الفارغة",
+    description: "يحجب الصفحات المهجورة المليئة بالإعلانات فقط.",
+    advanced: true,
   },
 ];
 
-/** Popular privacy blocklists (ads & trackers). */
+/**
+ * Popular privacy blocklists (ads & trackers). Relabeled from raw brand names
+ * into plain "how strong" language — one choice is enough for most people.
+ */
 export const PRIVACY_BLOCKLISTS: NextDnsOption[] = [
-  { id: "nextdns-recommended", label: "قائمة NextDNS الموصى بها" },
-  { id: "oisd", label: "OISD" },
-  { id: "1hosts-lite", label: "1Hosts (Lite)" },
-  { id: "adguard-dns-filter", label: "AdGuard DNS Filter" },
-  { id: "energized-ultimate", label: "Energized Ultimate" },
-  { id: "stevenblack", label: "StevenBlack" },
+  {
+    id: "nextdns-recommended",
+    label: "الحماية الموصى بها",
+    description: "الخيار الأفضل لمعظم الناس — يحجب الإعلانات والمتتبّعات بتوازن ممتاز.",
+    recommended: true,
+  },
+  {
+    id: "oisd",
+    label: "حماية شاملة",
+    description: "قائمة موثوقة تحجب أغلب الإعلانات والمتتبّعات.",
+  },
+  {
+    id: "1hosts-lite",
+    label: "حماية خفيفة",
+    description: "حجب أساسي وسريع دون مبالغة.",
+  },
+  {
+    id: "adguard-dns-filter",
+    label: "حماية AdGuard",
+    description: "قائمة قوية متخصّصة في حجب الإعلانات.",
+  },
+  {
+    id: "energized-ultimate",
+    label: "حماية صارمة جدًا",
+    description: "حجب مكثّف — قد يعطّل بعض المواقع أحيانًا.",
+  },
+  {
+    id: "stevenblack",
+    label: "قائمة المجتمع",
+    description: "قائمة مفتوحة واسعة الانتشار يديرها المجتمع.",
+  },
 ];
 
 /** Native OS/device tracking to block. */
@@ -123,6 +172,57 @@ export interface EditableSettings {
   allowAffiliate: boolean;
   denylist: string[];
   allowlist: string[];
+}
+
+/* ── Locked (mandatory) protections ───────────────────
+   A self-lockout / commitment device: recovery-critical protections that must
+   never be switched off — so a moment of weakness (relapse) can't unlock adult
+   content. These are rendered disabled in the UI *and* force-enforced on the
+   server, so even a crafted request or a stale client can't disable them. */
+
+/** Parental-control categories that are always blocked. */
+export const LOCKED_CATEGORIES = ["porn"] as const;
+
+/** Security protections that are always on (child-safety etc.). */
+export const LOCKED_SECURITY = ["csam"] as const;
+
+/** Boolean controls that are always on (search + bypass hardening). */
+export const LOCKED_CONTROLS = [
+  "safeSearch",
+  "blockBypass",
+] as const;
+
+export function isLockedCategory(id: string): boolean {
+  return (LOCKED_CATEGORIES as readonly string[]).includes(id);
+}
+export function isLockedSecurity(id: string): boolean {
+  return (LOCKED_SECURITY as readonly string[]).includes(id);
+}
+export function isLockedControl(id: string): boolean {
+  return (LOCKED_CONTROLS as readonly string[]).includes(id);
+}
+
+/**
+ * Force every locked protection ON, regardless of the incoming value. Applied
+ * both when seeding the editor (so locked toggles show as on) and inside the
+ * save action (so a tampered payload can never turn them off).
+ */
+export function enforceLockedSettings<T extends Partial<EditableSettings>>(
+  s: T,
+): T {
+  const categories = [
+    ...new Set([...(s.categories ?? []), ...LOCKED_CATEGORIES]),
+  ];
+  const security = { ...(s.security ?? {}) };
+  for (const id of LOCKED_SECURITY) security[id] = true;
+  return {
+    ...s,
+    categories,
+    security,
+    safeSearch: true,
+    youtubeRestrictedMode: true,
+    blockBypass: true,
+  };
 }
 
 function activeIds(arr: unknown): string[] {

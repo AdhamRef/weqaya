@@ -586,11 +586,59 @@ const NEXTDNS_IPHONE_GUIDE: RawDeviceGuide = {
 };
 
 const NEXTDNS_GUIDES: Partial<Record<Device, RawDeviceGuide>> = {
-  windows: nextDnsAppGuide("windows", "Monitor", "ويندوز — تطبيق NextDNS"),
+  // Windows is handled by nextDnsWindowsGuide() (manual DNS, version-aware) — see
+  // orderedGuides. It is intentionally NOT here, so Windows never gets the app flow.
   mac: nextDnsAppGuide("mac", "Laptop", "ماك — تطبيق NextDNS"),
   android: NEXTDNS_ANDROID_GUIDE,
   iphone: NEXTDNS_IPHONE_GUIDE,
 };
+
+/**
+ * Windows on a personal NextDNS profile — WITHOUT the app. It reuses the exact
+ * manual-DNS flow of the matching Windows version (so every variation and both
+ * interface languages are covered, just like other providers), fills the IPv4
+ * fields with NextDNS's numbers, and adds the profile's dedicated IPv6 pair —
+ * which is what actually binds the device to the person's profile (no app, no
+ * account, no IP-linking).
+ */
+function nextDnsWindowsGuide(version: WindowsVersion): RawDeviceGuide {
+  const base = WINDOWS_GUIDES[version];
+  const steps = [...base.steps];
+  const saveStep = steps.pop() as RawGuideStep; // the version's final "save" step
+
+  const ipv6Step: RawGuideStep =
+    version === "win11"
+      ? {
+          title: "أضف عنواني الحماية (IPv6)",
+          detail: {
+            ar: "في نفس نافذة تحرير DNS، فعّل مفتاح «IPv6» وبدّله إلى «يدوي»، ثم ضع {{primary6}} في «DNS المفضّل» و{{secondary6}} في «DNS البديل». هذان العنوانان هما ما يربط الجهاز بملف حمايتك المخصّص.",
+            en: "في نفس نافذة تحرير DNS، فعّل مفتاح «IPv6» وبدّله إلى «Manual»، ثم ضع {{primary6}} في «Preferred DNS» و{{secondary6}} في «Alternate DNS». هذان العنوانان هما ما يربط الجهاز بملف حمايتك المخصّص.",
+          },
+        }
+      : {
+          title: "أضف عنواني الحماية (IPv6)",
+          detail: {
+            ar: "اضغط «موافق» لإغلاق نافذة IPv4، ثم من نفس القائمة اختر «Internet Protocol Version 6 (TCP/IPv6)» واضغط «خصائص» [[SquarePen]]. اختر «استخدم عناوين خادم DNS التالية» وضع {{primary6}} في «خادم DNS المفضّل» و{{secondary6}} في «خادم DNS البديل». هذان العنوانان هما ما يربط الجهاز بملف حمايتك المخصّص.",
+            en: "اضغط «OK» لإغلاق نافذة IPv4، ثم من نفس القائمة اختر «Internet Protocol Version 6 (TCP/IPv6)» واضغط «Properties» [[SquarePen]]. اختر «Use the following DNS server addresses» وضع {{primary6}} في «Preferred DNS server» و{{secondary6}} في «Alternate DNS server». هذان العنوانان هما ما يربط الجهاز بملف حمايتك المخصّص.",
+          },
+        };
+
+  return {
+    ...base,
+    label: `${base.label} — حماية مخصّصة`,
+    minutes: base.minutes + 1,
+    intro:
+      "هذا الجهاز على ملف حمايتك المخصّص. سنطبّقه يدويًا من إعدادات DNS — بلا أي تطبيق، تمامًا كبقية الأجهزة. العنوانان بصيغة IPv6 هما اللذان يربطان الجهاز بملفك ويطبّقان ما اخترت حجبه.",
+    steps: [...steps, ipv6Step, saveStep],
+    troubleshooting: [
+      ...base.troubleshooting,
+      {
+        q: "الحجب المخصّص لا يعمل؟",
+        a: "تأكّد من إدخال عنواني IPv6 بالضبط — فهما اللذان يطبّقان ملفك المخصّص. إن كانت شبكتك لا تدعم IPv6، فالأفضل ضبط الحماية من الراوتر ليشمل المنزل كله، أو تواصل معنا وسنساعدك.",
+      },
+    ],
+  };
+}
 
 /** Flatten a raw guide's `Localized` fields into plain strings for one language. */
 function resolveGuide(raw: RawDeviceGuide, language?: DeviceLanguage): DeviceGuide {
@@ -632,9 +680,14 @@ export function orderedGuides(
     .map((d) => {
       // Individual devices on the personal profile get the NextDNS guide; the
       // router never does (it carries the whole home's traffic — see caller).
-      const nd = d !== "router" ? NEXTDNS_GUIDES[d] : undefined;
-      if (nd && nextDnsSet.has(d)) {
-        return { ...resolveGuide(nd, languages?.[d]), nextDns: true };
+      if (d !== "router" && nextDnsSet.has(d)) {
+        // Windows uses the manual-DNS flow (no app), version-aware; other
+        // devices use their dedicated NextDNS guide.
+        const nd =
+          d === "windows"
+            ? nextDnsWindowsGuide(options?.windowsVersion ?? "win11")
+            : NEXTDNS_GUIDES[d];
+        if (nd) return { ...resolveGuide(nd, languages?.[d]), nextDns: true };
       }
       const raw =
         d === "windows"

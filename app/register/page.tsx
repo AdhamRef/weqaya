@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { decodeAnswers } from "@/lib/answers";
+import { listProfileNames, listBeneficiaries } from "@/lib/assessments";
+import { beneficiaryKindFor } from "@/lib/beneficiary";
 import { needsNextDns } from "@/lib/nextdns";
 import type { Audience } from "@/lib/types";
 import { AuthForm } from "@/components/auth/auth-form";
@@ -47,10 +49,18 @@ export default async function RegisterPage({
         answers.devices.some((d) => d !== "router");
 
       if (willCreateProfile) {
+        const beneficiaryKind = beneficiaryKindFor(answers.audience);
+        const [existingNames, existingBeneficiaries] = await Promise.all([
+          listProfileNames(user.id),
+          beneficiaryKind ? listBeneficiaries(user.id) : Promise.resolve([]),
+        ]);
         return (
           <ProfileNameGate
             token={token}
             defaultName={suggestProfileName(answers.audience, user.name)}
+            existingNames={existingNames}
+            beneficiaryKind={beneficiaryKind}
+            existingBeneficiaries={existingBeneficiaries}
           />
         );
       }

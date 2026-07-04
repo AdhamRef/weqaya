@@ -2,12 +2,13 @@
 
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
-import { nextdns, profileExists } from "@/lib/nextdns-api";
+import { nextdns, profileExists, isNextDnsConfigured } from "@/lib/nextdns-api";
 import { APP_SERVICES } from "@/lib/nextdns";
 import {
   parseProfile,
   normalizeSecurity,
   cleanDomain,
+  enforceLockedSettings,
   PARENTAL_CATEGORIES,
   PRIVACY_BLOCKLISTS,
   PRIVACY_NATIVES,
@@ -34,15 +35,43 @@ async function canManage(nextDnsId: string): Promise<boolean> {
   }
 }
 
+/** Why a profile couldn't be loaded — lets the page show an accurate message. */
+export type LoadFailReason =
+  | "unauthenticated" // no signed-in user
+  | "not-configured" // NEXTDNS_API_KEY missing in this environment
+  | "unauthorized" // signed in, but not allowed to manage this profile
+  | "load-failed"; // NextDNS returned an error / profile not found
+
 /** Load the current settings (and name) for a profile the user may manage. */
-export async function getNextDnsSettings(
-  nextDnsId: unknown,
-): Promise<{ ok: boolean; settings?: EditableSettings; name?: string }> {
-  if (typeof nextDnsId !== "string" || !(await canManage(nextDnsId)))
-    return { ok: false };
+export async function getNextDnsSettings(nextDnsId: unknown): Promise<{
+  ok: boolean;
+  settings?: EditableSettings;
+  name?: string;
+  reason?: LoadFailReason;
+}> {
+  if (typeof nextDnsId !== "string") return { ok: false, reason: "unauthorized" };
+
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, reason: "unauthenticated" };
+
+  // Most common production failure: the API key isn't set in this environment
+  // (e.g. not added to Vercel). Surface it precisely instead of "not found".
+  if (!isNextDnsConfigured()) {
+    console.error(
+      "getNextDnsSettings: NEXTDNS_API_KEY is not set in this environment.",
+    );
+    return { ok: false, reason: "not-configured" };
+  }
+
+  if (!(await canManage(nextDnsId))) return { ok: false, reason: "unauthorized" };
 
   const res = await nextdns("GET", `/profiles/${nextDnsId}`);
-  if (!res.ok || !res.data) return { ok: false };
+  if (!res.ok || !res.data) {
+    console.error(
+      `getNextDnsSettings: NextDNS GET /profiles/${nextDnsId} failed.`,
+    );
+    return { ok: false, reason: "load-failed" };
+  }
   const rawName = (res.data as { name?: unknown }).name;
   return {
     ok: true,
@@ -90,7 +119,10 @@ export async function saveNextDnsSettings(
   if (typeof nextDnsId !== "string" || !(await canManage(nextDnsId)))
     return { ok: false };
 
-  const s = (settings ?? {}) as Partial<EditableSettings>;
+  // Force the locked (recovery-critical) protections ON before building the
+  // payload — this is the real enforcement point: no client, tampered request,
+  // or relapse can ever disable them.
+  const s = enforceLockedSettings((settings ?? {}) as Partial<EditableSettings>);
   const base = `/profiles/${nextDnsId}`;
 
   const results = await Promise.all([

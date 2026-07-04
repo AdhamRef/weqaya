@@ -22,43 +22,77 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  assessments Assessment[]
+  assessments   Assessment[]
+  beneficiaries Beneficiary[]
 
   @@map("users")
+}
+
+/// A person someone else set up protection *for* (an individual, or the person
+/// responsible for another family) — a first-class "affiliate" so the account
+/// owner (and we) can reach them about important protection updates or issues.
+/// One record per real person; a person can hold several protection profiles.
+model Beneficiary {
+  id       String  @id @default(auto()) @map("_id") @db.ObjectId
+  fullName String
+  phone    String
+  /// "person" (an individual) or "family" (responsible person of another family).
+  kind     String  @default("person")
+  /// Free-text notes (e.g. relationship, context) — for the owner and support.
+  notes    String?
+
+  owner   User   @relation(fields: [ownerId], references: [id])
+  ownerId String @db.ObjectId
+
+  /// Every protection profile created for this person.
+  assessments Assessment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("beneficiaries")
 }
 
 /// One completed assessment from the public journey. Doubles as an
 /// anonymous lead + analytics record, and links to a user once they sign up.
 model Assessment {
-  id            String   @id @default(auto()) @map("_id") @db.ObjectId
-  audience      String
-  block         String[]
-  priority      String
-  tech          String
-  devices       String[]
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  audience         String
+  block            String[]
+  priority         String
+  tech             String
+  devices          String[]
   /// Interface language chosen per device (e.g. { "windows": "en" }); router excluded.
-  deviceLanguages Json?
+  deviceLanguages  Json?
   /// Windows version when Windows is among the devices: win11 | win10 | win8 | win7.
-  windowsVersion String?
+  windowsVersion   String?
   /// NextDNS customization (only when the block choices call for a profile).
-  apps          String[]
-  safeSearch    Boolean?
-  blockBypass   Boolean?
+  apps             String[]
+  safeSearch       Boolean?
+  blockBypass      Boolean?
   /// The provisioned NextDNS profile id, when one was created.
-  nextDnsId     String?
+  nextDnsId        String?
   /// Human label for this protection profile — names the NextDNS profile and
   /// separates a person's multiple profiles in the dashboard.
-  profileName   String?
-  recommendedId String
-  matchPercent  Int
-  activated     Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  profileName      String?
+  recommendedId    String
+  matchPercent     Int
+  activated        Boolean  @default(false)
+  /// When this protection was set up for someone else, a snapshot of their
+  /// details (kept even if the beneficiary record is later edited/removed).
+  beneficiaryName  String?
+  beneficiaryPhone String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   user   User?   @relation(fields: [userId], references: [id])
   userId String? @db.ObjectId
 
   guidedRequest GuidedRequest?
+
+  /// The beneficiary (person/family) this profile protects, when not the owner.
+  beneficiary   Beneficiary? @relation(fields: [beneficiaryId], references: [id])
+  beneficiaryId String?      @db.ObjectId
 
   @@map("assessments")
 }

@@ -13,6 +13,8 @@ export interface QuestionOption {
   label: string;
   description?: string;
   icon: string;
+  /** Renders a divider before this option, splitting it into a second group. */
+  separated?: boolean;
 }
 
 export interface Question {
@@ -39,7 +41,9 @@ export const QUESTIONS: Question[] = [
       { value: "child", label: "طفل", description: "طفل صغير في المنزل", icon: "Baby" },
       { value: "teen", label: "مراهق", description: "ابن أو ابنة في سن المراهقة", icon: "GraduationCap" },
       { value: "family", label: "عائلتي بالكامل", description: "كل من في المنزل", icon: "Users" },
-      { value: "organization", label: "مؤسسة", description: "مكتب أو مدرسة أو جهة عمل", icon: "Building2" },
+      // { value: "organization", label: "مؤسسة", description: "مكتب أو مدرسة أو جهة عمل", icon: "Building2" },
+      { value: "someone_else", label: "لشخص آخر", description: "أجهّز الحماية لشخص أعرفه", icon: "UserPlus", separated: true },
+      { value: "another_family", label: "لعائلة أخرى", description: "أحمي عائلة قريب أو صديق", icon: "HeartHandshake" },
     ],
   },
   {
@@ -54,6 +58,7 @@ export const QUESTIONS: Question[] = [
       { value: "malware", label: "البرمجيات الخبيثة", description: "الفيروسات والتصيّد الاحتيالي", icon: "Bug" },
       { value: "violence", label: "العنف والمحتوى الصادم", description: "مشاهد قاسية أو مؤذية", icon: "Swords" },
       { value: "gambling", label: "المقامرة والرهان", description: "مواقع الميسر والرهانات", icon: "Dice5" },
+      { value: "dating", label: "مواقع المواعدة", description: "تطبيقات ومواقع التعارف", icon: "Heart" },
       { value: "social", label: "التواصل الاجتماعي", description: "مثل فيسبوك وإنستغرام", icon: "MessageCircle" },
       { value: "gaming", label: "الألعاب", description: "منصات ومواقع الألعاب", icon: "Gamepad2" },
       { value: "streaming", label: "منصات البث", description: "مثل يوتيوب ونتفليكس", icon: "Clapperboard" },

@@ -8,7 +8,14 @@
  */
 
 /** Who the person is protecting. */
-export type Audience = "self" | "child" | "teen" | "family" | "organization";
+export type Audience =
+  | "self"
+  | "child"
+  | "teen"
+  | "family"
+  | "organization"
+  | "someone_else"
+  | "another_family";
 
 /** Categories of content a user may want to block. */
 export type BlockCategory =
@@ -16,6 +23,7 @@ export type BlockCategory =
   | "malware"
   | "violence"
   | "gambling"
+  | "dating"
   | "social"
   | "gaming"
   | "streaming";
@@ -75,6 +83,11 @@ export interface Answers {
   safeSearch?: boolean;
   /** Block VPNs/proxies and other methods used to bypass the filter. */
   blockBypass?: boolean;
+  /**
+   * Specific websites the person typed in to always block (custom denylist,
+   * e.g. "example.com"). Applied to their NextDNS profile on provisioning.
+   */
+  denylist?: string[];
   /**
    * The provisioned NextDNS profile id (set server-side after creation). Its
    * presence is what turns on the per-device NextDNS setup; without it the
@@ -159,6 +172,8 @@ export const AUDIENCE_LABELS: Record<Audience, string> = {
   teen: "مراهق",
   family: "عائلتي بالكامل",
   organization: "مؤسسة أو جهة عمل",
+  someone_else: "شخص آخر",
+  another_family: "عائلة أخرى",
 };
 
 export const BLOCK_LABELS: Record<BlockCategory, string> = {
@@ -166,6 +181,7 @@ export const BLOCK_LABELS: Record<BlockCategory, string> = {
   malware: "البرمجيات الخبيثة والاحتيال",
   violence: "العنف والمحتوى الصادم",
   gambling: "المقامرة والرهان",
+  dating: "مواقع المواعدة",
   social: "مواقع التواصل الاجتماعي",
   gaming: "الألعاب",
   streaming: "منصات البث والفيديو",

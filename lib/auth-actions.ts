@@ -11,6 +11,7 @@ import {
 } from "@/lib/auth";
 import { decodeAnswers } from "@/lib/answers";
 import { provisionAndLink } from "@/lib/assessments";
+import { validateBeneficiary, beneficiaryKindFor } from "@/lib/beneficiary";
 
 export interface AuthResult {
   ok: boolean;
@@ -31,12 +32,34 @@ async function finalizeFromForm(
 ): Promise<{ token?: string; assessmentId?: string }> {
   const answers = decodeAnswers(String(formData.get("answers") ?? ""));
   if (!answers) return {};
-  const res = await provisionAndLink(answers, user);
+  // Optional "protecting someone else" contact — only kept when both valid.
+  const beneficiary =
+    validateBeneficiary(
+      formData.get("beneficiaryName"),
+      formData.get("beneficiaryPhone"),
+    ) ?? undefined;
+  const res = await provisionAndLink(answers, user, undefined, beneficiary);
   return { token: res.token, assessmentId: res.assessmentId };
 }
 
 const NO_DB =
   "المصادقة تتطلب قاعدة بيانات. اضبط DATABASE_URL على عنوان MongoDB لتفعيل الحسابات.";
+
+const BENEFICIARY_REQUIRED =
+  "أدخل اسم ورقم من تحميه لإكمال إعداد حمايته.";
+
+/**
+ * True when the quiz means this profile is for someone else but no valid
+ * name/phone was provided — that contact is required in that case.
+ */
+function beneficiaryRequiredButMissing(formData: FormData): boolean {
+  const answers = decodeAnswers(String(formData.get("answers") ?? ""));
+  if (!answers || !beneficiaryKindFor(answers.audience)) return false;
+  return !validateBeneficiary(
+    formData.get("beneficiaryName"),
+    formData.get("beneficiaryPhone"),
+  );
+}
 
 function isEmail(v: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
@@ -51,6 +74,8 @@ export async function registerUser(formData: FormData): Promise<AuthResult> {
   if (!isEmail(email)) return { ok: false, error: "بريد إلكتروني غير صحيح" };
   if (password.length < 8)
     return { ok: false, error: "كلمة المرور يجب ألا تقل عن ٨ أحرف" };
+  if (beneficiaryRequiredButMissing(formData))
+    return { ok: false, error: BENEFICIARY_REQUIRED };
 
   const db = getDb();
   if (!db) return { ok: false, error: NO_DB };
@@ -74,7 +99,11 @@ export async function registerUser(formData: FormData): Promise<AuthResult> {
     // new account now, and hand back the token to view their result.
     const linked = await finalizeFromForm(formData, sessionUser);
     return { ok: true, ...linked };
-  } catch {
+  } catch (err) {
+    // Surface the real cause in the server logs (e.g. Vercel) — the most
+    // common production failure here is the DB being unreachable (missing
+    // env var or MongoDB Atlas network access not allowing Vercel).
+    console.error("registerUser failed:", err);
     return { ok: false, error: "تعذّر إنشاء الحساب. حاول مرة أخرى." };
   }
 }
@@ -85,6 +114,8 @@ export async function loginUser(formData: FormData): Promise<AuthResult> {
 
   if (!isEmail(email) || !password)
     return { ok: false, error: "أدخل البريد وكلمة المرور" };
+  if (beneficiaryRequiredButMissing(formData))
+    return { ok: false, error: BENEFICIARY_REQUIRED };
 
   const db = getDb();
   if (!db) return { ok: false, error: NO_DB };
@@ -105,7 +136,11 @@ export async function loginUser(formData: FormData): Promise<AuthResult> {
     // Logging in from the quiz gate finalizes the assessment onto this account.
     const linked = await finalizeFromForm(formData, sessionUser);
     return { ok: true, ...linked };
-  } catch {
+  } catch (err) {
+    // Surface the real cause in the server logs (e.g. Vercel) — the most
+    // common production failure here is the DB being unreachable (missing
+    // env var or MongoDB Atlas network access not allowing Vercel).
+    console.error("loginUser failed:", err);
     return { ok: false, error: "تعذّر تسجيل الدخول. حاول مرة أخرى." };
   }
 }

@@ -215,6 +215,8 @@ export default async function ResultPage({
               <div className="mt-6 grid gap-3 sm:grid-cols-2">
                 <CopyField label="معرّف ملفك (Configuration ID)" value={endpoints.id} />
                 <CopyField label="اسم مضيف DNS الخاص (أندرويد)" value={endpoints.dot} />
+                <CopyField label="عنوان الحماية IPv6 — الأساسي" value={endpoints.ipv6[0]} />
+                <CopyField label="عنوان الحماية IPv6 — الاحتياطي" value={endpoints.ipv6[1]} />
                 <div className="sm:col-span-2">
                   <CopyField label="DNS عبر HTTPS (DoH)" value={endpoints.doh} />
                 </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -125,7 +125,7 @@ export function Activation({
             </div>
 
             {/* Split-setup explainer — only when devices run a personal profile */}
-            {reference.nextDns && reference.providerIsRouter && (
+            {/* {reference.nextDns && reference.providerIsRouter && (
               <div className="mt-6 flex items-start gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-4 text-sm leading-6 text-brand-700">
                 <ShieldCheck className="mt-0.5 size-5 shrink-0 text-teal-500" />
                 <span>
@@ -134,10 +134,10 @@ export function Activation({
                   استخدام — لأنه يخدم كل المنزل معًا.
                 </span>
               </div>
-            )}
+            )} */}
 
             {/* DNS reference — always visible */}
-            <div className="mt-6 grid gap-4 md:grid-cols-2">
+            {/* <div className="mt-6 grid gap-4 md:grid-cols-2">
               {reference.nextDns && (
                 <div className="rounded-3xl border border-border bg-white p-5 shadow-soft">
                   <div className="mb-3 flex items-center gap-2 text-sm font-bold text-teal-700">
@@ -183,7 +183,7 @@ export function Activation({
                   </div>
                 </div>
               )}
-            </div>
+            </div> */}
 
             {/* Device tabs */}
             {guides.length > 1 && (
@@ -513,14 +513,16 @@ function VerifyScreen({
 /* ── Success celebration ──────────────────────────── */
 
 function SuccessScreen() {
-  // Best-effort: mark this journey as activated for admin analytics.
-  if (typeof window !== "undefined") {
+  // Best-effort: mark this journey as activated for admin analytics. Runs once
+  // on mount — never during render, since the server action revalidates the
+  // router (a state update that must not happen while rendering).
+  useEffect(() => {
     const id = window.sessionStorage.getItem("weqaya:aid");
     if (id) {
       window.sessionStorage.removeItem("weqaya:aid");
       void recordActivation(id);
     }
-  }
+  }, []);
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-aurora px-4 text-center">

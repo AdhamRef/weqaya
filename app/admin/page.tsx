@@ -6,6 +6,7 @@ import {
   ShieldCheck,
   Headset,
   Database,
+  HeartHandshake,
 } from "lucide-react";
 import { getDb } from "@/lib/prisma";
 import { getProvider } from "@/lib/providers";
@@ -23,19 +24,27 @@ export default async function AdminOverviewPage() {
   const db = getDb();
   if (!db) return <DbNotice />;
 
-  const [users, assessments, activated, newRequests, recentReqs, recentRows] =
-    await Promise.all([
-      db.user.count().catch(() => 0),
-      db.assessment.count().catch(() => 0),
-      db.assessment.count({ where: { activated: true } }).catch(() => 0),
-      db.guidedRequest.count({ where: { status: "new" } }).catch(() => 0),
-      db.guidedRequest
-        .findMany({ orderBy: { createdAt: "desc" }, take: 6 })
-        .catch(() => []),
-      db.assessment
-        .findMany({ orderBy: { createdAt: "desc" }, take: 500 })
-        .catch(() => []),
-    ]);
+  const [
+    users,
+    assessments,
+    activated,
+    newRequests,
+    beneficiaries,
+    recentReqs,
+    recentRows,
+  ] = await Promise.all([
+    db.user.count().catch(() => 0),
+    db.assessment.count().catch(() => 0),
+    db.assessment.count({ where: { activated: true } }).catch(() => 0),
+    db.guidedRequest.count({ where: { status: "new" } }).catch(() => 0),
+    db.beneficiary.count().catch(() => 0),
+    db.guidedRequest
+      .findMany({ orderBy: { createdAt: "desc" }, take: 6 })
+      .catch(() => []),
+    db.assessment
+      .findMany({ orderBy: { createdAt: "desc" }, take: 500 })
+      .catch(() => []),
+  ]);
 
   // Provider distribution (tallied in-app to avoid connector groupBy quirks).
   const dist = new Map<string, number>();
@@ -59,7 +68,7 @@ export default async function AdminOverviewPage() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <Stat icon={ClipboardCheck} label="التقييمات" value={assessments} tone="brand" />
         <Stat
           icon={ShieldCheck}
@@ -70,6 +79,12 @@ export default async function AdminOverviewPage() {
         />
         <Stat icon={Headset} label="طلبات مساعدة جديدة" value={newRequests} tone="teal" />
         <Stat icon={Users} label="المستخدمون" value={users} tone="brand" />
+        <Stat
+          icon={HeartHandshake}
+          label="المستفيدون"
+          value={beneficiaries}
+          tone="teal"
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

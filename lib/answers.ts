@@ -19,6 +19,7 @@ import {
   WINDOWS_VERSION_LABELS,
 } from "./types";
 import { isNextDnsId, needsNextDns, normalizeApps } from "./nextdns";
+import { cleanDomain } from "./nextdns-settings";
 
 /*
   Answers <-> URL. Encoding the answers into the result URL keeps the
@@ -58,6 +59,19 @@ export function encodeAnswers(answers: Answers): string {
 
 function isStringArray(v: unknown): v is string[] {
   return Array.isArray(v) && v.every((x) => typeof x === "string");
+}
+
+/** Sanitize an untrusted custom denylist into clean, de-duplicated domains. */
+function normalizeDomainList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out = new Set<string>();
+  for (const x of raw) {
+    if (typeof x !== "string") continue;
+    const d = cleanDomain(x);
+    if (d) out.add(d);
+    if (out.size >= 200) break;
+  }
+  return [...out];
 }
 
 /**
@@ -124,6 +138,10 @@ export function validateAnswers(raw: unknown): Answers | null {
             })(),
             ...(r.safeSearch === true ? { safeSearch: true } : {}),
             ...(r.blockBypass === true ? { blockBypass: true } : {}),
+            ...(() => {
+              const denylist = normalizeDomainList(r.denylist);
+              return denylist.length > 0 ? { denylist } : {};
+            })(),
             ...(isNextDnsId(r.nextDnsId)
               ? { nextDnsId: r.nextDnsId }
               : {}),

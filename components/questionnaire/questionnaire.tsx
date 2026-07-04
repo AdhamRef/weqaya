@@ -1,8 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { ArrowRight, Check, ArrowLeft, ShieldCheck } from "lucide-react";
+import { Fragment, useMemo, useState } from "react";
+import {
+  ArrowRight,
+  Check,
+  ArrowLeft,
+  ShieldCheck,
+  ChevronDown,
+  Plus,
+  X,
+  Globe,
+} from "lucide-react";
 import { QUESTIONS } from "@/lib/questionnaire";
 import type {
   Answers,
@@ -35,6 +44,8 @@ export function Questionnaire() {
   const [apps, setApps] = useState<string[]>([]);
   const [safeSearch, setSafeSearch] = useState(true);
   const [blockBypass, setBlockBypass] = useState(true);
+  // Custom denylist — specific websites the person types in to always block.
+  const [denylist, setDenylist] = useState<string[]>([]);
   // Interface language per device, and the Windows version — captured in the
   // languages step so guides name buttons the way the user sees them.
   const [langs, setLangs] = useState<Partial<Record<Device, DeviceLanguage>>>({});
@@ -114,6 +125,21 @@ export function Questionnaire() {
     );
   }
 
+  function addDomain(raw: string) {
+    const domain = raw
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/\/.*$/, "")
+      .replace(/^\*\./, "");
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return;
+    setDenylist((prev) => (prev.includes(domain) ? prev : [...prev, domain]));
+  }
+
+  function removeDomain(domain: string) {
+    setDenylist((prev) => prev.filter((d) => d !== domain));
+  }
+
   function select(value: string) {
     if (!question) return;
     if (question.type === "single") {
@@ -147,7 +173,14 @@ export function Questionnaire() {
       devices: selectedDevices,
       ...(langDevices.length > 0 ? { deviceLanguages } : {}),
       ...(hasWindows ? { windowsVersion: winVersion } : {}),
-      ...(showApps ? { apps, safeSearch, blockBypass } : {}),
+      ...(showApps
+        ? {
+            apps,
+            safeSearch,
+            blockBypass,
+            ...(denylist.length > 0 ? { denylist } : {}),
+          }
+        : {}),
     };
 
     const token = encodeAnswers(answers);
@@ -191,6 +224,9 @@ export function Questionnaire() {
               setSafeSearch={setSafeSearch}
               blockBypass={blockBypass}
               setBlockBypass={setBlockBypass}
+              denylist={denylist}
+              addDomain={addDomain}
+              removeDomain={removeDomain}
             />
           ) : phase?.kind === "languages" ? (
             <div key="device-languages" className="animate-fade-up">
@@ -316,11 +352,24 @@ export function Questionnaire() {
                 <p className="mt-2 text-lg text-ink-500">{question.subtitle}</p>
 
                 <div className="mt-8 grid gap-3.5 sm:grid-cols-2">
-                  {question.options.map((option) => {
+                  {question.options.map((option, i) => {
                     const isSelected = selectedValues.includes(option.value);
+                    // A divider before the first "separated" option splits the
+                    // list into a second group (e.g. "أو جهّز الحماية لغيرك").
+                    const startsGroup =
+                      option.separated && !question.options[i - 1]?.separated;
                     return (
+                      <Fragment key={option.value}>
+                        {startsGroup && (
+                          <div className="flex items-center gap-3 pt-2 sm:col-span-2">
+                            <span className="h-px flex-1 bg-border" />
+                            <span className="text-xs font-bold text-ink-400">
+                              أو جهّز الحماية لغيرك
+                            </span>
+                            <span className="h-px flex-1 bg-border" />
+                          </div>
+                        )}
                       <button
-                        key={option.value}
                         type="button"
                         onClick={() => select(option.value)}
                         aria-pressed={isSelected}
@@ -362,6 +411,7 @@ export function Questionnaire() {
                           <Check className="size-4" strokeWidth={3} />
                         </span>
                       </button>
+                      </Fragment>
                     );
                   })}
                 </div>
@@ -415,6 +465,9 @@ function AppsStep({
   setSafeSearch,
   blockBypass,
   setBlockBypass,
+  denylist,
+  addDomain,
+  removeDomain,
 }: {
   apps: string[];
   toggleApp: (id: string) => void;
@@ -422,7 +475,26 @@ function AppsStep({
   setSafeSearch: (v: boolean) => void;
   blockBypass: boolean;
   setBlockBypass: (v: boolean) => void;
+  denylist: string[];
+  addDomain: (raw: string) => void;
+  removeDomain: (domain: string) => void;
 }) {
+  const [domainInput, setDomainInput] = useState("");
+
+  function submitDomain() {
+    addDomain(domainInput);
+    setDomainInput("");
+  }
+  const [showAllApps, setShowAllApps] = useState(false);
+  // Apps common in Egypt first; the rest sit behind a "show more" toggle. Any
+  // app already selected stays visible so a choice never disappears.
+  const { visibleApps, hiddenAppCount } = useMemo(() => {
+    const shown = APP_SERVICES.filter(
+      (a) => showAllApps || a.popular || apps.includes(a.id),
+    );
+    return { visibleApps: shown, hiddenAppCount: APP_SERVICES.length - shown.length };
+  }, [showAllApps, apps]);
+
   return (
     <div key="apps" className="animate-fade-up">
       <span className="inline-flex items-center gap-2 rounded-full bg-mint-100 px-3.5 py-1 text-xs font-bold text-mint-700">
@@ -437,7 +509,7 @@ function AppsStep({
       </p>
 
       <div className="mt-8 flex flex-wrap gap-2.5">
-        {APP_SERVICES.map((svc) => {
+        {visibleApps.map((svc) => {
           const active = apps.includes(svc.id);
           return (
             <button
@@ -452,14 +524,100 @@ function AppsStep({
                   : "border-border bg-white text-ink-600 hover:border-brand-200",
               )}
             >
-              {active && <Check className="size-4" strokeWidth={3} />}
+              {active ? (
+                <Check className="size-4" strokeWidth={3} />
+              ) : (
+                <img
+                  src={svc.img}
+                  alt=""
+                  aria-hidden
+                  width={18}
+                  height={18}
+                  loading="lazy"
+                  className="size-4.5 shrink-0 rounded-sm bg-white object-contain"
+                />
+              )}
               {svc.label}
             </button>
           );
         })}
       </div>
 
-      <div className="mt-9 space-y-3">
+      {(hiddenAppCount > 0 || showAllApps) && (
+        <button
+          type="button"
+          onClick={() => setShowAllApps((v) => !v)}
+          className="mt-4 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-white px-4 py-2 text-sm font-bold text-ink-600 transition-colors hover:border-brand-200"
+        >
+          <ChevronDown
+            className={cn("size-4 transition-transform", showAllApps && "rotate-180")}
+          />
+          {showAllApps ? "عرض أقل" : `عرض المزيد من التطبيقات (${hiddenAppCount}+)`}
+        </button>
+      )}
+
+      {/* Custom blocklist — block specific websites by name. */}
+      <div className="mt-9 rounded-3xl border border-border bg-white p-5 shadow-soft sm:p-6">
+        <div className="flex items-center gap-2">
+          <Globe className="size-5 text-teal-500" />
+          <h2 className="text-lg font-extrabold text-brand-800">
+            حجب مواقع محددة (اختياري)
+          </h2>
+        </div>
+        <p className="mt-2 text-sm text-ink-500">
+          يتم حجبه حتي لو كان من ضمن المواقع الغير محجوبة في الحماية
+          <br></br>
+          أضف أي موقع تريد حجبه بالاسم (اختياري). اكتب اسم الموقع فقط، مثل:
+          example.com
+        </p>
+
+        <div className="mt-4 flex gap-2">
+          <input
+            value={domainInput}
+            onChange={(e) => setDomainInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                submitDomain();
+              }
+            }}
+            dir="ltr"
+            placeholder="example.com"
+            className="w-full rounded-xl border-2 border-border bg-surface-muted px-4 py-2.5 text-brand-800 outline-none transition-colors placeholder:text-ink-300 focus:border-teal-400 focus:bg-white"
+          />
+          <button
+            type="button"
+            onClick={submitDomain}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-600"
+          >
+            <Plus className="size-4" />
+            إضافة
+          </button>
+        </div>
+
+        {denylist.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {denylist.map((d) => (
+              <span
+                key={d}
+                className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3 py-1.5 font-latin text-sm font-semibold text-brand-700"
+              >
+                {d}
+                <button
+                  type="button"
+                  onClick={() => removeDomain(d)}
+                  aria-label={`إزالة ${d}`}
+                  className="text-ink-400 transition-colors hover:text-red-500"
+                >
+                  <X className="size-3.5" strokeWidth={3} />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-6 space-y-3">
         <ToggleRow
           title="فرض البحث الآمن"
           subtitle="يخفي النتائج غير اللائقة من جوجل وبينج ويوتيوب تلقائيًا."

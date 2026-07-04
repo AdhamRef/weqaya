@@ -5,6 +5,97 @@ import { recommend } from "./recommend";
 import { encodeAnswers } from "./answers";
 import { needsNextDns, normalizeApps } from "./nextdns";
 import { createProfile } from "./nextdns-api";
+import { beneficiaryKindFor, type BeneficiaryInput } from "./beneficiary";
+
+export interface SavedBeneficiary {
+  name: string;
+  phone: string;
+  kind: string;
+}
+
+/** People/families this user has protected before — for the "reuse" picker. */
+export async function listBeneficiaries(
+  userId: string,
+): Promise<SavedBeneficiary[]> {
+  const db = getDb();
+  if (!db) return [];
+  try {
+    const rows = await db.beneficiary.findMany({
+      where: { ownerId: userId },
+      orderBy: { createdAt: "desc" },
+      select: { fullName: true, phone: true, kind: true },
+    });
+    return rows.map((r) => ({ name: r.fullName, phone: r.phone, kind: r.kind }));
+  } catch {
+    return [];
+  }
+}
+
+export interface BeneficiaryWithProfiles {
+  id: string;
+  name: string;
+  phone: string;
+  kind: string;
+  createdAt: Date;
+  profiles: {
+    id: string;
+    profileName: string | null;
+    nextDnsId: string | null;
+    activated: boolean;
+  }[];
+}
+
+/** A user's beneficiaries, each with the profiles created for them (dashboard). */
+export async function listBeneficiariesWithProfiles(
+  userId: string,
+): Promise<BeneficiaryWithProfiles[]> {
+  const db = getDb();
+  if (!db) return [];
+  try {
+    const rows = await db.beneficiary.findMany({
+      where: { ownerId: userId },
+      orderBy: { createdAt: "desc" },
+      include: {
+        assessments: {
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            profileName: true,
+            nextDnsId: true,
+            activated: true,
+          },
+        },
+      },
+    });
+    return rows.map((b) => ({
+      id: b.id,
+      name: b.fullName,
+      phone: b.phone,
+      kind: b.kind,
+      createdAt: b.createdAt,
+      profiles: b.assessments,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/** The profile labels this user already used — for duplicate-name checks. */
+export async function listProfileNames(userId: string): Promise<string[]> {
+  const db = getDb();
+  if (!db) return [];
+  try {
+    const rows = await db.assessment.findMany({
+      where: { userId, profileName: { not: null } },
+      select: { profileName: true },
+    });
+    return rows
+      .map((r) => r.profileName)
+      .filter((n): n is string => typeof n === "string" && n.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Turn a finished assessment into a saved, account-linked record.
@@ -29,11 +120,15 @@ export async function provisionAndLink(
   answers: Answers,
   user: SessionUser,
   profileName?: string,
+  beneficiary?: BeneficiaryInput,
 ): Promise<FinalizeResult> {
-  // The label for this profile: the name the person chose for it, or their own
-  // name for their first one. Used to name the NextDNS profile *and* to tell a
-  // person's multiple profiles apart in the dashboard.
-  const label = (profileName ?? "").trim().slice(0, 60) || user.name;
+  // The label for this profile: the explicit name, else the beneficiary's name
+  // (when protecting someone else), else the owner's own name for their first
+  // one. Used to name the NextDNS profile *and* to tell profiles apart.
+  const label =
+    (profileName ?? "").trim().slice(0, 60) ||
+    (beneficiary ? beneficiary.name.slice(0, 60) : "") ||
+    user.name;
 
   // 1) Provision a personal NextDNS profile when the block choices call for it
   //    and there's a device — other than the router — to run it on. Best-effort:
@@ -49,7 +144,11 @@ export async function provisionAndLink(
         apps: normalizeApps(answers.apps),
         safeSearch: answers.safeSearch === true,
         blockBypass: answers.blockBypass === true,
-        name: label,
+        denylist: answers.denylist,
+        // NextDNS name: "<owner> - <beneficiary?> - <profile label?> - Weqaya".
+        ownerName: user.name,
+        beneficiaryName: beneficiary?.name,
+        profileLabel: (profileName ?? "").trim() || undefined,
       });
       if (id) nextDnsId = id;
     } catch {
@@ -64,6 +163,37 @@ export async function provisionAndLink(
   const db = getDb();
   if (!db) return { token, nextDnsId };
   try {
+    // Find-or-create the beneficiary (a first-class person that can hold several
+    // profiles). Best-effort: on failure the assessment still keeps the snapshot.
+    let beneficiaryId: string | undefined;
+    if (beneficiary) {
+      try {
+        const existing = await db.beneficiary.findFirst({
+          where: {
+            ownerId: user.id,
+            fullName: beneficiary.name,
+            phone: beneficiary.phone,
+          },
+          select: { id: true },
+        });
+        beneficiaryId =
+          existing?.id ??
+          (
+            await db.beneficiary.create({
+              data: {
+                fullName: beneficiary.name,
+                phone: beneficiary.phone,
+                kind: beneficiaryKindFor(enriched.audience) ?? "person",
+                ownerId: user.id,
+              },
+              select: { id: true },
+            })
+          ).id;
+      } catch {
+        /* non-fatal — the snapshot fields below still record who it's for */
+      }
+    }
+
     const rec = recommend(enriched);
     const row = await db.assessment.create({
       data: {
@@ -81,11 +211,15 @@ export async function provisionAndLink(
         // Label profiles that have their own NextDNS config; plain public-resolver
         // assessments stay unlabelled and fall back to a default in the dashboard.
         profileName: nextDnsId ? label : null,
+        beneficiaryName: beneficiary?.name ?? null,
+        beneficiaryPhone: beneficiary?.phone ?? null,
+        beneficiaryId: beneficiaryId ?? null,
         recommendedId: rec.top.provider.id,
         matchPercent: rec.top.matchPercent,
         userId: user.id,
       },
     });
+
     return { token, assessmentId: row.id, nextDnsId };
   } catch {
     return { token, nextDnsId };

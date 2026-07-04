@@ -6,6 +6,14 @@ import Link from "next/link";
 import { Loader2, ShieldCheck, Sparkles, Gift, Check } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { registerUser, loginUser } from "@/lib/auth-actions";
+import { decodeAnswers } from "@/lib/answers";
+import { beneficiaryKindFor } from "@/lib/beneficiary";
+import {
+  BeneficiarySection,
+  beneficiaryReady,
+  emptyBeneficiary,
+  type BeneficiaryValue,
+} from "@/components/auth/beneficiary-section";
 
 export function AuthForm({
   mode,
@@ -17,15 +25,30 @@ export function AuthForm({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [bene, setBene] = useState<BeneficiaryValue>(emptyBeneficiary);
   const isRegister = mode === "register";
   // True when the person arrived here straight from finishing the quiz.
   const fromQuiz = Boolean(answersToken);
+  // When the quiz audience means "for someone else", offer to capture a contact.
+  const beneKind = answersToken
+    ? beneficiaryKindFor(decodeAnswers(answersToken)?.audience)
+    : null;
 
   function onSubmit(formData: FormData) {
     setError(null);
     // Carry the finished assessment so the account is created *with* it —
     // profile, answers, and recommendation all linked from the first moment.
     if (answersToken) formData.set("answers", answersToken);
+
+    // "Someone else" contact — required when protecting another person/family.
+    if (beneKind) {
+      if (!beneficiaryReady(bene)) {
+        setError("أدخل اسم ورقم من تحميه لإكمال إعداد حمايته.");
+        return;
+      }
+      formData.set("beneficiaryName", bene.name.trim());
+      formData.set("beneficiaryPhone", bene.phone.trim());
+    }
 
     startTransition(async () => {
       const res = isRegister
@@ -140,6 +163,10 @@ export function AuthForm({
               required
             />
 
+            {fromQuiz && beneKind && (
+              <BeneficiarySection kind={beneKind} value={bene} onChange={setBene} />
+            )}
+
             {error && (
               <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">
                 {error}
@@ -149,7 +176,7 @@ export function AuthForm({
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-500 px-6 py-3.5 font-bold text-white shadow-soft transition-all hover:bg-brand-600 hover:shadow-card active:scale-[0.98] disabled:opacity-60"
+              className="inline-flex cursor-pointer w-full items-center justify-center gap-2 rounded-full bg-mint-500 px-6 py-3.5 font-bold text-white shadow-soft transition-all hover:bg-mint-600 hover:shadow-card active:scale-[0.98] disabled:opacity-60"
             >
               {pending ? (
                 <Loader2 className="size-5 animate-spin" />
@@ -158,8 +185,8 @@ export function AuthForm({
               )}
               {fromQuiz
                 ? isRegister
-                  ? "أنشئ حسابي وأظهر توصيتي"
-                  : "سجّل الدخول وأظهر توصيتي"
+                  ? "ابدأ الحماية الآن"
+                  : "ابدأ الحماية الآن"
                 : isRegister
                   ? "إنشاء الحساب"
                   : "تسجيل الدخول"}

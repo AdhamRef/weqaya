@@ -57,6 +57,13 @@ export default async function ActivatePage({
             dot: endpoints.dot,
             doh: endpoints.doh,
             appUrl: endpoints.appUrl,
+            // Manual-DNS (no-app) devices like Windows enter these directly. The
+            // IPv6 pair carries the profile; the IPv4 pair fills the same fields
+            // as any other provider's guide.
+            primary: endpoints.ipv4[0],
+            secondary: endpoints.ipv4[1],
+            primary6: endpoints.ipv6[0],
+            secondary6: endpoints.ipv6[1],
           }
         : {
             primary: fallbackProvider.ipv4[0],
