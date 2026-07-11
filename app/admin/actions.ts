@@ -1,0 +1,97 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getCurrentUser } from "@/lib/auth";
+import { getDb } from "@/lib/prisma";
+import { nextdns, profileExists } from "@/lib/nextdns-api";
+
+/**
+ * Admin-only server actions: deleting NextDNS protection profiles (single +
+ * bulk) and managing user permissions. Every action re-verifies the caller is
+ * an admin — the layout gate is convenience, this is the real enforcement.
+ */
+
+async function assertAdmin() {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "admin") throw new Error("unauthorized");
+  return user;
+}
+
+/**
+ * Delete one protection profile everywhere: remove it from NextDNS first (so we
+ * never orphan a still-enforcing/billing profile), then drop the assessment
+ * records that represent it. If the NextDNS delete fails but the profile is
+ * already gone, we treat it as success and clean up our side.
+ */
+async function deleteOne(nextDnsId: string): Promise<boolean> {
+  const res = await nextdns("DELETE", `/profiles/${nextDnsId}`);
+  if (!res.ok && (await profileExists(nextDnsId))) return false;
+
+  const db = getDb();
+  if (db) {
+    try {
+      await db.assessment.deleteMany({ where: { nextDnsId } });
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+export async function deleteProfile(
+  nextDnsId: unknown,
+): Promise<{ ok: boolean; error?: string }> {
+  await assertAdmin();
+  if (typeof nextDnsId !== "string" || !nextDnsId)
+    return { ok: false, error: "معرّف الملف غير صالح." };
+
+  const ok = await deleteOne(nextDnsId);
+  if (ok) {
+    revalidatePath("/admin/profiles");
+    revalidatePath("/admin/users");
+  }
+  return ok
+    ? { ok: true }
+    : { ok: false, error: "تعذّر حذف الملف من NextDNS. حاول مرة أخرى." };
+}
+
+export async function deleteProfiles(
+  ids: unknown,
+): Promise<{ ok: boolean; deleted: number; failed: number }> {
+  await assertAdmin();
+  const list = Array.isArray(ids)
+    ? [...new Set(ids.filter((x): x is string => typeof x === "string" && !!x))]
+    : [];
+  if (list.length === 0) return { ok: false, deleted: 0, failed: 0 };
+
+  const results = await Promise.all(list.map((id) => deleteOne(id)));
+  const deleted = results.filter(Boolean).length;
+  const failed = results.length - deleted;
+
+  revalidatePath("/admin/profiles");
+  revalidatePath("/admin/users");
+  return { ok: deleted > 0, deleted, failed };
+}
+
+/** Grant or revoke admin rights for a user. Can't demote yourself (lockout guard). */
+export async function setUserRole(
+  userId: unknown,
+  role: unknown,
+): Promise<{ ok: boolean; error?: string }> {
+  const me = await assertAdmin();
+  if (typeof userId !== "string" || (role !== "admin" && role !== "user"))
+    return { ok: false, error: "طلب غير صالح." };
+  if (userId === me.id && role !== "admin")
+    return { ok: false, error: "لا يمكنك إزالة صلاحياتك عن نفسك." };
+
+  const db = getDb();
+  if (!db) return { ok: false, error: "قاعدة البيانات غير متاحة." };
+  try {
+    await db.user.update({ where: { id: userId }, data: { role } });
+  } catch {
+    return { ok: false, error: "تعذّر تحديث الصلاحية." };
+  }
+  revalidatePath("/admin/users");
+  revalidatePath(`/admin/users/${userId}`);
+  return { ok: true };
+}

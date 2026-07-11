@@ -867,10 +867,10 @@ function VerifyScreen({
 
   return (
     <div className="mx-auto max-w-xl animate-fade-up py-6 text-center">
-      <div className="mx-auto flex size-14 items-center justify-center rounded-3xl bg-white shadow-lift sm:size-16">
-        <ShieldCheck className="size-7 text-teal-500 sm:size-8" />
+      <div className="mx-auto flex size-16 items-center justify-center rounded-3xl bg-white shadow-lift">
+        <ShieldCheck className="size-8 text-teal-500" />
       </div>
-      <h1 className="mt-5 text-2xl font-extrabold text-brand-800 sm:mt-6 sm:text-3xl">
+      <h1 className="mt-6 text-3xl font-extrabold text-brand-800">
         لنتأكد أن الحماية تعمل
       </h1>
       <p className="mx-auto mt-3 max-w-md text-ink-500">
@@ -878,7 +878,7 @@ function VerifyScreen({
         طلبت حجبه. إن مُنعت من الوصول أو ظهرت صفحة حظر — فحمايتك تعمل بنجاح.
       </p>
 
-      <div className="mt-6 rounded-3xl border border-border bg-white p-5 text-right shadow-soft sm:mt-8 sm:p-6">
+      <div className="mt-8 rounded-3xl border border-border bg-white p-6 text-right shadow-soft">
         <p className="font-bold text-brand-800">ماذا حدث عند المحاولة؟</p>
         <div className="mt-4 grid gap-3">
           <button
@@ -953,21 +953,21 @@ function SuccessScreen() {
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-aurora px-4 text-center">
-      <div className="relative flex size-24 items-center justify-center sm:size-32">
-        <div className="absolute size-24 rounded-full bg-mint-300/40 animate-pulse-ring sm:size-32" />
+      <div className="relative flex size-32 items-center justify-center">
+        <div className="absolute size-32 rounded-full bg-mint-300/40 animate-pulse-ring" />
         <div
-          className="absolute size-24 rounded-full bg-teal-400/30 animate-pulse-ring sm:size-32"
+          className="absolute size-32 rounded-full bg-teal-400/30 animate-pulse-ring"
           style={{ animationDelay: "0.8s" }}
         />
-        <div className="relative flex size-20 items-center justify-center rounded-3xl bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-lift animate-float sm:size-24">
-          <PartyPopper className="size-10 sm:size-12" />
+        <div className="relative flex size-24 items-center justify-center rounded-3xl bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-lift animate-float">
+          <PartyPopper className="size-12" />
         </div>
       </div>
 
-      <h1 className="mt-8 text-balance text-2xl font-extrabold text-brand-800 sm:mt-10 sm:text-4xl">
+      <h1 className="mt-10 text-balance text-3xl font-extrabold text-brand-800 sm:text-4xl">
         مبارك! أنت محمي الآن 🎉
       </h1>
-      <p className="mx-auto mt-3 max-w-md text-base text-ink-500 sm:text-lg">
+      <p className="mx-auto mt-3 max-w-md text-lg text-ink-500">
         أصبح إنترنتك أكثر أمانًا لك ولعائلتك. أحسنت — لقد أتممت الخطوة الأهم.
       </p>
 

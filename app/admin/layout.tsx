@@ -13,6 +13,8 @@ export default async function AdminLayout({
 
   const nav = [
     { href: "/admin", label: "نظرة عامة" },
+    { href: "/admin/users", label: "المستخدمون" },
+    { href: "/admin/profiles", label: "ملفات الحماية" },
     { href: "/admin/requests", label: "طلبات المساعدة" },
     { href: "/admin/beneficiaries", label: "المستفيدون" },
     { href: "/dashboard", label: "حسابي" },

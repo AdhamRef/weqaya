@@ -7,6 +7,7 @@ import {
   Headset,
   Database,
   HeartHandshake,
+  ChevronLeft,
 } from "lucide-react";
 import { getDb } from "@/lib/prisma";
 import { BLOCK_LABELS, type BlockCategory } from "@/lib/types";
@@ -84,6 +85,24 @@ export default async function AdminOverviewPage() {
           label="المستفيدون"
           value={beneficiaries}
           tone="teal"
+        />
+      </div>
+
+      {/* Management shortcuts */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <ManageCard
+          href="/admin/users"
+          icon={Users}
+          title="إدارة المستخدمين"
+          desc="استعرض كل المستخدمين وملفات الحماية التي يملكونها، وتحكّم بالصلاحيات."
+          tone="brand"
+        />
+        <ManageCard
+          href="/admin/profiles"
+          icon={ShieldCheck}
+          title="إدارة ملفات الحماية"
+          desc="كل ملفات NextDNS: التحليلات، الإعدادات، والحذف الفردي أو الجماعي."
+          tone="mint"
         />
       </div>
 
@@ -186,6 +205,43 @@ function Stat({
       <div className="text-sm font-bold text-ink-500">{label}</div>
       {hint && <div className="mt-0.5 text-xs text-ink-400">{hint}</div>}
     </div>
+  );
+}
+
+function ManageCard({
+  href,
+  icon: Icon,
+  title,
+  desc,
+  tone,
+}: {
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  desc: string;
+  tone: "brand" | "mint";
+}) {
+  const toneClass =
+    tone === "mint" ? "from-mint-500 to-teal-500" : "from-brand-500 to-teal-400";
+  return (
+    <Link
+      href={href}
+      className="group flex items-center gap-4 rounded-3xl border border-border bg-white p-5 shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-card"
+    >
+      <span
+        className={
+          "flex size-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-white shadow-soft " +
+          toneClass
+        }
+      >
+        <Icon className="size-6" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="font-extrabold text-brand-800">{title}</p>
+        <p className="mt-0.5 text-sm leading-6 text-ink-500">{desc}</p>
+      </div>
+      <ChevronLeft className="size-5 shrink-0 text-ink-300 transition-transform group-hover:-translate-x-1 group-hover:text-brand-400" />
+    </Link>
   );
 }
 
