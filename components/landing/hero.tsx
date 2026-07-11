@@ -30,7 +30,7 @@ export function Hero() {
   return (
     <section className="relative overflow-hidden bg-aurora">
       <div className="pointer-events-none absolute inset-0 bg-grid" aria-hidden />
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:gap-10 lg:pb-24 lg:pt-16">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 pb-12 pt-6 sm:gap-12 sm:px-6 sm:pb-16 sm:pt-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-10 lg:pb-24 lg:pt-16">
         {/* ── Copy ── */}
         <div className="animate-fade-up text-center lg:text-right">
           <span className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white/70 px-4 py-1.5 text-sm font-bold text-brand-600 shadow-soft">
@@ -38,12 +38,12 @@ export function Hero() {
             حصنٌ رقمي لك ولأهلك مجانًا بالكامل
           </span>
 
-          <h1 className="mt-6 text-balance text-3xl font-extrabold leading-[1.2] tracking-tight text-brand-800 sm:text-4xl lg:text-5xl lg:leading-[1.15]">
+          <h1 className="mt-5 text-balance text-[1.75rem] font-extrabold leading-[1.2] tracking-tight text-brand-800 sm:mt-6 sm:text-4xl lg:text-5xl lg:leading-[1.15]">
             احمِ نفسك وأهلك من
             <span className="text-gradient"> الإباحية والمحتوى الضار </span>
           </h1>
 
-          <p className="mx-auto mt-6 max-w-xl text-pretty text-lg leading-8 text-ink-600 lg:mx-0">
+          <p className="mx-auto mt-4 max-w-xl text-pretty text-base leading-7 text-ink-600 sm:mt-6 sm:text-lg sm:leading-8 lg:mx-0">
             خطرٌ يتسلّل إلى هواتف من تحب في صمت، ويترك أثره في القلب والبيت. وقاية
             تبني لك حصنًا خاصًا يحجب الإباحية والمحتوى الضار والتطبيقات التي
             تختارها — على كل الأجهزة، تتحكّم به وتعدّله وقتما شئت.{" "}
@@ -52,7 +52,7 @@ export function Hero() {
             </span>
           </p>
 
-          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
+          <div className="mt-6 flex flex-col items-center gap-3 sm:mt-8 sm:flex-row sm:justify-center lg:justify-start">
             <ButtonLink
               href="/start"
               size="lg"
@@ -74,7 +74,7 @@ export function Hero() {
             </ButtonLink>
           </div>
 
-          <ul className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 lg:justify-start">
+          <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 sm:mt-9 sm:gap-x-6 sm:gap-y-3 lg:justify-start">
             {TRUST_CHIPS.map(({ icon: Icon, label }) => (
               <li
                 key={label}
