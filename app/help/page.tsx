@@ -4,6 +4,7 @@ import { recommend } from "@/lib/recommend";
 import { GuidedForm } from "@/components/help/guided-form";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/help" },
   title: "التفعيل الموجّه — اطلب المساعدة",
   description: "اترك بياناتك وسيتولّى فريقنا إتمام إعداد الحماية نيابةً عنك.",
 };

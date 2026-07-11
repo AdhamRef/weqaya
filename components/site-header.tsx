@@ -8,6 +8,7 @@ import { ArrowLeft, ShieldCheck, ShieldPlus } from "lucide-react";
 const NAV = [
   { href: "/#how", label: "كيف تعمل" },
   { href: "/#protect", label: "ما يمكنك حجبه" },
+  { href: "/blog", label: "المدوّنة" },
   { href: "/about", label: "من نحن" },
   { href: "/#faq", label: "الأسئلة الشائعة" },
 ];
@@ -49,15 +50,20 @@ export async function SiteHeader() {
           {user ? (
             <ButtonLink href="/start" size="sm" className="shadow-none">
               <ShieldPlus className="size-4" />
-              حماية جديدة
+              <span className="hidden xs:inline">حماية جديدة</span>
+              <span className="xs:hidden">حماية</span>
             </ButtonLink>
           ) : (
-            <ButtonLink href="/start" size="sm"                 className="shadow-none cursor-pointer group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[linear-gradient(120deg,var(--color-brand-500),var(--color-teal-400)_55%,var(--color-mint-400))] bg-size-[200%_auto] px-7 py-3 text-[15px] font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_18px_42px_-10px_rgba(76,160,168,0.95)] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-40 disabled:shadow-none"
-              >
-                {/* Shine sweep on hover */}
-                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
-              ابدأ الحماية مجانا
-              <ArrowLeft className="size-4" />
+            <ButtonLink
+              href="/start"
+              size="sm"
+              className="shadow-none cursor-pointer group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[linear-gradient(120deg,var(--color-brand-500),var(--color-teal-400)_55%,var(--color-mint-400))] bg-size-[200%_auto] px-4 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_18px_42px_-10px_rgba(76,160,168,0.95)] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-40 disabled:shadow-none sm:px-7 sm:py-3 sm:text-[15px]"
+            >
+              {/* Shine sweep on hover */}
+              <span className="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
+              <span className="hidden xs:inline">ابدأ الحماية</span>
+              <span className="xs:hidden">ابدأ مجانًا</span>
+              <ArrowLeft className="size-4 shrink-0" />
             </ButtonLink>
           )}
         </div>

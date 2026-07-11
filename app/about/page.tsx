@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/about" },
   title: "من نحن ورسالتنا",
   description:
     "قصة وقاية ورسالتها: حماية كل بيت من الإباحية والمحتوى الضار — ببساطة، ومجانًا، ودعوة لأن تكون سببًا في حماية غيرك.",

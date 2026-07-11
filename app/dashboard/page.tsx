@@ -13,6 +13,10 @@ import {
   Users,
   MonitorSmartphone,
   LayoutDashboard,
+  ShieldOff,
+  ShieldCog,
+  Cog,
+  Settings,
 } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
@@ -45,6 +49,10 @@ interface DashProfile {
   audience: string;
   state: ProtectionState;
   blocked: number;
+  /** All-time harmful attempts blocked, when analytics are available. */
+  protectedAll: number | null;
+  /** Harmful attempts blocked today (falls back to the 24h health figure). */
+  protectedToday: number;
   lastSeenLabel: string | null;
 }
 
@@ -90,6 +98,7 @@ export default async function DashboardPage() {
   const profiles: DashProfile[] = rows.map((row) => {
     const answers = validateAnswers(row);
     const h = row.nextDnsId ? health[row.nextDnsId] ?? null : null;
+    const counts = row.nextDnsId ? blockedCounts[row.nextDnsId] ?? null : null;
     return {
       id: row.id,
       nextDnsId: row.nextDnsId,
@@ -100,6 +109,8 @@ export default async function DashboardPage() {
       audience: row.audience,
       state: classifyProtection(h, row.activated, now),
       blocked: h?.blocked ?? 0,
+      protectedAll: counts ? counts.all : null,
+      protectedToday: counts ? counts.day : h?.blocked ?? 0,
       lastSeenLabel: timeSince(h?.lastSeen ?? null, now),
     };
   });
@@ -164,8 +175,8 @@ export default async function DashboardPage() {
             title: `تحقّق من حماية ${attention.name}`,
             text:
               attention.state === "stale" && attention.lastSeenLabel
-                ? `آخر نشاط ${attention.lastSeenLabel} — قد يكون الجهاز مغلقًا أو أُوقفت الحماية عليه.`
-                : "لم نرصد نشاطًا بعد — تأكّد من إكمال التركيب على جهازه.",
+                ? `آخر نشاط ${attention.lastSeenLabel} ,قد يكون الجهاز مغلقًا أو أُوقفت الحماية عليه.`
+                : "لم نرصد نشاطًا بعد, تأكّد من إكمال التركيب على جهازه.",
             cta: attention.token
               ? { href: `/activate?a=${attention.token}`, label: "افحص الإعداد" }
               : null,
@@ -175,8 +186,8 @@ export default async function DashboardPage() {
             icon: ShieldCheck,
             title: "الجميع محميّون 🎉",
             text: hasLiveData
-              ? `الحماية تعمل — حجبنا ${formatCount(totalBlocked)} محاولة ضارّة اليوم.`
-              : "الحماية مفعّلة على الأجهزة .",
+              ? `جميع الحمايات تعمل, حجبنا ${formatCount(totalBlocked)} محتوي ضار اليوم.`
+              : "جميع الحمايات مفعّلة على الأجهزة .",
             cta: null,
           };
 
@@ -194,7 +205,7 @@ export default async function DashboardPage() {
         : "bg-brand-500";
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-5xl space-y-5">
       {/* ── Greeting ── */}
       <div className="animate-fade-up">
         <h1 className="text-xl font-extrabold text-brand-800 sm:text-2xl">
@@ -339,28 +350,45 @@ function ProfileRow({ profile }: { profile: DashProfile }) {
         : null;
 
   const status = statusFor(profile);
-  const avatarBg =
-    profile.state === "active"
-      ? "from-mint-400 to-teal-500"
-      : profile.state === "stale"
-        ? "from-amber-400 to-amber-500"
-        : "from-brand-500 to-teal-400";
+  const isActive = profile.state === "active";
+  const avatarBg = isActive
+    ? "from-mint-400 to-teal-500"
+    : profile.state === "stale"
+      ? "from-amber-400 to-amber-500"
+      : "from-brand-500 to-teal-400";
+  const avatarRing = isActive
+    ? "ring-2 ring-mint-200"
+    : profile.state === "stale"
+      ? "ring-2 ring-amber-200"
+      : "ring-1 ring-border";
+
+  // The reassurance figure: how many harmful attempts we've blocked for this
+  // child. Prefer all-time analytics; fall back to the live 24h count.
+  const protectedNum = profile.protectedAll ?? profile.blocked;
 
   return (
     <div
       className={cn(
-        "rounded-2xl border bg-white p-4 shadow-soft transition-all hover:shadow-card",
+        "group relative overflow-hidden rounded-2xl border bg-white p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-card",
         profile.state === "stale" || (needsSetup && profile.token)
           ? "border-amber-200"
-          : "border-border",
+          : isActive
+            ? "border-mint-100"
+            : "border-border",
       )}
     >
-      {/* Identity + status */}
-      <div className="flex items-center gap-3">
+      {/* Soft ambient glow — only for live, protecting profiles. */}
+      {isActive && (
+        <div className="pointer-events-none absolute -left-10 -top-12 size-32 rounded-full bg-mint-200/25 blur-3xl" />
+      )}
+
+      {/* Identity + status, with the reassurance figure inline. */}
+      <div className="relative flex items-center gap-3">
         <span
           className={cn(
             "flex size-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-soft",
             avatarBg,
+            avatarRing,
           )}
         >
           <ShieldCheck className="size-5" />
@@ -378,32 +406,59 @@ function ProfileRow({ profile }: { profile: DashProfile }) {
             )}
           </div>
           <div className="mt-0.5 flex items-center gap-1.5">
-            <span className={cn("size-2 shrink-0 rounded-full", status.dot)} />
+            <span className="relative flex size-2 shrink-0">
+              {isActive && (
+                <span className="absolute inline-flex size-full animate-pulse-ring rounded-full bg-mint-400" />
+              )}
+              <span
+                className={cn(
+                  "relative inline-flex size-2 rounded-full",
+                  status.dot,
+                )}
+              />
+            </span>
             <span className={cn("truncate text-sm font-bold", status.textCls)}>
               {status.text}
             </span>
           </div>
         </div>
+
+        {/* One glanceable number: harmful attempts blocked. */}
+        {!needsSetup && protectedNum > 0 && (
+          <div className="shrink-0 text-center leading-none">
+            <div className="font-latin text-2xl font-extrabold text-mint-600 sm:text-3xl">
+              {formatCount(protectedNum)}
+            </div>
+            <div className="mt-1 text-[10px] font-bold text-ink-400">
+              محتوي ضار حجب
+            </div>
+          </div>
+        )}
+        {!needsSetup && protectedNum === 0 && isActive && (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-mint-50 px-2.5 py-1 text-[11px] font-bold text-mint-600 ring-1 ring-mint-100">
+            <ShieldCheck className="size-3" />
+            آمن
+          </span>
+        )}
       </div>
 
-      {/* Clear actions */}
-      <div className="mt-3.5 grid grid-cols-3 gap-2">
+      {/* Actions — الإعدادات leads. */}
+      <div className="relative mt-4 grid grid-cols-3 gap-2">
+        <ProfileAction
+          href={settingsHref}
+          icon={Settings}
+          label="تعديل"
+          primary
+        />
         <ProfileAction
           href={dashHref}
           icon={LayoutDashboard}
-          label="الحماية"
-          primary={effectivelyActive}
-        />
-        <ProfileAction
-          href={settingsHref}
-          icon={SlidersHorizontal}
-          label="الإعدادات"
+          label="إحصائيات"
         />
         <ProfileAction
           href={activateHref}
           icon={MonitorSmartphone}
-          label={needsSetup ? "التركيب" : "الأجهزة"}
-          primary={needsSetup}
+          label={needsSetup ? "التركيب" : "التركيب"}
         />
       </div>
     </div>
@@ -428,8 +483,8 @@ function ProfileAction({
     !href
       ? "cursor-not-allowed bg-surface-muted text-ink-300"
       : primary
-        ? "bg-brand-500 text-white hover:bg-brand-600"
-        : "border-2 border-border bg-white text-brand-700 hover:border-brand-200",
+        ? "bg-mint-600 hover:bg-mint-500 text-white"
+        : "border-2 hover:bg-brand-50/50 border-border bg-white text-brand-700 hover:border-brand-200",
   );
   const inner = (
     <>

@@ -15,6 +15,7 @@ const COLUMNS = [
     title: "المنصّة",
     links: [
       { href: "/about", label: "من نحن" },
+      { href: "/blog", label: "المدوّنة" },
       { href: "/start", label: "اطلب المساعدة" },
       { href: "/#trust", label: "لماذا تثق بنا" },
     ],

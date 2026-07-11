@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Hero } from "@/components/landing/hero";
@@ -5,7 +6,14 @@ import { Faq } from "@/components/landing/faq";
 import { Reveal } from "@/components/reveal";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/icon";
+import { JsonLd } from "@/components/seo/json-ld";
+import { FAQS } from "@/lib/faq-data";
+import { graph, faqSchema } from "@/lib/seo";
 import { BLOCK_LABELS } from "@/lib/types";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 import {
   ArrowLeft,
   MessagesSquare,
@@ -79,6 +87,7 @@ const PILLARS = [
 export default function Home() {
   return (
     <>
+      <JsonLd data={graph(faqSchema(FAQS))} />
       <SiteHeader />
       <main>
         <Hero />

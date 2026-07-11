@@ -2,6 +2,14 @@ import type { Metadata, Viewport } from "next";
 import { Almarai, Poppins } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toast";
+import { JsonLd } from "@/components/seo/json-ld";
+import {
+  SITE,
+  graph,
+  organizationSchema,
+  websiteSchema,
+  webApplicationSchema,
+} from "@/lib/seo";
 
 const almarai = Almarai({
   variable: "--font-almarai",
@@ -17,45 +25,53 @@ const poppins = Poppins({
   display: "swap",
 });
 
-const SITE_NAME = "وقاية";
-const SITE_DESCRIPTION =
-  "وقاية تبني لك حصن حماية خاصًا بك ولأهلك ضد الإباحية والمحتوى الضار — تختار ما يُحجب، نجهّزه لك في ثوانٍ، وتتحكّم به وتعدّله في أي وقت. على كل أجهزتك، ومجانًا بالكامل.";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://weqaya.app";
-
-const SITE_TITLE = "وقاية — احمِ نفسك وأهلك من الإباحية والمحتوى الضار، مجانًا";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
+  metadataBase: new URL(SITE.url),
   title: {
-    default: SITE_TITLE,
+    default: SITE.title,
     template: "%s | وقاية",
   },
-  description: SITE_DESCRIPTION,
-  applicationName: SITE_NAME,
-  keywords: [
-    "حجب المواقع الإباحية",
-    "حماية الأطفال على الإنترنت",
-    "حماية العائلة من الإباحية",
-    "الرقابة الأبوية",
-    "حجب المحتوى الضار",
-    "أمان العائلة الرقمي",
-    "وقاية",
-  ],
-  authors: [{ name: SITE_NAME }],
+  description: SITE.description,
+  applicationName: SITE.name,
+  keywords: [...SITE.keywords],
+  authors: [{ name: SITE.name, url: SITE.url }],
+  creator: SITE.name,
+  publisher: SITE.name,
+  category: "technology",
+  alternates: {
+    canonical: "/",
+  },
+  formatDetection: { telephone: false, email: false, address: false },
   openGraph: {
     type: "website",
-    locale: "ar_AR",
-    siteName: SITE_NAME,
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
+    locale: SITE.locale,
+    url: SITE.url,
+    siteName: SITE.name,
+    title: SITE.title,
+    description: SITE.description,
   },
   twitter: {
     card: "summary_large_image",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
+    site: SITE.twitter,
+    creator: SITE.twitter,
+    title: SITE.title,
+    description: SITE.description,
   },
-  robots: { index: true, follow: true },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  // Fill from Google Search Console once verified.
+  verification: process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export const viewport: Viewport = {
@@ -75,18 +91,12 @@ export default function RootLayout({
       className={`${almarai.variable} ${poppins.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-background text-foreground">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Organization",
-              name: SITE_NAME,
-              alternateName: "Weqaya",
-              url: SITE_URL,
-              description: SITE_DESCRIPTION,
-            }),
-          }}
+        <JsonLd
+          data={graph(
+            organizationSchema(),
+            websiteSchema(),
+            webApplicationSchema(),
+          )}
         />
         {children}
         <Toaster />

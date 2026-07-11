@@ -4,7 +4,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { AuthForm } from "@/components/auth/auth-form";
 import { FinalizeRedirect } from "@/components/auth/finalize-redirect";
 
-export const metadata: Metadata = { title: "تسجيل الدخول" };
+export const metadata: Metadata = {
+  title: "تسجيل الدخول",
+  robots: { index: false, follow: false },
+};
 
 export default async function LoginPage({
   searchParams,

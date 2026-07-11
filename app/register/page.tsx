@@ -10,7 +10,10 @@ import { AuthForm } from "@/components/auth/auth-form";
 import { FinalizeRedirect } from "@/components/auth/finalize-redirect";
 import { ProfileNameGate } from "@/components/auth/profile-name-gate";
 
-export const metadata: Metadata = { title: "إنشاء حساب" };
+export const metadata: Metadata = {
+  title: "إنشاء حساب",
+  robots: { index: false, follow: false },
+};
 
 /** A friendly starting name for a new profile, based on who it protects. */
 function suggestProfileName(audience: Audience, userName: string): string {

@@ -1,0 +1,251 @@
+/**
+ * Shared Open Graph image renderer — the branded 1200×630 card shown when any
+ * page is shared on social media or surfaced by search. A strong, consistent
+ * share card lifts click-through, which feeds back into ranking.
+ *
+ * Arabic needs a real font inside `next/og` (the default satori font can't
+ * shape it), so we fetch Almarai as a WOFF at request time and cache it. If the
+ * fetch ever fails, we still render a valid card (the Latin wordmark carries it).
+ *
+ * Server-only: imported by the `opengraph-image` / `twitter-image` route files.
+ */
+import { ImageResponse } from "next/og";
+
+export const OG_SIZE = { width: 1200, height: 630 };
+export const OG_CONTENT_TYPE = "image/png";
+
+const BRAND = "#2e5077";
+const TEAL = "#326f76";
+const MINT = "#a7ead5";
+const MINT_SOFT = "#d2f5e9";
+
+type FontWeight = 400 | 700 | 800;
+
+async function loadFont(weight: FontWeight): Promise<ArrayBuffer | null> {
+  const url = `https://cdn.jsdelivr.net/npm/@fontsource/almarai/files/almarai-arabic-${weight}-normal.woff`;
+  try {
+    const res = await fetch(url, { cache: "force-cache" });
+    if (!res.ok) return null;
+    return await res.arrayBuffer();
+  } catch {
+    return null;
+  }
+}
+
+async function fonts() {
+  const [regular, bold, black] = await Promise.all([
+    loadFont(400),
+    loadFont(700),
+    loadFont(800),
+  ]);
+  const out: { name: string; data: ArrayBuffer; weight: FontWeight; style: "normal" }[] =
+    [];
+  if (regular) out.push({ name: "Almarai", data: regular, weight: 400, style: "normal" });
+  if (bold) out.push({ name: "Almarai", data: bold, weight: 700, style: "normal" });
+  if (black) out.push({ name: "Almarai", data: black, weight: 800, style: "normal" });
+  return out;
+}
+
+/** A white shield-with-check mark, drawn as SVG (satori renders paths). */
+function Shield({ size = 96 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <path
+        d="M12 2l7 3v6c0 4.5-3 8.3-7 9.5C8 19.3 5 15.5 5 11V5l7-3z"
+        fill="#ffffff"
+        fillOpacity="0.16"
+        stroke="#ffffff"
+        strokeWidth="1.4"
+      />
+      <path
+        d="M8.5 12.2l2.4 2.4 4.6-4.9"
+        stroke="#ffffff"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export interface OgOptions {
+  /** Small label above the title (e.g. "مدوّنة وقاية"). */
+  eyebrow?: string;
+  /** Main headline (Arabic). */
+  title: string;
+  /** Supporting line under the title. */
+  tagline?: string;
+}
+
+export async function weqayaOgImage({
+  eyebrow,
+  title,
+  tagline,
+}: OgOptions): Promise<ImageResponse> {
+  const fontData = await fonts();
+  const fontFamily = fontData.length ? "Almarai" : "sans-serif";
+
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: "72px 80px",
+          background: `linear-gradient(135deg, ${BRAND} 0%, ${TEAL} 100%)`,
+          fontFamily,
+          direction: "rtl",
+          position: "relative",
+        }}
+      >
+        {/* ambient glows */}
+        <div
+          style={{
+            position: "absolute",
+            top: -160,
+            left: -120,
+            width: 460,
+            height: 460,
+            borderRadius: 460,
+            background: "rgba(167,234,213,0.20)",
+            display: "flex",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            bottom: -200,
+            right: -120,
+            width: 520,
+            height: 520,
+            borderRadius: 520,
+            background: "rgba(76,160,168,0.28)",
+            display: "flex",
+          }}
+        />
+
+        {/* top brand row */}
+        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 84,
+              height: 84,
+              borderRadius: 24,
+              background: "rgba(255,255,255,0.12)",
+              border: "1px solid rgba(255,255,255,0.25)",
+            }}
+          >
+            <Shield size={52} />
+          </div>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <span
+              style={{ fontSize: 40, fontWeight: 800, color: "#ffffff", lineHeight: 1 }}
+            >
+              وقاية
+            </span>
+            <span
+              style={{
+                fontSize: 22,
+                fontWeight: 400,
+                color: MINT_SOFT,
+                letterSpacing: 2,
+              }}
+            >
+              WEQAYA
+            </span>
+          </div>
+        </div>
+
+        {/* center content */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            maxWidth: 1000,
+          }}
+        >
+          {eyebrow ? (
+            <span
+              style={{
+                display: "flex",
+                fontSize: 28,
+                fontWeight: 700,
+                color: MINT,
+                marginBottom: 20,
+              }}
+            >
+              {eyebrow}
+            </span>
+          ) : null}
+          <span
+            style={{
+              fontSize: title.length > 46 ? 62 : 76,
+              fontWeight: 800,
+              color: "#ffffff",
+              lineHeight: 1.25,
+            }}
+          >
+            {title}
+          </span>
+          {tagline ? (
+            <span
+              style={{
+                display: "flex",
+                fontSize: 32,
+                fontWeight: 400,
+                color: MINT_SOFT,
+                marginTop: 26,
+                lineHeight: 1.5,
+              }}
+            >
+              {tagline}
+            </span>
+          ) : null}
+        </div>
+
+        {/* footer */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <span
+            style={{
+              display: "flex",
+              alignItems: "center",
+              fontSize: 26,
+              fontWeight: 700,
+              color: "#ffffff",
+              background: "rgba(255,255,255,0.14)",
+              border: "1px solid rgba(255,255,255,0.25)",
+              padding: "12px 26px",
+              borderRadius: 999,
+            }}
+          >
+            مجاني بالكامل • على كل أجهزتك
+          </span>
+          <span
+            style={{
+              fontSize: 28,
+              fontWeight: 700,
+              color: MINT_SOFT,
+              letterSpacing: 1,
+            }}
+          >
+            weqaya.app
+          </span>
+        </div>
+      </div>
+    ),
+    { ...OG_SIZE, fonts: fontData.length ? fontData : undefined },
+  );
+}
