@@ -157,9 +157,21 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
-  /* Slightly larger base (17px) — our audience skews older; every rem-based
-     size scales up a touch for easier reading, without touching components. */
-  font-size: 106.25%;
+  /* Responsive root size drives the whole UI (rem-based text AND spacing).
+     Small phones get a compact base so nothing feels oversized; larger screens
+     step up to a roomier base for our older-skewing audience — no per-component
+     changes needed. */
+  font-size: 93.75%; /* 15px — compact base for small phones */
+}
+@media (min-width: 480px) {
+  html {
+    font-size: 100%; /* 16px — standard */
+  }
+}
+@media (min-width: 768px) {
+  html {
+    font-size: 106.25%; /* 17px — restores the roomier tablet/desktop base */
+  }
 }
 
 body {
