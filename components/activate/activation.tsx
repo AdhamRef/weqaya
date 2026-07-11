@@ -216,7 +216,7 @@ export function Activation({
               أي جهاز تريد حمايته؟
             </h1>
             <p className="mx-auto mt-2 max-w-md text-base leading-7 text-ink-500 sm:mt-3 sm:text-lg sm:leading-8">
-              اختر جهازًا لتبدأ. سنرشدك خطوة بخطوة بالصور — الأمر أسهل مما تتوقّع.
+              اختر جهازًا لتبدأ. سنرشدك خطوة بخطوة بالصور, الأمر أسهل مما تتوقّع.
             </p>
           </div>
 

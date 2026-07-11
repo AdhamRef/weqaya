@@ -88,8 +88,8 @@ export default function Home() {
   return (
     <>
       <JsonLd data={graph(faqSchema(FAQS))} />
-      <SiteHeader />
       <main>
+      <SiteHeader />
         <Hero />
 
         {/* ── How it works ───────────────────────────── */}
