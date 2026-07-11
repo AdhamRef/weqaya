@@ -35,16 +35,16 @@ export default function AboutPage() {
         {/* ── Intro ──────────────────────────────────── */}
         <section className="relative overflow-hidden bg-aurora">
           <div className="pointer-events-none absolute inset-0 bg-grid" aria-hidden />
-          <div className="relative mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 sm:py-24">
+          <div className="relative mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 sm:py-24">
             <span className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white/70 px-4 py-1.5 text-sm font-bold text-brand-600 shadow-soft">
               <Sparkles className="size-4 text-teal-400" />
               قصّتنا ورسالتنا
             </span>
-            <h1 className="mt-6 text-balance text-4xl font-extrabold leading-tight tracking-tight text-brand-800 sm:text-5xl">
+            <h1 className="mt-5 text-balance text-3xl font-extrabold leading-tight tracking-tight text-brand-800 sm:mt-6 sm:text-5xl">
               لأن حماية من نحبّ
               <span className="text-gradient"> لا تحتمل التأجيل</span>
             </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg leading-9 text-ink-600">
+            <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-8 text-ink-600 sm:mt-6 sm:text-lg sm:leading-9">
               وقاية ليست شركةً تبيع لك منتجًا… إنها رسالة: أن نضع بين يدي كل بيتٍ
               حمايةً بسيطة ومجانية تقف بينه وبين ما يؤذيه — في زمنٍ صار فيه الأذى
               على بُعد لمسة من أبنائنا.
@@ -161,14 +161,14 @@ export default function AboutPage() {
         />
 
         {/* ── Final CTA ──────────────────────────────── */}
-        <section className="px-4 py-16 sm:px-6 sm:py-20">
-          <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[2.5rem] bg-brand-600 px-6 py-14 text-center shadow-lift sm:py-16">
+        <section className="px-4 py-12 sm:px-6 sm:py-20">
+          <div className="relative mx-auto max-w-5xl overflow-hidden rounded-4xl bg-brand-600 px-5 py-12 text-center shadow-lift sm:rounded-[2.5rem] sm:px-6 sm:py-16">
             <div className="pointer-events-none absolute inset-0 bg-aurora opacity-40" aria-hidden />
             <div className="relative">
-              <h2 className="text-balance text-3xl font-extrabold text-white sm:text-4xl">
+              <h2 className="text-balance text-2xl font-extrabold text-white sm:text-4xl">
                 ابدأ اليوم — لبيتك، ولمن تحب
               </h2>
-              <p className="mx-auto mt-4 max-w-xl text-pretty text-lg leading-8 text-brand-100">
+              <p className="mx-auto mt-4 max-w-xl text-pretty text-base leading-7 text-brand-100 sm:text-lg sm:leading-8">
                 أقل من ٣ دقائق تفصلك عن حماية بيتك، وربما تكون بابًا لحماية بيتٍ
                 آخر. مجانًا بالكامل.
               </p>
@@ -217,7 +217,7 @@ function EditorialSection({
         ? "bg-mint-100 text-mint-700"
         : "bg-brand-50 text-brand-600";
   return (
-    <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-20">
       <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         {/* Text */}
         <Reveal className={flip ? "lg:order-2" : undefined}>
@@ -227,10 +227,10 @@ function EditorialSection({
             {eyebrowIcon}
             {eyebrow}
           </span>
-          <h2 className="mt-5 text-balance text-3xl font-extrabold leading-tight text-brand-800 sm:text-4xl">
+          <h2 className="mt-4 text-balance text-2xl font-extrabold leading-tight text-brand-800 sm:mt-5 sm:text-4xl">
             {title}
           </h2>
-          <div className="mt-6 space-y-5 text-lg leading-9 text-ink-600">
+          <div className="mt-5 space-y-4 text-base leading-8 text-ink-600 sm:mt-6 sm:space-y-5 sm:text-lg sm:leading-9">
             {children}
           </div>
         </Reveal>
@@ -260,12 +260,12 @@ function ScriptureBand({
 }) {
   const bold = variant === "bold";
   return (
-    <section className={bold ? "bg-surface-muted py-16" : "py-16"}>
+    <section className={bold ? "bg-surface-muted py-12 sm:py-16" : "py-12 sm:py-16"}>
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <Reveal>
           <figure
             className={
-              "relative overflow-hidden rounded-4xl p-8 text-center shadow-card sm:p-12 " +
+              "relative overflow-hidden rounded-4xl p-6 text-center shadow-card sm:p-12 " +
               (bold
                 ? "bg-linear-to-br from-brand-600 to-teal-600 text-white"
                 : "border border-teal-100 bg-white")
@@ -278,7 +278,7 @@ function ScriptureBand({
               />
               <blockquote
                 className={
-                  "mt-5 text-balance text-2xl font-extrabold leading-loose sm:text-3xl " +
+                  "mt-5 text-balance text-xl font-extrabold leading-loose sm:text-3xl " +
                   (bold ? "text-white" : "text-brand-800")
                 }
               >

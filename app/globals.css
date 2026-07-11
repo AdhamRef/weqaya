@@ -383,3 +383,27 @@ body {
 .article-prose :where(h2, h3) + p {
   margin-top: 0;
 }
+
+/* Tighter article rhythm on small phones. */
+@media (max-width: 640px) {
+  .article-prose {
+    font-size: 1rem;
+    line-height: 1.9;
+  }
+  .article-prose p {
+    margin: 1rem 0;
+    line-height: 1.95;
+  }
+  .article-prose h2 {
+    margin: 2rem 0 0.85rem;
+    font-size: 1.4rem;
+  }
+  .article-prose h3 {
+    margin: 1.6rem 0 0.7rem;
+    font-size: 1.15rem;
+  }
+  .article-prose ul,
+  .article-prose ol {
+    margin: 1rem 0;
+  }
+}

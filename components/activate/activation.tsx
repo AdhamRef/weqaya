@@ -173,7 +173,7 @@ export function Activation({
       )}
 
       {view === "detect" ? (
-        <main className="mx-auto max-w-2xl px-4 pb-16 pt-8 sm:px-6">
+        <main className="mx-auto max-w-2xl px-4 pb-14 pt-6 sm:px-6">
           <DetectScreen
             token={token}
             deviceLabels={autoLabels}
@@ -194,7 +194,7 @@ export function Activation({
           />
         </main>
       ) : view === "verify" ? (
-        <main className="mx-auto max-w-2xl px-4 pb-16 pt-8 sm:px-6">
+        <main className="mx-auto max-w-2xl px-4 pb-14 pt-6 sm:px-6">
           <VerifyScreen
             onSuccess={() => setView("success")}
             onBack={() => {
@@ -205,17 +205,17 @@ export function Activation({
         </main>
       ) : chosen === null ? (
         /* ── Device chooser ─────────────────────────────── */
-        <main className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-6">
+        <main className="mx-auto max-w-3xl px-4 pb-14 pt-6 sm:px-6">
           {/* Hero */}
           <div className="text-center">
             <span className="inline-flex items-center gap-2 rounded-full bg-mint-100 px-4 py-1.5 text-sm font-bold text-mint-700">
               <ShieldCheck className="size-4" />
               تفعيل حمايتك
             </span>
-            <h1 className="mt-4 text-3xl font-extrabold text-brand-800 sm:text-4xl">
+            <h1 className="mt-3 text-2xl font-extrabold text-brand-800 sm:mt-4 sm:text-4xl">
               أي جهاز تريد حمايته؟
             </h1>
-            <p className="mx-auto mt-3 max-w-md text-lg leading-8 text-ink-500">
+            <p className="mx-auto mt-2 max-w-md text-base leading-7 text-ink-500 sm:mt-3 sm:text-lg sm:leading-8">
               اختر جهازًا لتبدأ. سنرشدك خطوة بخطوة بالصور — الأمر أسهل مما تتوقّع.
             </p>
           </div>
@@ -264,22 +264,22 @@ export function Activation({
 
                     <span
                       className={cn(
-                        "flex size-16 shrink-0 items-center justify-center rounded-2xl transition-colors",
+                        "flex size-12 shrink-0 items-center justify-center rounded-2xl transition-colors sm:size-16",
                         complete
                           ? "bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-soft"
                           : "bg-brand-50 text-brand-600 group-hover:bg-brand-100",
                       )}
                     >
                       {complete ? (
-                        <CheckCheck className="size-8" />
+                        <CheckCheck className="size-6 sm:size-8" />
                       ) : (
-                        <Icon name={g.icon} className="size-8" />
+                        <Icon name={g.icon} className="size-6 sm:size-8" />
                       )}
                     </span>
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xl font-extrabold text-brand-800">
+                        <span className="text-lg font-extrabold text-brand-800 sm:text-xl">
                           {g.label}
                         </span>
                         {complete && (
@@ -531,7 +531,7 @@ function Wizard({
       </div>
 
       {/* The one step in focus. */}
-      <div className="mt-6 animate-fade-up rounded-3xl border border-border bg-white p-6 shadow-soft sm:p-8">
+      <div className="mt-6 animate-fade-up rounded-3xl border border-border bg-white p-5 shadow-soft sm:p-8">
         {isFirst && guide.intro.length > 0 && (
           <p className="mb-6 rounded-2xl bg-brand-50 p-4 text-base leading-8 text-brand-800">
             {guide.intro}
@@ -539,7 +539,7 @@ function Wizard({
         )}
 
         <div className="flex items-start gap-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-500 font-latin text-2xl font-extrabold text-white shadow-soft">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand-500 font-latin text-xl font-extrabold text-white shadow-soft sm:size-12 sm:text-2xl">
             {stepIndex + 1}
           </span>
           <p className="pt-1 text-xl font-bold leading-9 text-ink-800 sm:text-2xl sm:leading-10">
@@ -867,10 +867,10 @@ function VerifyScreen({
 
   return (
     <div className="mx-auto max-w-xl animate-fade-up py-6 text-center">
-      <div className="mx-auto flex size-16 items-center justify-center rounded-3xl bg-white shadow-lift">
-        <ShieldCheck className="size-8 text-teal-500" />
+      <div className="mx-auto flex size-14 items-center justify-center rounded-3xl bg-white shadow-lift sm:size-16">
+        <ShieldCheck className="size-7 text-teal-500 sm:size-8" />
       </div>
-      <h1 className="mt-6 text-3xl font-extrabold text-brand-800">
+      <h1 className="mt-5 text-2xl font-extrabold text-brand-800 sm:mt-6 sm:text-3xl">
         لنتأكد أن الحماية تعمل
       </h1>
       <p className="mx-auto mt-3 max-w-md text-ink-500">
@@ -878,7 +878,7 @@ function VerifyScreen({
         طلبت حجبه. إن مُنعت من الوصول أو ظهرت صفحة حظر — فحمايتك تعمل بنجاح.
       </p>
 
-      <div className="mt-8 rounded-3xl border border-border bg-white p-6 text-right shadow-soft">
+      <div className="mt-6 rounded-3xl border border-border bg-white p-5 text-right shadow-soft sm:mt-8 sm:p-6">
         <p className="font-bold text-brand-800">ماذا حدث عند المحاولة؟</p>
         <div className="mt-4 grid gap-3">
           <button
@@ -953,21 +953,21 @@ function SuccessScreen() {
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-aurora px-4 text-center">
-      <div className="relative flex size-32 items-center justify-center">
-        <div className="absolute size-32 rounded-full bg-mint-300/40 animate-pulse-ring" />
+      <div className="relative flex size-24 items-center justify-center sm:size-32">
+        <div className="absolute size-24 rounded-full bg-mint-300/40 animate-pulse-ring sm:size-32" />
         <div
-          className="absolute size-32 rounded-full bg-teal-400/30 animate-pulse-ring"
+          className="absolute size-24 rounded-full bg-teal-400/30 animate-pulse-ring sm:size-32"
           style={{ animationDelay: "0.8s" }}
         />
-        <div className="relative flex size-24 items-center justify-center rounded-3xl bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-lift animate-float">
-          <PartyPopper className="size-12" />
+        <div className="relative flex size-20 items-center justify-center rounded-3xl bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-lift animate-float sm:size-24">
+          <PartyPopper className="size-10 sm:size-12" />
         </div>
       </div>
 
-      <h1 className="mt-10 text-balance text-3xl font-extrabold text-brand-800 sm:text-4xl">
+      <h1 className="mt-8 text-balance text-2xl font-extrabold text-brand-800 sm:mt-10 sm:text-4xl">
         مبارك! أنت محمي الآن 🎉
       </h1>
-      <p className="mx-auto mt-3 max-w-md text-lg text-ink-500">
+      <p className="mx-auto mt-3 max-w-md text-base text-ink-500 sm:text-lg">
         أصبح إنترنتك أكثر أمانًا لك ولعائلتك. أحسنت — لقد أتممت الخطوة الأهم.
       </p>
 

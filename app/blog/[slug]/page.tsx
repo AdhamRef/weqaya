@@ -101,7 +101,7 @@ export default async function BlogPostPage({ params }: Params) {
           {/* ── Header ── */}
           <header className="relative overflow-hidden bg-aurora">
             <div className="pointer-events-none absolute inset-0 bg-grid" aria-hidden />
-            <div className="relative mx-auto max-w-3xl px-4 pb-10 pt-10 sm:px-6 sm:pt-12">
+            <div className="relative mx-auto max-w-3xl px-4 pb-8 pt-6 sm:px-6 sm:pb-10 sm:pt-12">
               {/* Breadcrumb */}
               <nav
                 aria-label="مسار التنقّل"
@@ -118,16 +118,16 @@ export default async function BlogPostPage({ params }: Params) {
 
               <span
                 className={cn(
-                  "mt-6 inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold",
+                  "mt-5 inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold sm:mt-6",
                   accent.chip,
                 )}
               >
                 {post.category}
               </span>
-              <h1 className="mt-4 text-balance text-3xl font-extrabold leading-tight tracking-tight text-brand-800 sm:text-4xl">
+              <h1 className="mt-3 text-balance text-2xl font-extrabold leading-tight tracking-tight text-brand-800 sm:mt-4 sm:text-4xl">
                 {post.title}
               </h1>
-              <p className="mt-4 text-pretty text-lg leading-8 text-ink-600">
+              <p className="mt-3 text-pretty text-base leading-7 text-ink-600 sm:mt-4 sm:text-lg sm:leading-8">
                 {post.excerpt}
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-bold text-ink-400">
@@ -146,7 +146,7 @@ export default async function BlogPostPage({ params }: Params) {
           </header>
 
           {/* ── Body ── */}
-          <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+          <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
             <Prose>{post.body}</Prose>
 
             {/* Tags */}
@@ -164,7 +164,7 @@ export default async function BlogPostPage({ params }: Params) {
             )}
 
             {/* Inline CTA */}
-            <div className="relative mt-10 overflow-hidden rounded-3xl bg-linear-to-br from-brand-600 to-teal-600 p-7 text-center text-white shadow-lift sm:p-9">
+            <div className="relative mt-8 overflow-hidden rounded-3xl bg-linear-to-br from-brand-600 to-teal-600 p-6 text-center text-white shadow-lift sm:mt-10 sm:p-9">
               <div className="pointer-events-none absolute inset-0 bg-aurora opacity-30" aria-hidden />
               <div className="relative">
                 <ShieldCheck className="mx-auto size-9 text-mint-200" />
@@ -191,7 +191,7 @@ export default async function BlogPostPage({ params }: Params) {
 
             {/* FAQ */}
             {post.faq?.length ? (
-              <section className="mt-12">
+              <section className="mt-10 sm:mt-12">
                 <div className="mb-5 flex items-center gap-2.5">
                   <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-500">
                     <HelpCircle className="size-5" />
@@ -218,12 +218,12 @@ export default async function BlogPostPage({ params }: Params) {
 
         {/* ── Related ── */}
         {related.length > 0 && (
-          <section className="border-t border-border bg-surface-muted py-14 sm:py-16">
+          <section className="border-t border-border bg-surface-muted py-10 sm:py-16">
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <h2 className="mb-8 text-2xl font-extrabold text-brand-800">
+              <h2 className="mb-6 text-xl font-extrabold text-brand-800 sm:mb-8 sm:text-2xl">
                 اقرأ أيضًا
               </h2>
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {related.map((p) => (
                   <PostCard key={p.slug} post={p} />
                 ))}

@@ -293,7 +293,7 @@ export function ActivatedCelebration({ data }: { data: CelebrationData }) {
       <CelebrationStyles />
 
       {/* ── Hero ─────────────────────────────────────── */}
-      <header className="relative isolate overflow-hidden px-4 pb-24 pt-10 text-white sm:rounded-b-[3rem] sm:pt-12">
+      <header className="relative isolate overflow-hidden px-4 pb-24 pt-8 text-white sm:rounded-b-[3rem] sm:pt-12">
         {/* High-contrast brand wash + soft depth glows. */}
         <div className="cel-hero-wash absolute inset-0 -z-10 bg-linear-to-bl from-[#015591] to-teal-600" />
 
@@ -311,7 +311,7 @@ export function ActivatedCelebration({ data }: { data: CelebrationData }) {
             </span>
 
             <h1
-              className="cel-rise mt-3 max-sm:mt-0 text-balance text-4xl font-extrabold leading-tight drop-shadow-sm sm:text-4xl lg:text-[2.9rem]"
+              className="cel-rise mt-3 max-sm:mt-0 text-balance text-2xl font-extrabold leading-tight drop-shadow-sm sm:text-4xl lg:text-[2.9rem]"
               style={{ animationDelay: "60ms" }}
             >
               {heading} 
@@ -560,18 +560,18 @@ function ProtectionMedallion({ onCelebrate }: { onCelebrate: () => void }) {
       type="button"
       onClick={onCelebrate}
       aria-label="احتفل من جديد"
-      className="cel-medallion group relative mx-auto flex size-32 items-center justify-center rounded-full outline-none focus-visible:ring-4 focus-visible:ring-white/60"
+      className="cel-medallion group relative mx-auto flex size-24 items-center justify-center rounded-full outline-none focus-visible:ring-4 focus-visible:ring-white/60 sm:size-32"
     >
-      <span className="absolute size-32 rounded-full bg-white/30 animate-pulse-ring" />
+      <span className="absolute size-24 rounded-full bg-white/30 animate-pulse-ring sm:size-32" />
       <span
-        className="absolute size-32 rounded-full bg-white/20 animate-pulse-ring"
+        className="absolute size-24 rounded-full bg-white/20 animate-pulse-ring sm:size-32"
         style={{ animationDelay: "0.8s" }}
       />
       {/* Orbiting conic halo for a jewel-like shimmer. */}
-      <span className="cel-halo absolute size-32 rounded-full opacity-70" />
+      <span className="cel-halo absolute size-24 rounded-full opacity-70 sm:size-32" />
 
-      <span className="relative flex size-24 items-center justify-center overflow-hidden rounded-[1.9rem] bg-white text-teal-500 shadow-lift animate-float transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
-        <svg viewBox="0 0 24 24" className="size-12" fill="none" aria-hidden>
+      <span className="relative flex size-18 items-center justify-center overflow-hidden rounded-[1.6rem] bg-white text-teal-500 shadow-lift animate-float transition-transform duration-200 group-hover:scale-105 group-active:scale-95 sm:size-24 sm:rounded-[1.9rem]">
+        <svg viewBox="0 0 24 24" className="size-10 sm:size-12" fill="none" aria-hidden>
           <path
             d="M20 6 L9 17 L4 12"
             className="cel-check"

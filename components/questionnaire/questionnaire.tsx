@@ -277,7 +277,7 @@ export function Questionnaire() {
           }
         />
       ) : (
-        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-10 sm:px-6 sm:py-14">
+        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-14">
           {phase?.kind === "apps" ? (
             <AppsStep
               apps={apps}
@@ -295,15 +295,15 @@ export function Questionnaire() {
               <span className="inline-flex items-center gap-2 rounded-full bg-mint-100 px-3.5 py-1 text-xs font-bold text-mint-700">
                 تفاصيل الإعداد
               </span>
-              <h1 className="mt-4 text-3xl font-extrabold leading-snug tracking-tight text-brand-800 sm:text-4xl">
+              <h1 className="mt-3 text-2xl font-extrabold leading-snug tracking-tight text-brand-800 sm:mt-4 sm:text-4xl">
                 لنخصّص دليلك خطوة بخطوة
               </h1>
-              <p className="mt-2 text-lg text-ink-500">
+              <p className="mt-2 text-base text-ink-500 sm:text-lg">
                 تفاصيل بسيطة عن أجهزتك حتى نعرض لك خطوات الإعداد الصحيحة تمامًا.
               </p>
 
               {langDevices.length > 0 && (
-              <div className="mt-8">
+              <div className="mt-6 sm:mt-8">
                 <h2 className="text-lg font-extrabold text-brand-800">
                   بأي لغة تظهر أجهزتك؟
                 </h2>
@@ -316,9 +316,9 @@ export function Questionnaire() {
                   return (
                     <div
                       key={device}
-                      className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-border bg-white p-4 shadow-soft"
+                      className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-border bg-white p-3.5 shadow-soft sm:gap-4 sm:p-4"
                     >
-                      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-500">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-500 sm:size-12">
                         <Icon name={meta?.icon ?? "HelpCircle"} className="size-6" />
                       </span>
                       <span className="flex-1 font-bold text-brand-800">
@@ -357,7 +357,7 @@ export function Questionnaire() {
               )}
 
               {hasWindows && (
-                <div className="mt-9">
+                <div className="mt-7 sm:mt-9">
                   <h2 className="text-lg font-extrabold text-brand-800">
                     أي إصدار ويندوز تستخدم؟
                   </h2>
@@ -376,7 +376,7 @@ export function Questionnaire() {
                           onClick={() => setWinVersion(version)}
                           aria-pressed={active}
                           className={cn(
-                            "group flex items-center gap-4 rounded-2xl border-2 bg-white p-4 text-right transition-all duration-200",
+                            "group flex items-center gap-3 rounded-2xl border-2 bg-white p-3.5 text-right transition-all duration-200 sm:gap-4 sm:p-4",
                             active
                               ? "border-teal-400 shadow-glow"
                               : "border-border shadow-soft hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card",
@@ -384,7 +384,7 @@ export function Questionnaire() {
                         >
                           <span
                             className={cn(
-                              "flex size-12 shrink-0 items-center justify-center rounded-xl transition-colors",
+                              "flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors sm:size-12",
                               active
                                 ? "bg-teal-400 text-white"
                                 : "bg-brand-50 text-brand-500 group-hover:bg-brand-100",
@@ -413,7 +413,7 @@ export function Questionnaire() {
               )}
 
               {hasRouter && (
-                <div className="mt-9">
+                <div className="mt-7 sm:mt-9">
                   <h2 className="text-lg font-extrabold text-brand-800">
                     ما نوع راوتر الإنترنت لديك؟
                   </h2>
@@ -431,7 +431,7 @@ export function Questionnaire() {
                           onClick={() => setRouterType(profile.type)}
                           aria-pressed={active}
                           className={cn(
-                            "group flex items-center gap-3 rounded-2xl border-2 bg-white p-4 text-right transition-all duration-200",
+                            "group flex items-center gap-3 rounded-2xl border-2 bg-white p-3.5 text-right transition-all duration-200 sm:p-4",
                             active
                               ? "border-teal-400 shadow-glow"
                               : "border-border shadow-soft hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card",
@@ -495,10 +495,10 @@ export function Questionnaire() {
                 <span className="inline-flex items-center gap-2 rounded-full bg-mint-100 px-3.5 py-1 text-xs font-bold text-mint-700">
                   {question.eyebrow}
                 </span>
-                <h1 className="mt-4 text-3xl font-extrabold leading-snug tracking-tight text-brand-800 sm:text-4xl">
+                <h1 className="mt-3 text-2xl font-extrabold leading-snug tracking-tight text-brand-800 sm:mt-4 sm:text-4xl">
                   {question.title}
                 </h1>
-                <p className="mt-2 text-lg text-ink-500">{question.subtitle}</p>
+                <p className="mt-2 text-base text-ink-500 sm:text-lg">{question.subtitle}</p>
 
                 {/* On the block step, tell the parent we've pre-selected a safe
                     starting point for their chosen audience — they just adjust. */}
@@ -512,7 +512,7 @@ export function Questionnaire() {
                   </div>
                 )}
 
-                <div className="mt-8 grid gap-3.5 sm:grid-cols-2">
+                <div className="mt-6 grid gap-3 sm:mt-8 sm:grid-cols-2 sm:gap-3.5">
                   {question.options.map((option, i) => {
                     const isSelected = selectedValues.includes(option.value);
                     // A divider before the first "separated" option splits the
@@ -535,7 +535,7 @@ export function Questionnaire() {
                         onClick={() => select(option.value)}
                         aria-pressed={isSelected}
                         className={cn(
-                          "group flex items-center gap-4 rounded-2xl border-2 bg-white p-4 text-right transition-all duration-200",
+                          "group flex items-center gap-3 rounded-2xl border-2 bg-white p-3.5 text-right transition-all duration-200 sm:gap-4 sm:p-4",
                           isSelected
                             ? "border-teal-400 shadow-glow"
                             : "border-border shadow-soft hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card",
@@ -543,7 +543,7 @@ export function Questionnaire() {
                       >
                         <span
                           className={cn(
-                            "flex size-12 shrink-0 items-center justify-center rounded-xl transition-colors",
+                            "flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors sm:size-12",
                             isSelected
                               ? "bg-teal-400 text-white"
                               : "bg-brand-50 text-brand-500 group-hover:bg-brand-100",
@@ -581,7 +581,7 @@ export function Questionnaire() {
           )}
 
           {/* Controls */}
-          <div className="mt-auto flex items-center justify-between pt-10">
+          <div className="mt-auto flex items-center justify-between pt-8 sm:pt-10">
             <button
               type="button"
               onClick={goBack}
@@ -671,15 +671,15 @@ function AppsStep({
       <span className="inline-flex items-center gap-2 rounded-full bg-mint-100 px-3.5 py-1 text-xs font-bold text-mint-700">
         حماية مخصّصة
       </span>
-      <h1 className="mt-4 text-3xl font-extrabold leading-snug tracking-tight text-brand-800 sm:text-4xl">
+      <h1 className="mt-3 text-2xl font-extrabold leading-snug tracking-tight text-brand-800 sm:mt-4 sm:text-4xl">
         أي التطبيقات تريد حجبها؟
       </h1>
-      <p className="mt-2 text-lg text-ink-500">
+      <p className="mt-2 text-base text-ink-500 sm:text-lg">
         اختر ما تريد منعه بالتحديد — سنجهّز لك ملف حماية مخصّصًا. يمكنك التخطّي إن
         اكتفيت بحجب الفئات العامة.
       </p>
 
-      <div className="mt-8 flex flex-wrap gap-2.5">
+      <div className="mt-6 flex flex-wrap gap-2.5 sm:mt-8">
         {visibleApps.map((svc) => {
           const active = apps.includes(svc.id);
           return (
@@ -728,7 +728,7 @@ function AppsStep({
       )}
 
       {/* Custom blocklist — block specific websites by name. */}
-      <div className="mt-9 rounded-3xl border border-border bg-white p-5 shadow-soft sm:p-6">
+      <div className="mt-7 rounded-3xl border border-border bg-white p-5 shadow-soft sm:mt-9 sm:p-6">
         <div className="flex items-center gap-2">
           <Globe className="size-5 text-teal-500" />
           <h2 className="text-lg font-extrabold text-brand-800">
@@ -827,7 +827,7 @@ function ToggleRow({
       onClick={onChange}
       aria-pressed={checked}
       className={cn(
-        "flex w-full items-center gap-4 rounded-2xl border-2 bg-white p-4 text-right transition-all",
+        "flex w-full items-center gap-3 rounded-2xl border-2 bg-white p-3.5 text-right transition-all sm:gap-4 sm:p-4",
         checked ? "border-teal-400 shadow-glow" : "border-border shadow-soft hover:border-brand-200",
       )}
     >
@@ -877,26 +877,26 @@ function BeneficiariesStep({
       <span className="inline-flex items-center gap-2 rounded-full bg-mint-100 px-3.5 py-1 text-xs font-bold text-mint-700">
         أثر الحماية
       </span>
-      <h1 className="mt-4 text-3xl font-extrabold leading-snug tracking-tight text-brand-800 sm:text-4xl">
+      <h1 className="mt-3 text-2xl font-extrabold leading-snug tracking-tight text-brand-800 sm:mt-4 sm:text-4xl">
         كم شخصًا تريد تفعيل هذه الحماية عنده؟
       </h1>
-      <p className="mt-2 text-lg text-ink-500">
+      <p className="mt-2 text-base text-ink-500 sm:text-lg">
         عدد تقريبي لمن سيستفيد من هذا الإعداد, يساعدنا على معرفة أثر المشروع في
         حماية الناس.
       </p>
 
-      <div className="mt-8 flex items-center justify-center gap-5 rounded-3xl border border-border bg-white p-6 shadow-soft">
+      <div className="mt-6 flex items-center justify-center gap-4 rounded-3xl border border-border bg-white p-5 shadow-soft sm:mt-8 sm:gap-5 sm:p-6">
         <button
           type="button"
           onClick={() => setCount(clamp(count - 1))}
           aria-label="إنقاص العدد"
-          className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-border text-brand-600 transition-colors hover:border-brand-300 hover:bg-brand-50 active:scale-95"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-border text-brand-600 transition-colors hover:border-brand-300 hover:bg-brand-50 active:scale-95 sm:size-12"
         >
           <Minus className="size-5" strokeWidth={3} />
         </button>
         <div className="flex min-w-28 flex-col items-center">
-          <span className="flex items-center gap-2 font-latin text-5xl font-extrabold text-brand-800">
-            <Users className="size-8 text-teal-500" />
+          <span className="flex items-center gap-2 font-latin text-4xl font-extrabold text-brand-800 sm:text-5xl">
+            <Users className="size-7 text-teal-500 sm:size-8" />
             {count}
           </span>
           <span className="mt-1 text-sm text-ink-400">
@@ -907,7 +907,7 @@ function BeneficiariesStep({
           type="button"
           onClick={() => setCount(clamp(count + 1))}
           aria-label="زيادة العدد"
-          className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-border text-brand-600 transition-colors hover:border-brand-300 hover:bg-brand-50 active:scale-95"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-border text-brand-600 transition-colors hover:border-brand-300 hover:bg-brand-50 active:scale-95 sm:size-12"
         >
           <Plus className="size-5" strokeWidth={3} />
         </button>

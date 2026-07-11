@@ -60,16 +60,16 @@ export function GuidedForm({
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 pb-24 pt-10 sm:px-6">
+      <main className="mx-auto max-w-2xl px-4 pb-20 pt-6 sm:px-6 sm:pb-24 sm:pt-10">
         <div className="text-center">
           <span className="inline-flex items-center gap-2 rounded-full bg-mint-100 px-4 py-1.5 text-sm font-bold text-mint-700">
             <Headset className="size-4" />
             التفعيل الموجّه
           </span>
-          <h1 className="mt-4 text-3xl font-extrabold text-brand-800 sm:text-4xl">
+          <h1 className="mt-3 text-2xl font-extrabold text-brand-800 sm:mt-4 sm:text-4xl">
             دعنا نتولّى الأمر عنك
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-lg text-ink-500">
+          <p className="mx-auto mt-2 max-w-md text-base text-ink-500 sm:mt-3 sm:text-lg">
             اترك بياناتك وسيتواصل معك فريقنا ليكمل إعداد الحماية نيابةً عنك — دون
             أي عناء تقني.
           </p>
@@ -77,7 +77,7 @@ export function GuidedForm({
 
         <form
           action={onSubmit}
-          className="mt-8 space-y-4 rounded-3xl border border-border bg-white p-6 shadow-soft sm:p-8"
+          className="mt-6 space-y-4 rounded-3xl border border-border bg-white p-5 shadow-soft sm:mt-8 sm:p-8"
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Field name="name" label="الاسم" required placeholder="اسمك الكريم" />
@@ -195,10 +195,10 @@ function SuccessScreen() {
       <div className="flex size-20 items-center justify-center rounded-3xl bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-lift">
         <CheckCircle2 className="size-10" />
       </div>
-      <h1 className="mt-8 text-3xl font-extrabold text-brand-800">
+      <h1 className="mt-6 text-2xl font-extrabold text-brand-800 sm:mt-8 sm:text-3xl">
         تم استلام طلبك بنجاح
       </h1>
-      <p className="mx-auto mt-3 max-w-md text-lg text-ink-500">
+      <p className="mx-auto mt-3 max-w-md text-base text-ink-500 sm:text-lg">
         سيتواصل معك أحد أفراد فريقنا في أقرب وقت لإكمال إعداد الحماية معك خطوة
         بخطوة. أنت في أيدٍ أمينة.
       </p>

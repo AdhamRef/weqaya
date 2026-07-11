@@ -111,7 +111,7 @@ export function AuthForm({
   return (
     <div className="flex min-h-dvh flex-col lg:grid lg:grid-cols-2">
       {/* ── Brand side — carries the message ─────────────── */}
-      <aside className="relative isolate flex flex-col justify-center overflow-hidden bg-linear-to-bl from-[#015591] to-teal-600 px-6 py-6 text-center text-white sm:px-10 sm:py-10 lg:px-16 lg:text-right">
+      <aside className="relative isolate flex flex-col justify-center overflow-hidden bg-linear-to-bl from-[#015591] to-teal-600 px-6 py-5 text-center text-white sm:px-10 sm:py-10 lg:px-16 lg:text-right">
         <div className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-white/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -left-16 size-80 rounded-full bg-mint-300/25 blur-3xl" />
 
@@ -129,7 +129,7 @@ export function AuthForm({
             </span>
           </Link>
 
-          <h1 className="mt-2.5 text-balance text-3xl font-extrabold leading-[1.15] drop-shadow-sm sm:mt-3 sm:text-5xl sm:leading-[1.1] lg:text-6xl">
+          <h1 className="mt-2.5 text-balance text-2xl font-extrabold leading-[1.15] drop-shadow-sm sm:mt-3 sm:text-5xl sm:leading-[1.1] lg:text-6xl">
             {hero}
           </h1>
 
@@ -197,7 +197,7 @@ export function AuthForm({
                 : "أدخل بياناتك لمتابعة حمايتك."}
           </p>
 
-          <form action={onSubmit} className="mt-7 space-y-4">
+          <form action={onSubmit} className="mt-6 space-y-3.5 sm:mt-7 sm:space-y-4">
             {isRegister && (
               <Input name="name" label="الاسم" placeholder="اسمك الكريم" required />
             )}
