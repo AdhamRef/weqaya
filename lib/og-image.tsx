@@ -10,9 +10,13 @@
  * Server-only: imported by the `opengraph-image` / `twitter-image` route files.
  */
 import { ImageResponse } from "next/og";
+import { SITE } from "@/lib/seo";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
+
+/** Display host (no scheme) — single source of truth from SITE.url. */
+const HOST = SITE.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
 const BRAND = "#2e5077";
 const TEAL = "#326f76";
@@ -46,20 +50,20 @@ async function fonts() {
   return out;
 }
 
-/** A white shield-with-check mark, drawn as SVG (satori renders paths). */
-function Shield({ size = 96 }: { size?: number }) {
+/** The Weqaya shield-with-check mark, drawn as SVG (satori renders paths). */
+function Shield({ size = 96, color = "#ffffff" }: { size?: number; color?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <path
         d="M12 2l7 3v6c0 4.5-3 8.3-7 9.5C8 19.3 5 15.5 5 11V5l7-3z"
-        fill="#ffffff"
+        fill={color}
         fillOpacity="0.16"
-        stroke="#ffffff"
+        stroke={color}
         strokeWidth="1.4"
       />
       <path
         d="M8.5 12.2l2.4 2.4 4.6-4.9"
-        stroke="#ffffff"
+        stroke={color}
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -75,15 +79,19 @@ export interface OgOptions {
   title: string;
   /** Supporting line under the title. */
   tagline?: string;
+  /** Optional trust chips shown along the bottom (the home/hero card). */
+  chips?: string[];
 }
 
 export async function weqayaOgImage({
   eyebrow,
   title,
   tagline,
+  chips,
 }: OgOptions): Promise<ImageResponse> {
   const fontData = await fonts();
   const fontFamily = fontData.length ? "Almarai" : "sans-serif";
+  const bottomChips = chips && chips.length ? chips : ["مجاني بالكامل"];
 
   return new ImageResponse(
     (

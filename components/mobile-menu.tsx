@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Menu, X, ShieldCheck, LogOut, LogIn, ChevronLeft } from "lucide-react";
 import { logoutUser } from "@/lib/auth-actions";
@@ -14,6 +15,9 @@ export function MobileMenu({
   user?: { name: string } | null;
 }) {
   const [open, setOpen] = useState(false);
+  // Only portal after mount (needs `document`); also avoids SSR mismatch.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   // Lock body scroll + close on Escape while the drawer is open.
   useEffect(() => {
@@ -29,32 +33,23 @@ export function MobileMenu({
 
   const initial = user?.name.trim().charAt(0) || "و";
 
-  return (
-    <div className="md:hidden">
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="القائمة"
-        aria-expanded={open}
-        aria-controls="mobile-drawer"
-        className="flex size-10 items-center justify-center rounded-xl border border-border bg-white text-brand-700 transition-colors hover:bg-brand-50 active:scale-95"
-      >
-        <Menu className="size-5" />
-      </button>
-
-      {/*
-        The overlay + drawer stay mounted so both opening and closing animate
-        smoothly. When closed, the layer is pushed off-screen, faded out, and
-        made non-interactive (pointer-events-none) so it never blocks the page.
-      */}
-      <div
-        id="mobile-drawer"
-        aria-hidden={!open}
-        className={cn(
-          "fixed inset-0 z-[100] overflow-hidden",
-          open ? "pointer-events-auto" : "pointer-events-none",
-        )}
-      >
+  /*
+    The overlay + drawer stay mounted so both opening and closing animate
+    smoothly. They're rendered through a PORTAL to <body> so the header's
+    backdrop-filter (glass) can't become their containing block — otherwise a
+    `fixed` drawer gets trapped inside the ~64px navbar instead of the viewport.
+    When closed, the layer is pushed off-screen, faded out, and made
+    non-interactive (pointer-events-none) so it never blocks the page.
+  */
+  const drawer = (
+    <div
+      id="mobile-drawer"
+      aria-hidden={!open}
+      className={cn(
+        "fixed inset-0 z-[100] overflow-hidden md:hidden",
+        open ? "pointer-events-auto" : "pointer-events-none",
+      )}
+    >
         {/* Scrim */}
         <div
           onClick={() => setOpen(false)}
@@ -156,6 +151,21 @@ export function MobileMenu({
           </div>
         </div>
       </div>
+  );
+
+  return (
+    <div className="md:hidden">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="القائمة"
+        aria-expanded={open}
+        aria-controls="mobile-drawer"
+        className="flex size-10 items-center justify-center rounded-xl border border-border bg-white text-brand-700 transition-colors hover:bg-brand-50 active:scale-95"
+      >
+        <Menu className="size-5" />
+      </button>
+      {mounted && createPortal(drawer, document.body)}
     </div>
   );
 }

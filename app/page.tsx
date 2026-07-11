@@ -87,9 +87,9 @@ const PILLARS = [
 export default function Home() {
   return (
     <>
+      <SiteHeader />
       <JsonLd data={graph(faqSchema(FAQS))} />
       <main>
-      <SiteHeader />
         <Hero />
 
         {/* ── How it works ───────────────────────────── */}
