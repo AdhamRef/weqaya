@@ -5,6 +5,7 @@ import type {
   Device,
   DeviceLanguage,
   Priority,
+  RouterType,
   TechLevel,
   WindowsVersion,
 } from "./types";
@@ -15,6 +16,7 @@ import {
   DEVICE_LANGUAGE_LABELS,
   NO_LANGUAGE_DEVICES,
   PRIORITY_LABELS,
+  ROUTER_TYPE_LABELS,
   TECH_LABELS,
   WINDOWS_VERSION_LABELS,
 } from "./types";
@@ -42,6 +44,7 @@ const DEVICE_LANGUAGE_VALUES = Object.keys(
 const WINDOWS_VERSION_VALUES = Object.keys(
   WINDOWS_VERSION_LABELS,
 ) as WindowsVersion[];
+const ROUTER_TYPE_VALUES = Object.keys(ROUTER_TYPE_LABELS) as RouterType[];
 
 function toBase64Url(input: string): string {
   return btoa(input).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -129,6 +132,17 @@ export function validateAnswers(raw: unknown): Answers | null {
       WINDOWS_VERSION_VALUES.includes(r.windowsVersion as WindowsVersion)
         ? { windowsVersion: r.windowsVersion as WindowsVersion }
         : {}),
+      ...(validDevices.includes("router") &&
+      typeof r.routerType === "string" &&
+      ROUTER_TYPE_VALUES.includes(r.routerType as RouterType)
+        ? { routerType: r.routerType as RouterType }
+        : {}),
+      ...(() => {
+        const n = r.beneficiaryCount;
+        return typeof n === "number" && Number.isFinite(n) && n >= 1
+          ? { beneficiaryCount: Math.min(999, Math.floor(n)) }
+          : {};
+      })(),
       // NextDNS customization — only meaningful when the block choices call for it.
       ...(needsNextDns(validBlock)
         ? {

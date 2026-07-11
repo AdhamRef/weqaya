@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Menu, X, ChevronDown } from "lucide-react";
+import { LogOut, Menu, X, ChevronDown, Users, Plus, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { logoutUser } from "@/lib/auth-actions";
 import { cn } from "@/lib/utils";
@@ -13,21 +13,32 @@ export interface NavItem {
   label: string;
 }
 
+/** One protected child, for the one-tap switcher. */
+export interface SwitcherItem {
+  href: string;
+  label: string;
+}
+
 export function AppHeader({
   user,
   nav,
+  switcher = [],
 }: {
   user: { name: string; role: "user" | "admin" };
   nav: NavItem[];
+  /** The parent's children — shows a one-tap switcher when there's more than one. */
+  switcher?: SwitcherItem[];
 }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false); // desktop profile dropdown
   const [mobileOpen, setMobileOpen] = useState(false); // mobile panel
+  const [switchOpen, setSwitchOpen] = useState(false); // child switcher
 
   // Close everything whenever the route changes.
   useEffect(() => {
     setMenuOpen(false);
     setMobileOpen(false);
+    setSwitchOpen(false);
   }, [pathname]);
 
   // Escape closes any open menu.
@@ -36,11 +47,15 @@ export function AppHeader({
       if (e.key === "Escape") {
         setMenuOpen(false);
         setMobileOpen(false);
+        setSwitchOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  const hasSwitcher = switcher.length > 1;
+  const currentChild = switcher.find((c) => pathname === c.href);
 
   const isActive = (href: string) =>
     href === pathname ||
@@ -73,6 +88,76 @@ export function AppHeader({
               </Link>
             ))}
           </nav>
+
+          {/* One-tap child switcher (desktop) */}
+          {hasSwitcher && (
+            <div className="relative hidden md:block">
+              <button
+                type="button"
+                onClick={() => setSwitchOpen((v) => !v)}
+                aria-expanded={switchOpen}
+                aria-haspopup="menu"
+                className="flex items-center gap-2 rounded-full border border-border bg-white px-3.5 py-2 text-sm font-bold text-brand-700 transition-colors hover:border-brand-200"
+              >
+                <Users className="size-4 text-brand-500" />
+                <span className="max-w-32 truncate">
+                  {currentChild ? currentChild.label : "أطفالي"}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "size-4 text-ink-400 transition-transform",
+                    switchOpen && "rotate-180",
+                  )}
+                />
+              </button>
+
+              {switchOpen && (
+                <>
+                  <button
+                    type="button"
+                    aria-hidden
+                    tabIndex={-1}
+                    onClick={() => setSwitchOpen(false)}
+                    className="fixed inset-0 z-40 cursor-default"
+                  />
+                  <div
+                    role="menu"
+                    className="absolute inset-s-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-border bg-white shadow-lift animate-fade-up"
+                  >
+                    <div className="px-4 pb-1 pt-3 text-xs font-bold text-ink-400">
+                      انتقل إلى حماية طفل
+                    </div>
+                    <div className="max-h-72 overflow-y-auto p-2">
+                      {switcher.map((c) => (
+                        <Link
+                          key={c.href}
+                          href={c.href}
+                          role="menuitem"
+                          className={cn(
+                            "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold transition-colors",
+                            pathname === c.href
+                              ? "bg-brand-50 text-brand-700"
+                              : "text-ink-700 hover:bg-surface-muted",
+                          )}
+                        >
+                          <ShieldCheck className="size-4 shrink-0 text-teal-500" />
+                          <span className="truncate">{c.label}</span>
+                        </Link>
+                      ))}
+                    </div>
+                    <Link
+                      href="/start"
+                      role="menuitem"
+                      className="flex items-center gap-2 border-t border-border px-4 py-3 text-sm font-bold text-brand-600 transition-colors hover:bg-brand-50"
+                    >
+                      <Plus className="size-4" />
+                      أضف طفلاً
+                    </Link>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Desktop profile dropdown */}
@@ -203,6 +288,37 @@ export function AppHeader({
                 </Link>
               ))}
             </nav>
+
+            {/* Child switcher (mobile) */}
+            {hasSwitcher && (
+              <div className="border-t border-border p-3">
+                <div className="px-4 pb-1 text-xs font-bold text-ink-400">
+                  الانتقال إلى حماية طفل
+                </div>
+                {switcher.map((c) => (
+                  <Link
+                    key={c.href}
+                    href={c.href}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-bold transition-colors",
+                      pathname === c.href
+                        ? "bg-brand-50 text-brand-700"
+                        : "text-ink-700 hover:bg-surface-muted",
+                    )}
+                  >
+                    <ShieldCheck className="size-4 shrink-0 text-teal-500" />
+                    <span className="truncate">{c.label}</span>
+                  </Link>
+                ))}
+                <Link
+                  href="/start"
+                  className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-brand-600 transition-colors hover:bg-brand-50"
+                >
+                  <Plus className="size-4" />
+                  أضف طفلاً
+                </Link>
+              </div>
+            )}
             <form action={logoutUser} className="border-t border-border p-3">
               <button
                 type="submit"

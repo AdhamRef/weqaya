@@ -152,7 +152,7 @@ export function ProfileNameGate({
             </div>
             <span className="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-mint-100 px-3.5 py-1 text-xs font-bold text-mint-700">
               <Sparkles className="size-3.5" />
-              توصيتك جاهزة
+              حمايتك جاهزة
             </span>
             <h1 className="mt-3 text-2xl font-extrabold leading-snug text-brand-800">
               {isBene ? (

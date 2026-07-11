@@ -7,7 +7,6 @@ import {
   Plus,
   X,
   ShieldCheck,
-  Info,
   ChevronDown,
   Sparkles,
   Lock,
@@ -25,6 +24,7 @@ import {
   type EditableSettings,
 } from "@/lib/nextdns-settings";
 import { saveNextDnsSettings } from "@/app/dashboard/profiles/[id]/actions";
+import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
 type ArrayField = "categories" | "services" | "blocklists" | "natives";
@@ -52,6 +52,7 @@ export function ProfileSettings({
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
   const [showAdvancedSecurity, setShowAdvancedSecurity] = useState(false);
   const [showAllApps, setShowAllApps] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
 
   // Keep the essential protections up front; hide the deep technical ones
   // behind a reveal so a first-time, non-technical user isn't overwhelmed.
@@ -131,8 +132,14 @@ export function ProfileSettings({
       try {
         const res = await saveNextDnsSettings(nextDnsId, s);
         setStatus(res.ok ? "saved" : "error");
+        if (res.ok) {
+          toast("تم حفظ التغييرات — طُبّقت على أجهزتك فورًا");
+        } else {
+          toast("تعذّر حفظ بعض الإعدادات، حاول مجددًا", "error");
+        }
       } catch {
         setStatus("error");
+        toast("تعذّر حفظ التغييرات، حاول مجددًا", "error");
       }
     });
   }
@@ -180,9 +187,26 @@ export function ProfileSettings({
         </div>
       </div> */}
 
+      {/* Short, reassuring note — parents can't break anything, and the core
+          child-safety protections stay on no matter what. */}
+      <div className="flex items-start gap-3 rounded-3xl border border-brand-200 bg-brand-50/60 p-5">
+        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-soft">
+          <Lock className="size-5" />
+        </span>
+        <div className="text-sm leading-7 text-ink-600">
+          <p className="font-extrabold text-brand-800">حماية أساسية دائمة</p>
+          <p className="mt-1">
+            حجب المحتوى الإباحي والبحث الآمن ووضع يوتيوب المقيّد مفعّلة دائمًا ولا
+            يمكن إيقافها — لأمان أطفالك. الخيارات المقفلة تظهر بعلامة{" "}
+            <Lock className="inline size-3.5 align-text-bottom text-brand-500" />. أي
+            تغيير آخر يمكنك التراجع عنه في أي وقت.
+          </p>
+        </div>
+      </div>
+
       <Section
-        title="ما الذي تريد حجبه؟"
-        desc="اختر أنواع المواقع التي تريد منعها تمامًا عن أجهزتك."
+        title="ما الذي تريد حجبه عن أطفالك؟"
+        desc="اختر أنواع المحتوى التي تريد منعها تمامًا عن أجهزة أطفالك."
       >
         <ChipGrid>
           {PARENTAL_CATEGORIES.map((o) => (
@@ -242,8 +266,8 @@ export function ProfileSettings({
       </Section>
 
       <Section
-        title="ضوابط سريعة"
-        desc="إعدادات بسيطة تجعل التصفّح أكثر أمانًا للعائلة."
+        title="ضوابط أمان أطفالك"
+        desc="إعدادات بسيطة تجعل التصفّح أكثر أمانًا لأطفالك."
       >
         <div className="space-y-3">
           <SwitchRow
@@ -318,9 +342,33 @@ export function ProfileSettings({
         )}
       </Section>
 
+      {/* Ads/trackers is genuinely useful but technical — tucked behind a reveal
+          so a non-technical parent isn't faced with it unless they want it. */}
+      <button
+        type="button"
+        onClick={() => setShowPrivacy((v) => !v)}
+        className="flex w-full items-center justify-between gap-3 rounded-3xl border border-border bg-white p-5 text-right shadow-soft transition-colors hover:border-brand-200"
+      >
+        <span>
+          <span className="block font-extrabold text-brand-800">
+            حجب الإعلانات والتتبّع
+          </span>
+          <span className="mt-0.5 block text-sm text-ink-500">
+            خيارات إضافية اختيارية — لمنع الإعلانات والمتتبّعات المزعجة.
+          </span>
+        </span>
+        <ChevronDown
+          className={cn(
+            "size-5 shrink-0 text-brand-500 transition-transform",
+            showPrivacy && "rotate-180",
+          )}
+        />
+      </button>
+
+      {showPrivacy && (
       <Section
         title="حجب الإعلانات والتتبّع"
-        desc="امنع الإعلانات والنوافذ المزعجة والمتتبّعات التي تراقب نشاطك على الإنترنت."
+        desc="امنع الإعلانات والنوافذ المزعجة والمتتبّعات التي تراقب نشاط أطفالك."
       >
         <p className="mb-1 text-sm font-bold text-brand-700">مستوى الحجب</p>
         <p className="mb-3 text-sm text-ink-500">
@@ -372,10 +420,11 @@ export function ProfileSettings({
           />
         </div>
       </Section>
+      )}
 
       <Section
-        title="مواقع تحجبها دائمًا"
-        desc="أضف مواقع معيّنة لحجبها على كل أجهزتك دائمًا، مهما كانت الإعدادات الأخرى."
+        title="مواقع تحجبها دائمًا عن أطفالك"
+        desc="أضف موقعًا معيّنًا لحجبه دائمًا على كل الأجهزة، مهما كانت الإعدادات الأخرى."
       >
         <DomainList
           items={s.denylist}

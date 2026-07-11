@@ -1,6 +1,19 @@
 import type { BlockCategory } from "./types";
 import { normalizeApps } from "./nextdns";
 import { cleanDomain } from "./nextdns-settings";
+import type { ProfileHealth } from "./protection-status";
+import {
+  RANGES,
+  type RangeKey,
+  type ProfileInsights,
+  type DomainCount,
+  type NameCount,
+  type DeviceCount,
+  type CountryCount,
+  type LogEntry,
+  type Series,
+  type BlockedCounts,
+} from "./nextdns-analytics";
 
 /**
  * NextDNS API integration — SERVER ONLY (never import from a client component).
@@ -23,13 +36,13 @@ export function isNextDnsConfigured(): boolean {
   return apiKey() !== null;
 }
 
-/** Low-level request. Returns { ok, data }; ok is false when no key / network
- *  error / non-2xx — callers decide what to do. Used by the dashboard editor. */
-export async function nextdns(
+/** Lowest-level request — returns the full parsed JSON body so callers that need
+ *  `meta` (e.g. analytics series) can read it. ok is false on no key/network/non-2xx. */
+async function rawRequest(
   method: string,
   path: string,
   body?: unknown,
-): Promise<{ ok: boolean; data?: unknown }> {
+): Promise<{ ok: boolean; json?: unknown }> {
   const key = apiKey();
   if (!key) return { ok: false };
   try {
@@ -39,17 +52,27 @@ export async function nextdns(
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(10000),
     });
-    let data: unknown;
+    let json: unknown;
     try {
-      const json = (await res.json()) as { data?: unknown };
-      data = json?.data;
+      json = await res.json();
     } catch {
       /* empty body */
     }
-    return { ok: res.ok, data };
+    return { ok: res.ok, json };
   } catch {
     return { ok: false };
   }
+}
+
+/** Request returning the `data` field. ok is false when no key / network error /
+ *  non-2xx — callers decide what to do. Used by the dashboard editor. */
+export async function nextdns(
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<{ ok: boolean; data?: unknown }> {
+  const r = await rawRequest(method, path, body);
+  return { ok: r.ok, data: (r.json as { data?: unknown } | undefined)?.data };
 }
 
 /** List every profile in the connected NextDNS account (id + name). */
@@ -71,6 +94,413 @@ export async function listProfiles(): Promise<{ id: string; name: string }[]> {
 export async function profileExists(id: string): Promise<boolean> {
   const res = await nextdns("GET", `/profiles/${id}`);
   return res.ok && Boolean(res.data);
+}
+
+/**
+ * The protection "heartbeat" for a profile: when it last resolved a query, plus
+ * 24h query/blocked counts. A profile only sees queries while a protected device
+ * is pointing at it, so `lastSeen` is the last moment protection was provably
+ * live — the dashboard turns >24h of silence into a "check the device" alert.
+ *
+ * Returns null when we genuinely can't measure (no API key, or the API was
+ * unreachable) — so callers never mistake "unknown" for "protection is down".
+ */
+export async function getProfileHealth(
+  id: string,
+): Promise<ProfileHealth | null> {
+  if (!isNextDnsConfigured()) return null;
+
+  const [logs, status] = await Promise.all([
+    // Newest-first, single entry → the timestamp of the most recent query.
+    nextdns("GET", `/profiles/${id}/logs?limit=1&sort=desc`),
+    // Per-status query counts over the last 24h → total + blocked.
+    nextdns("GET", `/profiles/${id}/analytics/status?from=-24h`),
+  ]);
+
+  // Both calls failing means the API was unreachable, not that the profile is
+  // idle — report "unknown" rather than a false alarm.
+  if (!logs.ok && !status.ok) return null;
+
+  const first = Array.isArray(logs.data) ? logs.data[0] : undefined;
+  const ts =
+    first && typeof first === "object"
+      ? (first as { timestamp?: unknown }).timestamp
+      : null;
+
+  let queries = 0;
+  let blocked = 0;
+  for (const row of Array.isArray(status.data) ? status.data : []) {
+    if (!row || typeof row !== "object") continue;
+    const o = row as { status?: unknown; queries?: unknown };
+    const n = typeof o.queries === "number" ? o.queries : 0;
+    queries += n;
+    if (o.status === "blocked") blocked += n;
+  }
+
+  return { lastSeen: typeof ts === "string" ? ts : null, queries, blocked };
+}
+
+/**
+ * A lightweight "has this profile come alive yet?" probe for the activation
+ * screen: the most recent query time, 24h counts, and any devices seen resolving
+ * through it. Lets us auto-detect the exact moment a freshly-configured device
+ * starts using the protection. Returns null only when we can't measure at all
+ * (no key / API unreachable) — never a false "not activated".
+ */
+export interface ActivationSnapshot {
+  lastSeen: string | null;
+  queries: number;
+  blocked: number;
+  devices: { id: string; name: string; model?: string; queries: number }[];
+}
+
+export async function getActivationSnapshot(
+  id: string,
+): Promise<ActivationSnapshot | null> {
+  if (!isNextDnsConfigured()) return null;
+
+  const [logs, status, devicesRes] = await Promise.all([
+    nextdns("GET", `/profiles/${id}/logs?limit=1&sort=desc`),
+    nextdns("GET", `/profiles/${id}/analytics/status?from=-24h`),
+    nextdns("GET", `/profiles/${id}/analytics/devices?from=-24h`),
+  ]);
+
+  // All three failing means the API was unreachable, not that the profile is idle.
+  if (!logs.ok && !status.ok && !devicesRes.ok) return null;
+
+  const first = Array.isArray(logs.data) ? logs.data[0] : undefined;
+  const ts =
+    first && typeof first === "object"
+      ? (first as { timestamp?: unknown }).timestamp
+      : null;
+
+  let queries = 0;
+  let blocked = 0;
+  for (const row of Array.isArray(status.data) ? status.data : []) {
+    if (!row || typeof row !== "object") continue;
+    const o = row as { status?: unknown; queries?: unknown };
+    const n = typeof o.queries === "number" ? o.queries : 0;
+    queries += n;
+    if (o.status === "blocked") blocked += n;
+  }
+
+  const devices = (Array.isArray(devicesRes.data) ? devicesRes.data : []).flatMap(
+    (r) => {
+      if (!r || typeof r !== "object") return [];
+      const o = r as {
+        id?: unknown;
+        name?: unknown;
+        model?: unknown;
+        queries?: unknown;
+      };
+      const isUnknown = o.id === "__UNIDENTIFIED__" || !o.name;
+      return [
+        {
+          id: typeof o.id === "string" ? o.id : "unknown",
+          name: isUnknown ? "جهازك" : String(o.name),
+          model: typeof o.model === "string" ? o.model : undefined,
+          queries: typeof o.queries === "number" ? o.queries : 0,
+        },
+      ];
+    },
+  );
+
+  return {
+    lastSeen: typeof ts === "string" ? ts : null,
+    queries,
+    blocked,
+    devices,
+  };
+}
+
+/** Batch heartbeat for several profiles, in parallel and de-duplicated. */
+export async function getProfilesHealth(
+  ids: string[],
+): Promise<Record<string, ProfileHealth | null>> {
+  const unique = [...new Set(ids)];
+  const entries = await Promise.all(
+    unique.map(async (id) => [id, await getProfileHealth(id)] as const),
+  );
+  return Object.fromEntries(entries);
+}
+
+/** Sum the "blocked" status counts from an analytics/status `data` array. */
+function sumBlocked(data: unknown): number {
+  let blocked = 0;
+  for (const row of Array.isArray(data) ? data : []) {
+    if (!row || typeof row !== "object") continue;
+    const o = row as { status?: unknown; queries?: unknown };
+    if (o.status === "blocked")
+      blocked += typeof o.queries === "number" ? o.queries : 0;
+  }
+  return blocked;
+}
+
+/**
+ * How many harmful requests we blocked over each window (day / week / month /
+ * all-time) — the headline "how many times we protected them" figure. One
+ * parallel burst per profile. Returns null only when we can't measure at all
+ * (no key / API unreachable); any single failed window just stays 0.
+ */
+export async function getBlockedCounts(
+  id: string,
+): Promise<BlockedCounts | null> {
+  if (!isNextDnsConfigured()) return null;
+
+  const windows = [
+    ["day", "-24h"],
+    ["week", "-7d"],
+    ["month", "-30d"],
+    ["all", "-1y"],
+  ] as const;
+
+  const results = await Promise.all(
+    windows.map(([, from]) =>
+      nextdns("GET", `/profiles/${id}/analytics/status?from=${from}`),
+    ),
+  );
+  if (results.every((r) => !r.ok)) return null;
+
+  const out: BlockedCounts = { day: 0, week: 0, month: 0, all: 0 };
+  windows.forEach(([key], i) => {
+    if (results[i].ok) out[key] = sumBlocked(results[i].data);
+  });
+  return out;
+}
+
+/** Batch blocked-counts for several profiles, in parallel and de-duplicated. */
+export async function getBlockedCountsForProfiles(
+  ids: string[],
+): Promise<Record<string, BlockedCounts | null>> {
+  const unique = [...new Set(ids)];
+  const entries = await Promise.all(
+    unique.map(async (id) => [id, await getBlockedCounts(id)] as const),
+  );
+  return Object.fromEntries(entries);
+}
+
+/* ── Rich analytics (per-profile dashboard) ─────────────────────────
+ * NextDNS exposes an analytics dimension per aspect (status, domains, reasons,
+ * devices, protocols, query types, encryption, destinations). Appending `;series`
+ * to any of them buckets the counts over time. getProfileInsights pulls the whole
+ * set in one parallel burst and shapes it for the charts. Fully graceful: a
+ * missing key / failed call yields empty arrays, never an exception. */
+
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const num = (v: unknown): number => (typeof v === "number" ? v : 0);
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/** GET one analytics dimension's `data` array over a time window. */
+async function analytics(
+  id: string,
+  dimension: string,
+  from: string,
+  extra = "",
+): Promise<unknown[]> {
+  const res = await nextdns(
+    "GET",
+    `/profiles/${id}/analytics/${dimension}?from=${from}${extra}`,
+  );
+  return arr(res.data);
+}
+
+function mapDomains(rows: unknown[]): DomainCount[] {
+  return rows.flatMap((r) => {
+    if (!r || typeof r !== "object") return [];
+    const o = r as { domain?: unknown; root?: unknown; queries?: unknown };
+    if (typeof o.domain !== "string") return [];
+    return [
+      {
+        domain: o.domain,
+        root: typeof o.root === "string" ? o.root : undefined,
+        queries: num(o.queries),
+      },
+    ];
+  });
+}
+
+/** Fetch the status counts bucketed over time → a chart-ready {times,total,blocked}. */
+async function statusSeries(
+  id: string,
+  from: string,
+  interval: number,
+): Promise<Series> {
+  const r = await rawRequest(
+    "GET",
+    `/profiles/${id}/analytics/status;series?from=${from}&interval=${interval}`,
+  );
+  const json = (r.json ?? {}) as {
+    data?: unknown;
+    meta?: { series?: { times?: unknown } };
+  };
+  const rows = arr(json.data);
+  const times = arr(json.meta?.series?.times).map(str);
+  // Length of the per-bucket arrays (all statuses share it).
+  const len = rows.reduce<number>((m, row) => {
+    const q = (row as { queries?: unknown }).queries;
+    return Array.isArray(q) ? Math.max(m, q.length) : m;
+  }, 0);
+  const total = new Array<number>(len).fill(0);
+  const blocked = new Array<number>(len).fill(0);
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const o = row as { status?: unknown; queries?: unknown };
+    const q = Array.isArray(o.queries) ? o.queries : [];
+    for (let i = 0; i < len; i++) {
+      const n = num(q[i]);
+      total[i] += n;
+      if (o.status === "blocked") blocked[i] += n;
+    }
+  }
+  return { times: times.length === len ? times : [], total, blocked };
+}
+
+/**
+ * The full analytics bundle for a profile over the chosen range. One parallel
+ * burst of NextDNS calls, shaped straight into what the dashboard charts need.
+ */
+export async function getProfileInsights(
+  id: string,
+  range: RangeKey,
+): Promise<ProfileInsights | null> {
+  if (!isNextDnsConfigured()) return null;
+  const spec = RANGES[range];
+  const { from } = spec;
+
+  const [
+    status,
+    series,
+    blockedDomains,
+    allowedDomains,
+    reasonsRaw,
+    devicesRaw,
+    protocolsRaw,
+    queryTypesRaw,
+    encryptionRaw,
+    countriesRaw,
+    gafamRaw,
+    logsRaw,
+  ] = await Promise.all([
+    analytics(id, "status", from),
+    statusSeries(id, from, spec.interval),
+    analytics(id, "domains", from, "&status=blocked"),
+    analytics(id, "domains", from, "&status=allowed"),
+    analytics(id, "reasons", from),
+    analytics(id, "devices", from),
+    analytics(id, "protocols", from),
+    analytics(id, "queryTypes", from),
+    analytics(id, "encryption", from),
+    analytics(id, "destinations", from, "&type=countries"),
+    analytics(id, "destinations", from, "&type=gafam"),
+    nextdns("GET", `/profiles/${id}/logs?limit=10&sort=desc&from=${from}`),
+  ]);
+
+  // Status totals.
+  let queries = 0;
+  let blocked = 0;
+  let allowed = 0;
+  for (const row of status) {
+    if (!row || typeof row !== "object") continue;
+    const o = row as { status?: unknown; queries?: unknown };
+    const n = num(o.queries);
+    queries += n;
+    if (o.status === "blocked") blocked += n;
+    if (o.status === "allowed") allowed += n;
+  }
+
+  const reasons: NameCount[] = reasonsRaw.flatMap((r) => {
+    if (!r || typeof r !== "object") return [];
+    const o = r as { id?: unknown; name?: unknown; queries?: unknown };
+    return [{ id: str(o.id), name: str(o.name) || str(o.id), queries: num(o.queries) }];
+  });
+
+  const devices: DeviceCount[] = devicesRaw.flatMap((r) => {
+    if (!r || typeof r !== "object") return [];
+    const o = r as { id?: unknown; name?: unknown; model?: unknown; queries?: unknown };
+    const isUnknown = o.id === "__UNIDENTIFIED__" || !o.name;
+    return [
+      {
+        id: str(o.id) || "unknown",
+        name: isUnknown ? "جهاز غير معروف" : str(o.name),
+        model: typeof o.model === "string" ? o.model : undefined,
+        queries: num(o.queries),
+      },
+    ];
+  });
+
+  const protocols: NameCount[] = protocolsRaw.flatMap((r) => {
+    if (!r || typeof r !== "object") return [];
+    const o = r as { protocol?: unknown; queries?: unknown };
+    return [{ name: str(o.protocol), queries: num(o.queries) }];
+  });
+
+  const queryTypes: NameCount[] = queryTypesRaw.flatMap((r) => {
+    if (!r || typeof r !== "object") return [];
+    const o = r as { name?: unknown; type?: unknown; queries?: unknown };
+    return [{ name: str(o.name) || String(o.type ?? ""), queries: num(o.queries) }];
+  });
+
+  let encrypted = 0;
+  let unencrypted = 0;
+  for (const r of encryptionRaw) {
+    if (!r || typeof r !== "object") continue;
+    const o = r as { encrypted?: unknown; queries?: unknown };
+    if (o.encrypted === true) encrypted += num(o.queries);
+    else unencrypted += num(o.queries);
+  }
+
+  const countries: CountryCount[] = countriesRaw.flatMap((r) => {
+    if (!r || typeof r !== "object") return [];
+    const o = r as { code?: unknown; queries?: unknown };
+    return o.code ? [{ code: str(o.code), queries: num(o.queries) }] : [];
+  });
+
+  const gafam: NameCount[] = gafamRaw.flatMap((r) => {
+    if (!r || typeof r !== "object") return [];
+    const o = r as { company?: unknown; queries?: unknown };
+    return [{ id: str(o.company), name: str(o.company), queries: num(o.queries) }];
+  });
+
+  const recent: LogEntry[] = arr(logsRaw.data).flatMap((r) => {
+    if (!r || typeof r !== "object") return [];
+    const o = r as {
+      timestamp?: unknown;
+      domain?: unknown;
+      root?: unknown;
+      status?: unknown;
+      device?: unknown;
+    };
+    if (typeof o.timestamp !== "string") return [];
+    const dev = o.device as { name?: unknown } | undefined;
+    return [
+      {
+        timestamp: o.timestamp,
+        domain: str(o.domain),
+        root: typeof o.root === "string" ? o.root : undefined,
+        blocked: o.status === "blocked",
+        device: dev && typeof dev.name === "string" ? dev.name : undefined,
+      },
+    ];
+  });
+
+  const lastSeen = recent[0]?.timestamp ?? null;
+
+  return {
+    range,
+    lastSeen,
+    totals: { queries, blocked, allowed },
+    series,
+    topBlocked: mapDomains(blockedDomains).slice(0, 8),
+    topAllowed: mapDomains(allowedDomains).slice(0, 8),
+    reasons: reasons.slice(0, 6),
+    devices: devices.slice(0, 6),
+    protocols: protocols.slice(0, 5),
+    queryTypes: queryTypes.slice(0, 5),
+    encryption: { encrypted, unencrypted },
+    countries: countries.slice(0, 6),
+    gafam: gafam.slice(0, 6),
+    recent,
+  };
 }
 
 /**
@@ -185,7 +615,10 @@ export async function createProfile(
       youtubeRestrictedMode: config.safeSearch,
       blockBypass: config.blockBypass,
     },
-    settings: { blockPage: { enabled: true } },
+    // Logs must be ON: the dashboard's protection heartbeat (last-query time,
+    // the >24h "check the device" alert) and all analytics read from query logs.
+    // Enable them explicitly so every API-created profile reports activity.
+    settings: { logs: { enabled: true }, blockPage: { enabled: true } },
   };
 
   const res = await nextdns("POST", "/profiles", body);

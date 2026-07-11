@@ -6,7 +6,7 @@ import {
   BENEFICIARY_NOTE,
   type BeneficiaryKind,
 } from "@/lib/beneficiary";
-import { cn } from "@/lib/utils";
+import { PhoneInput } from "@/components/ui/phone-input";
 
 export interface BeneficiaryValue {
   name: string;
@@ -43,7 +43,7 @@ export function BeneficiarySection({
         <div>
           <p className="text-sm font-extrabold text-brand-800">{copy.title}</p>
           <p className="text-xs font-bold text-teal-700">
-            نحتاجها لمتابعة حمايته والتواصل عند الحاجة
+            الاسم يكفي — الرقم اختياري للتواصل عند الحاجة
           </p>
         </div>
       </div>
@@ -61,20 +61,11 @@ export function BeneficiarySection({
             className={inputCls}
           />
         </div>
-        <div>
-          <label className="mb-1 block text-sm font-bold text-brand-700">
-            {copy.phoneLabel}
-          </label>
-          <input
-            value={value.phone}
-            onChange={(e) => onChange({ ...value, phone: e.target.value })}
-            dir="ltr"
-            inputMode="tel"
-            maxLength={30}
-            placeholder="+20 1XX XXX XXXX"
-            className={cn(inputCls, "text-right")}
-          />
-        </div>
+        <PhoneInput
+          label={copy.phoneLabel}
+          defaultValue={value.phone}
+          onChange={(phone) => onChange({ ...value, phone })}
+        />
         <p className="rounded-xl border border-teal-100 bg-white/70 px-3.5 py-2.5 text-xs leading-6 text-ink-500">
           <span className="font-bold text-teal-700">لماذا نطلب هذا؟ </span>
           {BENEFICIARY_NOTE}
@@ -84,13 +75,17 @@ export function BeneficiarySection({
   );
 }
 
-/** Both fields present + valid. */
+/** Ready to submit: the name is required; the phone is optional but, if the
+ *  parent started typing one, it must look like a real number. */
 export function beneficiaryReady(v: BeneficiaryValue): boolean {
-  return v.name.trim().length >= 2 && v.phone.replace(/\D/g, "").length >= 6;
+  const nameOk = v.name.trim().length >= 2;
+  const digits = v.phone.replace(/\D/g, "");
+  const phoneOk = digits.length === 0 || digits.length >= 6;
+  return nameOk && phoneOk;
 }
 
-/** One field filled but the pair isn't valid yet — worth a gentle nudge. */
+/** A phone was started but isn't a valid number yet — worth a gentle nudge. */
 export function beneficiaryPartial(v: BeneficiaryValue): boolean {
-  const touched = v.name.trim().length > 0 || v.phone.trim().length > 0;
-  return touched && !beneficiaryReady(v);
+  const digits = v.phone.replace(/\D/g, "");
+  return digits.length > 0 && digits.length < 6;
 }

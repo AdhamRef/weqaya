@@ -5,6 +5,8 @@ import { PROVIDERS } from "@/lib/providers";
 import { getCurrentUser } from "@/lib/auth";
 import { decodeAnswers } from "@/lib/answers";
 import { provisionAndLink, listProfileNames } from "@/lib/assessments";
+import { getActivationSnapshot } from "@/lib/nextdns-api";
+import type { ActivationCheck } from "@/lib/protection-status";
 import {
   validateBeneficiary,
   beneficiaryKindFor,
@@ -46,7 +48,7 @@ export async function finalizeAssessment(
     if (!v)
       return {
         ok: false,
-        error: "أدخل اسم ورقم من تحميه لإكمال إعداد حمايته.",
+        error: "أدخل اسم من تحميه لإكمال إعداد حمايته.",
       };
     bene = v;
   }
@@ -63,6 +65,13 @@ export async function finalizeAssessment(
     };
 
   const res = await provisionAndLink(answers, user, name || undefined, bene);
+  // NextDNS couldn't create the profile (API down) — do not proceed to setup on
+  // a resolver that won't enforce their choices; ask them to retry later.
+  if (res.profileError)
+    return {
+      ok: false,
+      error: "تعذّر تجهيز حمايتك الآن. حدث خطأ ما، برجاء المحاولة مرة أخرى لاحقًا.",
+    };
   return { ok: true, token: res.token, assessmentId: res.assessmentId };
 }
 
@@ -80,6 +89,48 @@ export async function recordActivation(id: unknown): Promise<{ ok: boolean }> {
   } catch {
     return { ok: false };
   }
+}
+
+/**
+ * Poll a profile's NextDNS heartbeat during activation: has the just-configured
+ * device started resolving queries yet? The activation screen calls this every few
+ * seconds to auto-detect the moment protection goes live.
+ *
+ * `ok:false` means we genuinely can't measure (not signed in, no NextDNS profile,
+ * or no API key) — the screen then falls back to the manual self-check.
+ */
+export async function checkActivation(rawToken: unknown): Promise<ActivationCheck> {
+  const idle: ActivationCheck = {
+    ok: false,
+    activated: false,
+    queries: 0,
+    blocked: 0,
+    devices: [],
+  };
+
+  const user = await getCurrentUser();
+  if (!user) return idle;
+
+  const answers = decodeAnswers(typeof rawToken === "string" ? rawToken : null);
+  const id = answers?.nextDnsId;
+  if (!id) return idle;
+
+  const snap = await getActivationSnapshot(id);
+  if (!snap) return idle; // no key / unreachable → caller uses the manual check
+
+  return {
+    ok: true,
+    // Either real traffic or an identified device resolving through the profile
+    // is proof the setup landed on this device.
+    activated: snap.queries > 0 || snap.devices.length > 0,
+    queries: snap.queries,
+    blocked: snap.blocked,
+    devices: snap.devices.map((d) => ({
+      name: d.name,
+      model: d.model,
+      queries: d.queries,
+    })),
+  };
 }
 
 /** Payload for a guided-activation ("help me") request. */

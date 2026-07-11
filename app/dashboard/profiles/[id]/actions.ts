@@ -18,6 +18,10 @@ import {
 /** May the signed-in person manage this NextDNS profile? Admins (the NextDNS
  *  account owner) can manage every profile in the account; a regular user can
  *  only manage a profile that appears on one of their own assessments. */
+export async function canManageProfile(nextDnsId: string): Promise<boolean> {
+  return canManage(nextDnsId);
+}
+
 async function canManage(nextDnsId: string): Promise<boolean> {
   const user = await getCurrentUser();
   if (!user) return false;

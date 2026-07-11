@@ -4,7 +4,7 @@ import { getDb } from "./prisma";
 import { recommend } from "./recommend";
 import { encodeAnswers } from "./answers";
 import { needsNextDns, normalizeApps } from "./nextdns";
-import { createProfile } from "./nextdns-api";
+import { createProfile, isNextDnsConfigured } from "./nextdns-api";
 import { beneficiaryKindFor, type BeneficiaryInput } from "./beneficiary";
 
 export interface SavedBeneficiary {
@@ -114,6 +114,14 @@ export interface FinalizeResult {
   /** The saved assessment row id, when a database is configured. */
   assessmentId?: string;
   nextDnsId?: string;
+  /**
+   * True when a personal NextDNS profile was *required* (the block choices call
+   * for one, on a non-router device) and NextDNS *is* configured, yet the API
+   * failed to create it. The caller must NOT send the person to activation in
+   * this case — protection wouldn't actually be enforced — and should show a
+   * "something went wrong, try again later" error instead. Nothing is persisted.
+   */
+  profileError?: boolean;
 }
 
 export async function provisionAndLink(
@@ -134,10 +142,9 @@ export async function provisionAndLink(
   //    and there's a device — other than the router — to run it on. Best-effort:
   //    no API key ⇒ null ⇒ fall back to a public resolver.
   let nextDnsId: string | undefined;
-  if (
-    needsNextDns(answers.block) &&
-    answers.devices.some((d) => d !== "router")
-  ) {
+  const mustProvision =
+    needsNextDns(answers.block) && answers.devices.some((d) => d !== "router");
+  if (mustProvision) {
     try {
       const id = await createProfile({
         block: answers.block,
@@ -152,7 +159,15 @@ export async function provisionAndLink(
       });
       if (id) nextDnsId = id;
     } catch {
-      /* keep going with the fallback resolver */
+      /* falls through to the hard-failure check below */
+    }
+
+    // A profile was REQUIRED but couldn't be created while a key IS configured:
+    // that's a real NextDNS outage, not the dev "no key" fallback. Abort with a
+    // clear error rather than silently sending the person to setup on a resolver
+    // that won't enforce their choices. Persist nothing, so a retry is clean.
+    if (!nextDnsId && isNextDnsConfigured()) {
+      return { token: encodeAnswers(answers), profileError: true };
     }
   }
 
@@ -204,6 +219,8 @@ export async function provisionAndLink(
         devices: enriched.devices,
         deviceLanguages: enriched.deviceLanguages ?? {},
         windowsVersion: enriched.windowsVersion ?? null,
+        routerType: enriched.routerType ?? null,
+        beneficiaryCount: enriched.beneficiaryCount ?? null,
         apps: enriched.apps ?? [],
         safeSearch: enriched.safeSearch ?? null,
         blockBypass: enriched.blockBypass ?? null,

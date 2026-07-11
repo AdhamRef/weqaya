@@ -15,7 +15,7 @@ export default async function AdminBeneficiariesPage() {
         .findMany({
           orderBy: { createdAt: "desc" },
           include: {
-            owner: { select: { name: true, email: true } },
+            owner: { select: { name: true, phone: true } },
             assessments: { select: { activated: true } },
           },
         })
@@ -81,9 +81,9 @@ export default async function AdminBeneficiariesPage() {
                       <div className="font-bold text-brand-800">
                         {b.owner?.name ?? "—"}
                       </div>
-                      {b.owner?.email && (
+                      {b.owner?.phone && (
                         <div className="font-latin text-xs text-ink-400" dir="ltr">
-                          {b.owner.email}
+                          {b.owner.phone}
                         </div>
                       )}
                     </Td>

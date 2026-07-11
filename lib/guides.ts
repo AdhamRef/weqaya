@@ -1,4 +1,5 @@
-import type { Device, DeviceLanguage, WindowsVersion } from "./types";
+import type { Device, DeviceLanguage, RouterType, WindowsVersion } from "./types";
+import { ROUTER_PROFILES, type RouterProfile } from "./routers";
 
 /**
  * Per-device DNS setup guides.
@@ -18,8 +19,11 @@ import type { Device, DeviceLanguage, WindowsVersion } from "./types";
  * A `Localized` value carries both variants; a plain string reads identically
  * regardless of the device language.
  *
- * Each step may also carry a `screenshot` (image path/URL, optionally per
- * language) — none are set yet; the field is ready to fill in later.
+ * Each step may also carry `screenshots` (image paths/URLs, optionally per
+ * language) — an array because a single step often needs more than one shot
+ * (e.g. open a menu *and* the pane it reveals). They render stacked, in order.
+ * Files live under `public/guide/<device>/…` (Android is split ar/en because the
+ * phone UI language differs; Windows/Mac are English-only, see orderedGuides).
  *
  * Later these move into MongoDB (editable from admin); the shape stays identical.
  */
@@ -32,12 +36,19 @@ export function localize(text: Localized, language: DeviceLanguage = "ar"): stri
   return typeof text === "string" ? text : text[language];
 }
 
+/** Android screenshot `aN.jpg`, per phone-UI language (folders split ar/en). */
+const androidShot = (n: number): Localized => ({
+  ar: `/guide/android/ar/a${n}.jpg`,
+  en: `/guide/android/en/a${n}.jpg`,
+});
+
 interface RawGuideStep {
   title: Localized;
   /** Template with inline `[[Icon]]` and `{{copy}}` tokens (see file header). */
   detail: Localized;
-  /** Optional screenshot for this step; per-language when the UI differs. */
-  screenshot?: Localized;
+  /** Optional screenshots for this step, shown stacked; per-language when the
+   * device UI differs (see `androidShot`). */
+  screenshots?: Localized[];
 }
 
 interface RawDeviceGuide {
@@ -55,7 +66,8 @@ interface RawDeviceGuide {
 export interface GuideStep {
   title: string;
   detail: string;
-  screenshot?: string;
+  /** Resolved image paths for this step, shown stacked in order. */
+  screenshots?: string[];
 }
 
 export interface DeviceGuide {
@@ -80,201 +92,90 @@ export interface DeviceGuide {
   nextDns?: boolean;
 }
 
-// Windows 11 — the modern Settings-app flow.
-const WINDOWS_11_GUIDE: RawDeviceGuide = {
-  device: "windows",
-  icon: "Monitor",
-  label: "ويندوز 11",
-  minutes: 4,
-  intro: "سنغيّر إعدادات DNS في ويندوز 11 عبر تطبيق الإعدادات لحماية هذا الجهاز.",
-  steps: [
-    {
-      title: "افتح إعدادات الشبكة",
-      detail: {
-        ar: "اضغط على أيقونة الشبكة [[Wifi]] في شريط المهام (بجانب الساعة)، ثم اختر «إعدادات الشبكة والإنترنت».",
-        en: "اضغط على أيقونة الشبكة [[Wifi]] في شريط المهام (بجانب الساعة)، ثم اختر «Network & internet settings».",
-      },
-    },
-    {
-      title: "افتح خصائص الاتصال",
-      detail: {
-        ar: "اختر اتصالك [[Wifi]] (Wi‑Fi أو Ethernet)، ثم انزل إلى «تعيين خادم DNS» واضغط «تحرير» [[SquarePen]].",
-        en: "اختر اتصالك [[Wifi]] (Wi‑Fi أو Ethernet)، ثم انزل إلى «DNS server assignment» واضغط «Edit» [[SquarePen]].",
-      },
-    },
-    {
-      title: "اختر الوضع اليدوي",
-      detail: {
-        ar: "بدّل الخيار من «تلقائي» إلى «يدوي»، ثم فعّل «IPv4».",
-        en: "بدّل الخيار من «Automatic (DHCP)» إلى «Manual»، ثم فعّل «IPv4».",
-      },
-    },
-    {
-      title: "أدخل عنواني الحماية",
-      detail: {
-        ar: "ضع العنوان الأساسي {{primary}} في خانة «DNS المفضّل»، والاحتياطي {{secondary}} في خانة «DNS البديل».",
-        en: "ضع العنوان الأساسي {{primary}} في خانة «Preferred DNS»، والاحتياطي {{secondary}} في خانة «Alternate DNS».",
-      },
-    },
-    {
-      title: "احفظ",
-      detail: {
-        ar: "اضغط «حفظ» [[Save]]. تسري الحماية فورًا على هذا الجهاز.",
-        en: "اضغط «Save» [[Save]]. تسري الحماية فورًا على هذا الجهاز.",
-      },
-    },
-  ],
-  troubleshooting: [
-    {
-      q: "لا أجد «تعيين خادم DNS»؟",
-      a: {
-        ar: "مرّر لأسفل داخل صفحة الاتصال حتى تجد «تعيين خادم DNS» بجانب زر «تحرير». إن كان جهازك ويندوز 10 فالخطوات تختلف — أعد الاختبار واختر ويندوز 10.",
-        en: "مرّر لأسفل داخل صفحة الاتصال حتى تجد «DNS server assignment» بجانب زر «Edit». إن كان جهازك ويندوز 10 فالخطوات تختلف — أعد الاختبار واختر ويندوز 10.",
-      },
-    },
-  ],
-};
-
-// The tail shared by every classic Control-Panel flow (Windows 7/8/10): once the
-// adapter list is open, reaching DNS through IPv4 properties is identical.
+// The tail shared by every Windows flow: once the adapter list is open, reaching
+// DNS through IPv4 properties is identical on Windows 7/8/10/11.
 const CLASSIC_DNS_STEPS: RawGuideStep[] = [
   {
     title: "افتح خصائص الاتصال",
     detail: {
-      ar: "اضغط بزر الفأرة الأيمن على اتصالك [[Wifi]] (Wi‑Fi أو Ethernet) واختر «خصائص».",
-      en: "اضغط بزر الفأرة الأيمن على اتصالك [[Wifi]] (Wi‑Fi أو Ethernet) واختر «Properties».",
+      ar: "اضغط بزر الفأرة الأيمن على اتصالك [[Wifi]] (Wi‑Fi أو Ethernet) واختر (خصائص).",
+      en: "اضغط بزر الفأرة الأيمن على اتصالك [[Wifi]] (Wi‑Fi أو Ethernet) واختر (Properties).",
     },
+    screenshots: ["/guide/windows/w2.jpg", "/guide/windows/w3.jpg"],
   },
   {
     title: "افتح إعدادات IPv4",
     detail: {
-      ar: "من القائمة اختر «Internet Protocol Version 4 (TCP/IPv4)» ثم اضغط «خصائص» [[SquarePen]].",
-      en: "من القائمة اختر «Internet Protocol Version 4 (TCP/IPv4)» ثم اضغط «Properties» [[SquarePen]].",
+      ar: "من القائمة اختر (Internet Protocol Version 4 (TCP/IPv4)) ثم اضغط (خصائص) [[SquarePen]].",
+      en: "من القائمة اختر (Internet Protocol Version 4 (TCP/IPv4)) ثم اضغط (Properties) [[SquarePen]].",
     },
+    screenshots: ["/guide/windows/w4.jpg"],
   },
   {
     title: "أدخل عنواني الحماية",
     detail: {
-      ar: "اختر «استخدم عناوين خادم DNS التالية»، ثم ضع الأساسي {{primary}} في «خادم DNS المفضّل» والاحتياطي {{secondary}} في «خادم DNS البديل».",
-      en: "اختر «Use the following DNS server addresses»، ثم ضع الأساسي {{primary}} في «Preferred DNS server» والاحتياطي {{secondary}} في «Alternate DNS server».",
+      ar: "اختر (استخدم عناوين خادم DNS التالية)، ثم ضع الأساسي {{primary}} في (خادم DNS المفضّل) والاحتياطي {{secondary}} في (خادم DNS البديل).",
+      en: "اختر (Use the following DNS server addresses)، ثم ضع الأساسي {{primary}} في (Preferred DNS server) والاحتياطي {{secondary}} في (Alternate DNS server) ،ثم اضغط (OK) لإغلاق نافذة IPv4.",
     },
+    screenshots: ["/guide/windows/w5.jpg"],
   },
   {
     title: "احفظ",
     detail: {
-      ar: "اضغط «موافق» [[Save]] ثم أغلق النوافذ. تسري الحماية فورًا على هذا الجهاز.",
-      en: "اضغط «OK» [[Save]] ثم أغلق النوافذ. تسري الحماية فورًا على هذا الجهاز.",
+      ar: "اضغط (موافق) [[Save]] ثم أغلق النوافذ. تسري الحماية فورًا على هذا الجهاز.",
+      en: "اضغط (OK) [[Save]] ثم أغلق النوافذ. تسري الحماية فورًا على هذا الجهاز.",
     },
   },
 ];
 
 // Troubleshooting shared by the Control-Panel flows.
 const CLASSIC_ADAPTER_TROUBLESHOOTING = {
-  q: "لا أجد «تغيير إعدادات المحول»؟",
+  q: "لا أجد (تغيير إعدادات المحول)؟",
   a: {
-    ar: "افتح «لوحة التحكم» ← «الشبكة والإنترنت» ← «مركز الشبكة والمشاركة» ← «تغيير إعدادات المحول».",
-    en: "افتح «Control Panel» → «Network and Internet» → «Network and Sharing Center» → «Change adapter settings».",
+    ar: "افتح (لوحة التحكم) ← (الشبكة والإنترنت) ← (مركز الشبكة والمشاركة) ← (تغيير إعدادات المحول).",
+    en: "افتح (Control Panel) → (Network and Internet) → (Network and Sharing Center) → (Change adapter settings).",
   },
 };
 
-// Windows 10 — reaches the adapter list from the modern network icon, then the
-// classic properties flow.
-const WINDOWS_10_GUIDE: RawDeviceGuide = {
+// Windows — one flow for every version. Rather than hunt through the (version-
+// specific) network settings, the user searches the taskbar for the built-in
+// "View network connections" shortcut, which opens the classic adapter list on
+// Windows 7/8/10/11 alike. From there the DNS flow (IPv4 properties) is identical.
+const WINDOWS_GUIDE: RawDeviceGuide = {
   device: "windows",
   icon: "Monitor",
-  label: "ويندوز 10",
-  minutes: 5,
+  label: "ويندوز",
+  minutes: 4,
   intro:
-    "في ويندوز 10 نضبط DNS من خصائص المحول عبر لوحة التحكم لحماية هذا الجهاز.",
+    "",
   steps: [
     {
-      title: "افتح إعدادات الشبكة",
-      detail: {
-        ar: "اضغط بزر الفأرة الأيمن على أيقونة الشبكة [[Wifi]] في شريط المهام، ثم اختر «فتح إعدادات الشبكة والإنترنت».",
-        en: "اضغط بزر الفأرة الأيمن على أيقونة الشبكة [[Wifi]] في شريط المهام، ثم اختر «Open Network & Internet settings».",
-      },
-    },
-    {
-      title: "افتح خيارات المحول",
-      detail: {
-        ar: "انزل إلى الأسفل واضغط «تغيير خيارات المحول» [[Network]].",
-        en: "انزل إلى الأسفل واضغط «Change adapter options» [[Network]].",
-      },
+      title: "افتح قائمة اتصالات الشبكة",
+      // "View network connections" is an English system shortcut you type into
+      // Windows search whatever the interface language, so both variants match.
+      detail:
+        "اكتب في مربع البحث بشريط المهام (بجانب زر ابدأ) [[Search]] عبارة (View network connections)، ثم اضغط أول نتيجة لتفتح قائمة اتصالاتك.",
+      screenshots: ["/guide/windows/w1.jpg"],
     },
     ...CLASSIC_DNS_STEPS,
   ],
   troubleshooting: [
     {
-      q: "لا أجد «تغيير خيارات المحول»؟",
-      a: {
-        ar: "افتح «لوحة التحكم» ← «الشبكة والإنترنت» ← «مركز الشبكة والمشاركة» ← «تغيير إعدادات المحول».",
-        en: "افتح «Control Panel» → «Network and Internet» → «Network and Sharing Center» → «Change adapter settings».",
-      },
+      q: "لا أجد مربع البحث في شريط المهام؟",
+      a: "اضغط زر (ابدأ) [[Search]] واكتب (View network connections) مباشرة. أو اضغط (Win + R) واكتب (ncpa.cpl) ثم Enter — تفتح نفس القائمة على كل إصدارات ويندوز.",
     },
+    CLASSIC_ADAPTER_TROUBLESHOOTING,
   ],
 };
 
-// Windows 8 / 8.1 — Control Panel from the Win+X menu, then the classic flow.
-const WINDOWS_8_GUIDE: RawDeviceGuide = {
-  device: "windows",
-  icon: "Monitor",
-  label: "ويندوز 8 / 8.1",
-  minutes: 5,
-  intro:
-    "في ويندوز 8 و8.1 نضبط DNS من خصائص المحول عبر لوحة التحكم لحماية هذا الجهاز.",
-  steps: [
-    {
-      title: "افتح مركز الشبكة والمشاركة",
-      detail: {
-        ar: "اضغط «Win + X» واختر «لوحة التحكم»، ثم «الشبكة والإنترنت» ← «مركز الشبكة والمشاركة» [[Network]].",
-        en: "اضغط «Win + X» واختر «Control Panel»، ثم «Network and Internet» → «Network and Sharing Center» [[Network]].",
-      },
-    },
-    {
-      title: "افتح إعدادات المحول",
-      detail: {
-        ar: "من القائمة الجانبية اضغط «تغيير إعدادات المحول» [[Network]].",
-        en: "من القائمة الجانبية اضغط «Change adapter settings» [[Network]].",
-      },
-    },
-    ...CLASSIC_DNS_STEPS,
-  ],
-  troubleshooting: [CLASSIC_ADAPTER_TROUBLESHOOTING],
-};
-
-// Windows 7 — Control Panel from the Start menu, then the classic flow.
-const WINDOWS_7_GUIDE: RawDeviceGuide = {
-  device: "windows",
-  icon: "Monitor",
-  label: "ويندوز 7",
-  minutes: 5,
-  intro: "في ويندوز 7 نضبط DNS من خصائص المحول عبر لوحة التحكم لحماية هذا الجهاز.",
-  steps: [
-    {
-      title: "افتح مركز الشبكة والمشاركة",
-      detail: {
-        ar: "افتح «ابدأ» ← «لوحة التحكم» ← «الشبكة والإنترنت» ← «مركز الشبكة والمشاركة» [[Network]].",
-        en: "افتح «Start» → «Control Panel» → «Network and Internet» → «Network and Sharing Center» [[Network]].",
-      },
-    },
-    {
-      title: "افتح إعدادات المحول",
-      detail: {
-        ar: "من القائمة الجانبية اضغط «تغيير إعدادات المحول» [[Network]].",
-        en: "من القائمة الجانبية اضغط «Change adapter settings» [[Network]].",
-      },
-    },
-    ...CLASSIC_DNS_STEPS,
-  ],
-  troubleshooting: [CLASSIC_ADAPTER_TROUBLESHOOTING],
-};
-
-/** Windows guide variants, keyed by the version the user reported. */
+/** Windows guide, keyed by reported version. The "View network connections"
+ * shortcut behaves the same on every version, so all keys share one guide; the
+ * map is kept so the version option still resolves if flows diverge again. */
 const WINDOWS_GUIDES: Record<WindowsVersion, RawDeviceGuide> = {
-  win11: WINDOWS_11_GUIDE,
-  win10: WINDOWS_10_GUIDE,
-  win8: WINDOWS_8_GUIDE,
-  win7: WINDOWS_7_GUIDE,
+  win11: WINDOWS_GUIDE,
+  win10: WINDOWS_GUIDE,
+  win8: WINDOWS_GUIDE,
+  win7: WINDOWS_GUIDE,
 };
 
 const RAW_GUIDES: Record<Device, RawDeviceGuide> = {
@@ -299,7 +200,7 @@ const RAW_GUIDES: Record<Device, RawDeviceGuide> = {
       {
         title: "ابحث عن إعدادات DNS",
         detail:
-          "ادخل إلى قسم الإنترنت أو WAN أو «الإعدادات المتقدمة» [[Settings]]، وابحث عن خانة DNS. قد تكون تحت اسم «خوادم DNS» أو «DNS Servers».",
+          "ادخل إلى قسم الإنترنت أو WAN أو (الإعدادات المتقدمة) [[Settings]]، وابحث عن خانة DNS. قد تكون تحت اسم (خوادم DNS) أو (DNS Servers).",
       },
       {
         title: "أدخل عنواني الحماية",
@@ -319,11 +220,11 @@ const RAW_GUIDES: Record<Device, RawDeviceGuide> = {
       },
       {
         q: "لا أجد خانة DNS؟",
-        a: "تختلف القوائم بين الأجهزة. جرّب البحث في «الإعدادات المتقدمة» أو «الشبكة» أو «WAN». إن لم تجدها، اطلب مساعدتنا وسنتولّى الأمر عنك.",
+        a: "تختلف القوائم بين الأجهزة. جرّب البحث في (الإعدادات المتقدمة) أو (الشبكة) أو (WAN). إن لم تجدها، اطلب مساعدتنا وسنتولّى الأمر عنك.",
       },
     ],
   },
-  windows: WINDOWS_11_GUIDE,
+  windows: WINDOWS_GUIDE,
   mac: {
     device: "mac",
     icon: "Laptop",
@@ -334,40 +235,45 @@ const RAW_GUIDES: Record<Device, RawDeviceGuide> = {
       {
         title: "افتح إعدادات النظام",
         detail: {
-          ar: "من قائمة أبل  اختر «إعدادات النظام» [[Settings]]، ثم «الشبكة».",
-          en: "من قائمة أبل  اختر «System Settings» [[Settings]]، ثم «Network».",
+          ar: "من قائمة أبل  اختر (إعدادات النظام) [[Settings]]، ثم (الشبكة).",
+          en: "من قائمة أبل  اختر (System Settings) [[Settings]]، ثم (Network).",
         },
+        screenshots: ["/guide/mac/m1.jpg", "/guide/mac/m2.jpg"],
       },
       {
         title: "افتح تفاصيل الاتصال",
         detail: {
-          ar: "اختر اتصالك [[Wifi]] (Wi‑Fi)، ثم اضغط «تفاصيل…».",
-          en: "اختر اتصالك [[Wifi]] (Wi‑Fi)، ثم اضغط «Details…».",
+          ar: "اختر اتصالك [[Wifi]] (Wi‑Fi)، ثم اضغط (تفاصيل…).",
+          en: "اختر اتصالك [[Wifi]] (Wi‑Fi)، ثم اضغط (Details…).",
         },
+        screenshots: ["/guide/mac/m3.jpg"],
       },
       {
         title: "اذهب إلى DNS",
-        detail: "من القائمة الجانبية اختر «DNS» [[Globe]].",
+        detail: "من القائمة الجانبية اختر (DNS) [[Globe]].",
+        screenshots: ["/guide/mac/m4.jpg"],
       },
       {
         title: "أضف عنواني الحماية",
         detail:
           "اضغط زر + [[Plus]] وأضف الأساسي {{primary}}، ثم + مرة أخرى وأضف الاحتياطي {{secondary}}. احذف أي عناوين قديمة.",
+        screenshots: ["/guide/mac/m5.jpg"],
       },
       {
         title: "موافق ثم تطبيق",
         detail: {
-          ar: "اضغط «موافق» [[Save]] ثم «تطبيق». الحماية الآن فعّالة.",
-          en: "اضغط «OK» [[Save]] ثم «Apply». الحماية الآن فعّالة.",
+          ar: "اضغط (موافق) [[Save]] ثم (تطبيق). الحماية الآن فعّالة.",
+          en: "اضغط (OK) [[Save]] ثم (Apply). الحماية الآن فعّالة.",
         },
+        screenshots: ["/guide/mac/m6.jpg"],
       },
     ],
     troubleshooting: [
       {
         q: "الأرقام لم تُحفظ؟",
         a: {
-          ar: "تأكد من الضغط على «موافق» ثم «تطبيق». إن بقيت المشكلة، أعد تشغيل الـWi‑Fi (أطفئه وشغّله).",
-          en: "تأكد من الضغط على «OK» ثم «Apply». إن بقيت المشكلة، أعد تشغيل الـWi‑Fi (أطفئه وشغّله).",
+          ar: "تأكد من الضغط على (موافق) ثم (تطبيق). إن بقيت المشكلة، أعد تشغيل الـWi‑Fi (أطفئه وشغّله).",
+          en: "تأكد من الضغط على (OK) ثم (Apply). إن بقيت المشكلة، أعد تشغيل الـWi‑Fi (أطفئه وشغّله).",
         },
       },
     ],
@@ -378,34 +284,37 @@ const RAW_GUIDES: Record<Device, RawDeviceGuide> = {
     label: "أندرويد",
     minutes: 3,
     intro:
-      "أسهل طريقة على أندرويد هي «DNS الخاص» التي تحمي الجهاز على أي شبكة — Wi‑Fi أو بيانات.",
+      "أسهل طريقة على أندرويد هي (DNS الخاص) التي تحمي الجهاز على أي شبكة — Wi‑Fi أو بيانات.",
     steps: [
       {
-        title: "افتح الإعدادات",
+        title: "ابحث عن DNS",
         detail: {
-          ar: "اذهب إلى «الإعدادات» [[Settings]] → «الشبكة والإنترنت» (أو «الاتصالات»).",
-          en: "اذهب إلى «Settings» [[Settings]] → «Network & internet» (أو «Connections»).",
+          ar: "افتح (الإعدادات) [[Settings]]، اكتب (DNS) في خانة البحث بالأعلى [[Search]]، ثم اضغط أول نتيجة: (DNS الخاص).",
+          en: "افتح (Settings) [[Settings]]، اكتب (DNS) في خانة البحث بالأعلى [[Search]]، ثم اضغط أول نتيجة: (Private DNS).",
         },
+        screenshots: [androidShot(1), androidShot(2), androidShot(3)],
       },
       {
-        title: "ابحث عن DNS الخاص",
+        title: "افتح (DNS الخاص)",
         detail: {
-          ar: "اختر «متقدم» ثم «DNS الخاص» [[Network]] (Private DNS). في بعض الأجهزة ابحث عن «DNS» في شريط البحث بالإعدادات.",
-          en: "اختر «Advanced» ثم «Private DNS» [[Network]]. في بعض الأجهزة ابحث عن «DNS» في شريط البحث بالإعدادات.",
+          ar: "اضغط على (DNS الخاص) لفتح خياراته.",
+          en: "اضغط على (Private DNS) لفتح خياراته.",
         },
+        screenshots: [androidShot(4)],
       },
       {
-        title: "أدخل عنوان المزوّد",
+        title: "الصق عنوان الحماية",
         detail: {
-          ar: "اختر «اسم مضيف موفّر DNS الخاص»، ثم ألصق هذا العنوان: {{doh}}.",
-          en: "اختر «Private DNS provider hostname»، ثم ألصق هذا العنوان: {{doh}}.",
+          ar: "اختر (اسم مضيف موفّر DNS الخاص)، ثم الصق هذا العنوان: {{doh}}",
+          en: "اختر (Private DNS provider hostname)، ثم الصق هذا العنوان: {{doh}}",
         },
+        screenshots: [androidShot(5)],
       },
       {
         title: "احفظ",
         detail: {
-          ar: "اضغط «حفظ» [[Save]]. الحماية تعمل الآن على كل الشبكات.",
-          en: "اضغط «Save» [[Save]]. الحماية تعمل الآن على كل الشبكات.",
+          ar: "اضغط (حفظ) [[Save]]. الحماية تعمل الآن على كل الشبكات.",
+          en: "اضغط (Save) [[Save]]. الحماية تعمل الآن على كل الشبكات.",
         },
       },
     ],
@@ -413,8 +322,8 @@ const RAW_GUIDES: Record<Device, RawDeviceGuide> = {
       {
         q: "لا يوجد خيار DNS الخاص؟",
         a: {
-          ar: "متوفر على أندرويد 9 وأحدث. إن كان جهازك أقدم، يمكنك بدلًا من ذلك تغيير «DNS» يدويًا في إعدادات شبكة الـWi‑Fi.",
-          en: "متوفر على أندرويد 9 وأحدث. إن كان جهازك أقدم، يمكنك بدلًا من ذلك تغيير «DNS» يدويًا في إعدادات شبكة الـWi‑Fi.",
+          ar: "متوفر على أندرويد 9 وأحدث. إن كان جهازك أقدم، يمكنك بدلًا من ذلك تغيير (DNS) يدويًا في إعدادات شبكة الـWi‑Fi.",
+          en: "متوفر على أندرويد 9 وأحدث. إن كان جهازك أقدم، يمكنك بدلًا من ذلك تغيير (DNS) يدويًا في إعدادات شبكة الـWi‑Fi.",
         },
       },
     ],
@@ -429,8 +338,8 @@ const RAW_GUIDES: Record<Device, RawDeviceGuide> = {
       {
         title: "افتح إعدادات الواي‑فاي",
         detail: {
-          ar: "اذهب إلى «الإعدادات» [[Settings]] → «Wi‑Fi» [[Wifi]].",
-          en: "اذهب إلى «Settings» [[Settings]] → «Wi‑Fi» [[Wifi]].",
+          ar: "اذهب إلى (الإعدادات) [[Settings]] → (Wi‑Fi) [[Wifi]].",
+          en: "اذهب إلى (Settings) [[Settings]] → (Wi‑Fi) [[Wifi]].",
         },
       },
       {
@@ -441,22 +350,22 @@ const RAW_GUIDES: Record<Device, RawDeviceGuide> = {
       {
         title: "اذهب إلى ضبط DNS",
         detail: {
-          ar: "انزل واختر «ضبط DNS» [[Globe]]، ثم بدّله إلى «يدوي».",
-          en: "انزل واختر «Configure DNS» [[Globe]]، ثم بدّله إلى «Manual».",
+          ar: "انزل واختر (ضبط DNS) [[Globe]]، ثم بدّله إلى (يدوي).",
+          en: "انزل واختر (Configure DNS) [[Globe]]، ثم بدّله إلى (Manual).",
         },
       },
       {
         title: "أضف عنواني الحماية",
         detail: {
-          ar: "احذف العناوين الموجودة، ثم اضغط «إضافة خادم» [[Plus]] وأضف الأساسي {{primary}}، وكرّر للاحتياطي {{secondary}}.",
-          en: "احذف العناوين الموجودة، ثم اضغط «Add Server» [[Plus]] وأضف الأساسي {{primary}}، وكرّر للاحتياطي {{secondary}}.",
+          ar: "احذف العناوين الموجودة، ثم اضغط (إضافة خادم) [[Plus]] وأضف الأساسي {{primary}}، وكرّر للاحتياطي {{secondary}}.",
+          en: "احذف العناوين الموجودة، ثم اضغط (Add Server) [[Plus]] وأضف الأساسي {{primary}}، وكرّر للاحتياطي {{secondary}}.",
         },
       },
       {
         title: "احفظ",
         detail: {
-          ar: "اضغط «حفظ» [[Save]] بالأعلى. الحماية الآن فعّالة على هذه الشبكة.",
-          en: "اضغط «Save» [[Save]] بالأعلى. الحماية الآن فعّالة على هذه الشبكة.",
+          ar: "اضغط (حفظ) [[Save]] بالأعلى. الحماية الآن فعّالة على هذه الشبكة.",
+          en: "اضغط (Save) [[Save]] بالأعلى. الحماية الآن فعّالة على هذه الشبكة.",
         },
       },
     ],
@@ -471,51 +380,65 @@ const RAW_GUIDES: Record<Device, RawDeviceGuide> = {
 
 /* ── NextDNS device guides ─────────────────────────────────────────
  * When a person has a personal NextDNS profile, their individual devices point
- * at it (the router does not — see orderedGuides). Desktops use the small
- * NextDNS app; Android uses Private DNS (DoT hostname, no app); Apple mobiles
- * use the App Store app. Tokens: {{id}} profile id, {{dot}} DoT hostname,
- * {{appUrl}} download page. NextDNS UI is English, so labels aren't localized. */
+ * at it (the router does not — see orderedGuides). Every device binds manually,
+ * with NO app: Windows/Mac/iPhone enter the profile's DNS addresses directly
+ * (the dedicated IPv6 pair {{primary6}}/{{secondary6}} is what applies the
+ * profile), and Android uses Private DNS (DoT hostname {{dot}}). */
 
-function nextDnsAppGuide(
-  device: Device,
-  icon: string,
-  label: string,
-): RawDeviceGuide {
-  return {
-    device,
-    icon,
-    label,
-    minutes: 4,
-    intro:
-      "هذا الجهاز يستخدم ملف حمايتك المخصّص من NextDNS. سنثبّت تطبيقًا صغيرًا يربطه بملفك ويطبّق ما اخترت حجبه.",
-    steps: [
-      {
-        title: "حمّل تطبيق NextDNS",
-        detail: "افتح المتصفح [[Globe]] وحمّل تطبيق NextDNS من: {{appUrl}}",
+// Mac on a personal NextDNS profile — manual DNS, NO app. Same Wi‑Fi/network
+// flow as the regular Mac guide, but the DNS list also gets the profile's
+// dedicated IPv6 pair — those two addresses are what actually apply the chosen
+// blocking (the generic IPv4 alone does not bind the personal profile).
+const NEXTDNS_MAC_GUIDE: RawDeviceGuide = {
+  device: "mac",
+  icon: "Laptop",
+  label: "ماك",
+  minutes: 4,
+  intro: "",
+  steps: [
+    {
+      title: "افتح إعدادات الشبكة",
+      detail: {
+        ar: "من قائمة أبل  اختر (إعدادات النظام) [[Settings]]، ثم (الشبكة).",
+        en: "من قائمة أبل  اختر (System Settings) [[Settings]]، ثم (Network).",
       },
-      {
-        title: "ثبّت التطبيق وافتحه",
-        detail:
-          "بعد التثبيت افتح التطبيق — ستظهر خانة لإدخال «Configuration ID» (معرّف الملف).",
+      screenshots: ["/guide/mac/m1.jpg", "/guide/mac/m2.jpg"],
+    },
+    {
+      title: "افتح تفاصيل الاتصال",
+      detail: {
+        ar: "اختر اتصالك [[Wifi]] (Wi‑Fi)، ثم اضغط (تفاصيل…).",
+        en: "اختر اتصالك [[Wifi]] (Wi‑Fi)، ثم اضغط (Details…).",
       },
-      {
-        title: "أدخل معرّف حمايتك",
-        detail: "الصق معرّف ملفك {{id}} في الخانة، ثم اضغط «Save» [[Save]].",
+      screenshots: ["/guide/mac/m3.jpg"],
+    },
+    {
+      title: "اذهب إلى DNS",
+      detail: "من القائمة الجانبية اختر (DNS) [[Globe]].",
+      screenshots: ["/guide/mac/m4.jpg"],
+    },
+    {
+      title: "أضف عناوين الحماية",
+      detail:
+        "احذف أي عناوين قديمة، ثم اضغط زر + [[Plus]] وأضف: {{primary}} و{{secondary}} و{{primary6}} و{{secondary6}}.",
+      screenshots: ["/guide/mac/m5.jpg"],
+    },
+    {
+      title: "احفظ",
+      detail: {
+        ar: "اضغط (موافق) [[Save]] ثم (تطبيق). الحماية الآن فعّالة على هذا الجهاز.",
+        en: "اضغط (OK) [[Save]] ثم (Apply). الحماية الآن فعّالة على هذا الجهاز.",
       },
-      {
-        title: "فعّل الحماية",
-        detail:
-          "اضغط «Enable» [[ShieldCheck]] وفعّل «Start on login» ليعمل تلقائيًا. حمايتك المخصّصة الآن نشطة على هذا الجهاز.",
-      },
-    ],
-    troubleshooting: [
-      {
-        q: "لا أجد خانة معرّف الملف؟",
-        a: "افتح إعدادات التطبيق (Settings) وابحث عن «Configuration ID»، ثم الصق المعرّف هناك.",
-      },
-    ],
-  };
-}
+      screenshots: ["/guide/mac/m6.jpg"],
+    },
+  ],
+  troubleshooting: [
+    {
+      q: "الحجب لا يعمل؟",
+      a: "تأكّد من إدخال عنواني IPv6 بالضبط. إن كانت شبكتك لا تدعم IPv6، فالأفضل ضبط الحماية من الراوتر، أو تواصل معنا وسنساعدك.",
+    },
+  ],
+};
 
 const NEXTDNS_ANDROID_GUIDE: RawDeviceGuide = {
   device: "android",
@@ -523,72 +446,116 @@ const NEXTDNS_ANDROID_GUIDE: RawDeviceGuide = {
   label: "أندرويد",
   minutes: 3,
   intro:
-    "سنربط أندرويد بملف حمايتك المخصّص عبر «DNS الخاص» — يعمل على كل الشبكات دون أي تطبيق.",
+    "",
   steps: [
     {
-      title: "افتح DNS الخاص",
+      title: "ابحث عن DNS",
       detail: {
-        ar: "اذهب إلى «الإعدادات» [[Settings]] → «الشبكة والإنترنت» → «DNS الخاص» (Private DNS).",
-        en: "اذهب إلى «Settings» [[Settings]] → «Network & internet» → «Private DNS».",
+        ar: "افتح (الإعدادات) [[Settings]]، اكتب (DNS) في خانة البحث بالأعلى [[Search]]، ثم اضغط أول نتيجة: (DNS الخاص).",
+        en: "افتح (Settings) [[Settings]]، اكتب (DNS) في خانة البحث بالأعلى [[Search]]، ثم اضغط أول نتيجة: (Private DNS).",
       },
+      screenshots: [androidShot(1), androidShot(2), androidShot(3)],
     },
     {
-      title: "أدخل اسم المضيف",
+      title: "افتح (DNS الخاص)",
       detail: {
-        ar: "اختر «اسم مضيف موفّر DNS الخاص»، ثم ألصق هذا العنوان: {{dot}}",
-        en: "اختر «Private DNS provider hostname»، ثم ألصق هذا العنوان: {{dot}}",
+        ar: "اضغط على (DNS الخاص) لفتح خياراته.",
+        en: "اضغط على (Private DNS) لفتح خياراته.",
       },
+      screenshots: [androidShot(4)],
+    },
+    {
+      title: "الصق اسم المضيف",
+      detail: {
+        ar: "اختر (اسم مضيف موفّر DNS الخاص)، ثم الصق هذا العنوان: {{dot}}",
+        en: "اختر (Private DNS provider hostname)، ثم الصق هذا العنوان: {{dot}}",
+      },
+      screenshots: [androidShot(5)],
     },
     {
       title: "احفظ",
       detail: {
-        ar: "اضغط «حفظ» [[Save]]. حمايتك المخصّصة تعمل الآن على هذا الجهاز.",
-        en: "اضغط «Save» [[Save]]. حمايتك المخصّصة تعمل الآن على هذا الجهاز.",
+        ar: "اضغط (حفظ) [[Save]]. حمايتك المخصّصة تعمل الآن على هذا الجهاز.",
+        en: "اضغط (Save) [[Save]]. حمايتك المخصّصة تعمل الآن على هذا الجهاز.",
       },
     },
   ],
   troubleshooting: [
     {
       q: "لا يوجد خيار DNS الخاص؟",
-      a: "متوفر على أندرويد 9 وأحدث. إن كان جهازك أقدم، ثبّت تطبيق NextDNS من متجر Play وأدخل معرّف ملفك.",
+      a: "متوفر على أندرويد 9 وأحدث. إن كان جهازك أقدم، فالأفضل ضبط الحماية من الراوتر ليشمل المنزل كله — أو تواصل معنا وسنساعدك.",
     },
   ],
 };
 
+// iPhone / iPad on a personal NextDNS profile — manual Wi‑Fi DNS, NO app. The
+// DNS list also gets the profile's dedicated IPv6 pair, which is what applies
+// the chosen blocking (the generic IPv4 alone does not bind the profile).
 const NEXTDNS_IPHONE_GUIDE: RawDeviceGuide = {
   device: "iphone",
   icon: "TabletSmartphone",
   label: "آيفون / آيباد",
-  minutes: 3,
-  intro:
-    "سنربط جهاز أبل بملف حمايتك المخصّص عبر تطبيق NextDNS من App Store — يعمل على كل الشبكات.",
+  minutes: 4,
+  intro: "",
   steps: [
     {
-      title: "ثبّت تطبيق NextDNS",
-      detail: "من App Store [[Globe]] ابحث عن «NextDNS» وثبّته، ثم افتحه.",
+      title: "افتح إعدادات الواي‑فاي",
+      detail: {
+        ar: "اذهب إلى (الإعدادات) [[Settings]] → (Wi‑Fi) [[Wifi]].",
+        en: "اذهب إلى (Settings) [[Settings]] → (Wi‑Fi) [[Wifi]].",
+      },
     },
     {
-      title: "أدخل معرّف حمايتك",
-      detail: "الصق معرّف ملفك {{id}}، ثم اضغط «Save» [[Save]].",
-    },
-    {
-      title: "فعّل الحماية",
+      title: "افتح تفاصيل الشبكة",
       detail:
-        "اضغط «Enable» [[ShieldCheck]] ووافق على إضافة إعداد VPN عند الطلب. حمايتك الآن نشطة على كل الشبكات.",
+        "اضغط على أيقونة المعلومات [[Info]] بجانب اسم الشبكة المتصل بها.",
+    },
+    {
+      title: "اذهب إلى ضبط DNS",
+      detail: {
+        ar: "انزل واختر (ضبط DNS) [[Globe]]، ثم بدّله إلى (يدوي).",
+        en: "انزل واختر (Configure DNS) [[Globe]]، ثم بدّله إلى (Manual).",
+      },
+    },
+    {
+      title: "أضف عناوين الحماية",
+      detail: {
+        ar: "احذف أي عناوين موجودة، ثم اضغط (إضافة خادم) [[Plus]] وأضف: {{primary}} و{{secondary}} و{{primary6}} و{{secondary6}}.",
+        en: "احذف أي عناوين موجودة، ثم اضغط (Add Server) [[Plus]] وأضف: {{primary}} و{{secondary}} و{{primary6}} و{{secondary6}}.",
+      },
+    },
+    {
+      title: "احفظ",
+      detail: {
+        ar: "اضغط (حفظ) [[Save]] بالأعلى. الحماية الآن فعّالة على هذه الشبكة.",
+        en: "اضغط (Save) [[Save]] بالأعلى. الحماية الآن فعّالة على هذه الشبكة.",
+      },
     },
   ],
   troubleshooting: [
     {
-      q: "يطلب إذن VPN؟",
-      a: "هذا طبيعي — يستخدم التطبيق إعداد VPN محليًا لتوجيه الطلبات بأمان دون إبطاء الإنترنت.",
+      q: "الحجب لا يعمل؟",
+      a: "تأكّد من إدخال عنواني IPv6 بالضبط. إن كانت شبكتك لا تدعم IPv6، فالأفضل ضبط الحماية من الراوتر، أو تواصل معنا وسنساعدك.",
+    },
+    {
+      q: "الحماية تتوقف خارج المنزل؟",
+      a: "إعداد الـWi‑Fi يخص كل شبكة على حدة. لحماية دائمة على بيانات الجوّال أيضًا، تواصل معنا وسنرشدك.",
     },
   ],
 };
 
+// NOTE: there is deliberately no NextDNS router guide. The router can't bind a
+// personal NextDNS profile without the dedicated IPv6 pair, and Egyptian home
+// networks rarely support IPv6 — so the router always uses the IPv4-only family
+// resolver instead (see routerGuideFor / orderedGuides). Personal devices below
+// still bind to the profile: Mac/iPhone via the IPv6 pair, Android via DoT.
 const NEXTDNS_GUIDES: Partial<Record<Device, RawDeviceGuide>> = {
   // Windows is handled by nextDnsWindowsGuide() (manual DNS, version-aware) — see
-  // orderedGuides. It is intentionally NOT here, so Windows never gets the app flow.
-  mac: nextDnsAppGuide("mac", "Laptop", "ماك — تطبيق NextDNS"),
+  // orderedGuides. Every device here binds to the personal profile with manual
+  // DNS only — no NextDNS app anywhere. Mac/iPhone enter the DNS list (IPv4 + the
+  // dedicated IPv6 pair, which carries the معرف); Android uses Private DNS (DoT
+  // hostname, which also carries the معرف).
+  mac: NEXTDNS_MAC_GUIDE,
   android: NEXTDNS_ANDROID_GUIDE,
   iphone: NEXTDNS_IPHONE_GUIDE,
 };
@@ -604,37 +571,91 @@ const NEXTDNS_GUIDES: Partial<Record<Device, RawDeviceGuide>> = {
 function nextDnsWindowsGuide(version: WindowsVersion): RawDeviceGuide {
   const base = WINDOWS_GUIDES[version];
   const steps = [...base.steps];
-  const saveStep = steps.pop() as RawGuideStep; // the version's final "save" step
+  const saveStep = steps.pop() as RawGuideStep; // the classic flow's "save" step
 
-  const ipv6Step: RawGuideStep =
-    version === "win11"
-      ? {
-          title: "أضف عنواني الحماية (IPv6)",
-          detail: {
-            ar: "في نفس نافذة تحرير DNS، فعّل مفتاح «IPv6» وبدّله إلى «يدوي»، ثم ضع {{primary6}} في «DNS المفضّل» و{{secondary6}} في «DNS البديل». هذان العنوانان هما ما يربط الجهاز بملف حمايتك المخصّص.",
-            en: "في نفس نافذة تحرير DNS، فعّل مفتاح «IPv6» وبدّله إلى «Manual»، ثم ضع {{primary6}} في «Preferred DNS» و{{secondary6}} في «Alternate DNS». هذان العنوانان هما ما يربط الجهاز بملف حمايتك المخصّص.",
-          },
-        }
-      : {
-          title: "أضف عنواني الحماية (IPv6)",
-          detail: {
-            ar: "اضغط «موافق» لإغلاق نافذة IPv4، ثم من نفس القائمة اختر «Internet Protocol Version 6 (TCP/IPv6)» واضغط «خصائص» [[SquarePen]]. اختر «استخدم عناوين خادم DNS التالية» وضع {{primary6}} في «خادم DNS المفضّل» و{{secondary6}} في «خادم DNS البديل». هذان العنوانان هما ما يربط الجهاز بملف حمايتك المخصّص.",
-            en: "اضغط «OK» لإغلاق نافذة IPv4، ثم من نفس القائمة اختر «Internet Protocol Version 6 (TCP/IPv6)» واضغط «Properties» [[SquarePen]]. اختر «Use the following DNS server addresses» وضع {{primary6}} في «Preferred DNS server» و{{secondary6}} في «Alternate DNS server». هذان العنوانان هما ما يربط الجهاز بملف حمايتك المخصّص.",
-          },
-        };
+  // Every version now reaches DNS through the classic adapter properties, so the
+  // IPv6 pair is added the same way — via the IPv6 protocol's properties.
+  const ipv6Step: RawGuideStep = {
+    title: "أضف عنواني الحماية (IPv6)",
+    detail: {
+      ar: "اضغط (موافق) لإغلاق نافذة IPv4، ثم اختر (Internet Protocol Version 6 (TCP/IPv6)) واضغط (خصائص) [[SquarePen]]، واختر (استخدم عناوين خادم DNS التالية) وضع {{primary6}} و{{secondary6}}.",
+      en: "ثم اختر (Internet Protocol Version 6 (TCP/IPv6)) واضغط (Properties) [[SquarePen]]، واختر (Use the following DNS server addresses) وضع {{primary6}} و{{secondary6}}.",
+    },
+    screenshots: ["/guide/windows/w6.jpg", "/guide/windows/w7.jpg"],
+  };
 
   return {
     ...base,
-    label: `${base.label} — حماية مخصّصة`,
+    label: `${base.label}`,
     minutes: base.minutes + 1,
-    intro:
-      "هذا الجهاز على ملف حمايتك المخصّص. سنطبّقه يدويًا من إعدادات DNS — بلا أي تطبيق، تمامًا كبقية الأجهزة. العنوانان بصيغة IPv6 هما اللذان يربطان الجهاز بملفك ويطبّقان ما اخترت حجبه.",
+    intro: "سنضبط DNS لهذا الجهاز يدويًا من إعدادات الشبكة.",
     steps: [...steps, ipv6Step, saveStep],
     troubleshooting: [
       ...base.troubleshooting,
       {
-        q: "الحجب المخصّص لا يعمل؟",
-        a: "تأكّد من إدخال عنواني IPv6 بالضبط — فهما اللذان يطبّقان ملفك المخصّص. إن كانت شبكتك لا تدعم IPv6، فالأفضل ضبط الحماية من الراوتر ليشمل المنزل كله، أو تواصل معنا وسنساعدك.",
+        q: "الحجب لا يعمل؟",
+        a: "تأكّد من إدخال عنواني IPv6 بالضبط. إن كانت شبكتك لا تدعم IPv6، فالأفضل ضبط الحماية من الراوتر، أو تواصل معنا وسنساعدك.",
+      },
+    ],
+  };
+}
+
+/* ── Per-ISP router guides ─────────────────────────────────────────
+ * The three Egyptian providers ship different routers with different admin
+ * panels, so the router guide is built from the chosen provider's profile
+ * (gateway, default login, where DNS lives, typical models).
+ *
+ * The router ALWAYS uses the family resolver's IPv4 pair (Cloudflare for
+ * Families — {{primary}}/{{secondary}}), never a personal NextDNS profile: that
+ * profile binds through a dedicated IPv6 pair, and Egyptian home networks rarely
+ * support IPv6. So the router is a whole-home *extra layer* that filters the
+ * harmful/adult content for everyone — the advanced customized options stay on
+ * the personal devices' NextDNS. The intro says this plainly for non-techies. */
+function routerGuideFor(profile: RouterProfile): RawDeviceGuide {
+  return {
+    device: "router",
+    icon: "Router",
+    label: `راوتر ${profile.label}`,
+    minutes: 6,
+    intro:
+      `إعداد راوتر ${profile.label} يحمي المنزل كله دفعة واحدة: كل هاتف وتلفاز وجهاز يتصل بالإنترنت, حتى أجهزة الضيوف والأطفال التي لا تُعدّها بنفسك. إنها طبقة أمان إضافية مهمة لحماية العائلة والبيت بالكامل. ` +
+      `ملاحظة بسيطة: حماية الراوتر تحجب المحتوى الضار والإباحي للجميع، لكنها لا تشمل الخيارات المتقدمة المخصّصة (مثل حجب تطبيق بعينه أو قائمة مواقع خاصة) تلك تبقى مفعّلة على أجهزتك الشخصية. لذلك الأفضل تفعيل الاثنين معًا: الراوتر يغطّي المنزل، وأجهزتك تحصل على الحماية المخصّصة الكاملة.`,
+    steps: [
+      {
+        title: "افتح إعدادات الراوتر",
+        detail: `افتح المتصفح [[Globe]] واكتب عنوان الراوتر {{${profile.gateway}}} في شريط العنوان (أو ${profile.gatewayAlt}). ستجده أيضًا مكتوبًا على ملصق أسفل الراوتر.`,
+      },
+      {
+        title: "سجّل الدخول",
+        detail: `أدخل اسم المستخدم وكلمة المرور. ${profile.login}`,
+      },
+      {
+        title: "ابحث عن إعدادات DNS",
+        detail: `${profile.dnsLocation} [[Settings]]`,
+      },
+      {
+        title: "أدخل عنواني الحماية",
+        detail:
+          "استبدل الأرقام الموجودة: ضع الأساسي {{primary}} في الخانة الأولى (Primary DNS)، والاحتياطي {{secondary}} في الثانية (Secondary DNS).",
+      },
+      {
+        title: "احفظ وأعد التشغيل",
+        detail:
+          "احفظ الإعدادات [[Save]]، ثم أعد تشغيل الراوتر لتسري الحماية على كل الأجهزة. قد يفصل الإنترنت لدقيقة — هذا طبيعي.",
+      },
+    ],
+    troubleshooting: [
+      {
+        q: "لا تفتح صفحة الراوتر؟",
+        a: `تأكد أنك متصل بشبكة الراوتر، ثم جرّب ${profile.gateway} أو ${profile.gatewayAlt} في المتصفح. العنوان الصحيح مكتوب على ملصق أسفل الراوتر.`,
+      },
+      {
+        q: "لا أجد خانة DNS؟",
+        a: `تختلف القوائم قليلًا بين إصدارات راوتر ${profile.label}. جرّب البحث في (Advanced) أو (Network / WAN) أو (DHCP). إن لم تجدها، اطلب مساعدتنا وسنتولّى الأمر عنك.`,
+      },
+      {
+        q: "هل حماية الراوتر تكفي وحدها؟",
+        a: "حماية الراوتر تغطّي المنزل كله وتحجب المحتوى الضار والإباحي للجميع — طبقة أساسية ومهمة. لكن الخيارات المخصّصة المتقدمة (حجب تطبيقات بعينها، قوائم مواقع خاصة) تعمل على أجهزتك الشخصية. فعّل الاثنين معًا لأقوى حماية.",
       },
     ],
   };
@@ -652,7 +673,9 @@ function resolveGuide(raw: RawDeviceGuide, language?: DeviceLanguage): DeviceGui
     steps: raw.steps.map((s) => ({
       title: localize(s.title, lang),
       detail: localize(s.detail, lang),
-      ...(s.screenshot ? { screenshot: localize(s.screenshot, lang) } : {}),
+      ...(s.screenshots
+        ? { screenshots: s.screenshots.map((shot) => localize(shot, lang)) }
+        : {}),
     })),
     troubleshooting: raw.troubleshooting.map((t) => ({
       q: localize(t.q, lang),
@@ -671,28 +694,48 @@ function resolveGuide(raw: RawDeviceGuide, language?: DeviceLanguage): DeviceGui
 export function orderedGuides(
   devices: Device[],
   languages?: Partial<Record<Device, DeviceLanguage>>,
-  options?: { windowsVersion?: WindowsVersion; nextDnsDevices?: Device[] },
+  options?: {
+    windowsVersion?: WindowsVersion;
+    routerType?: RouterType;
+    nextDnsDevices?: Device[];
+  },
 ): DeviceGuide[] {
   const order: Device[] = ["router", "windows", "mac", "android", "iphone"];
   const nextDnsSet = new Set(options?.nextDnsDevices ?? []);
+  // Windows and Mac are used in English here, so their guides always render with
+  // the English button names (the English guide is the original); other devices
+  // use the language the person chose.
+  const langFor = (d: Device): DeviceLanguage | undefined =>
+    d === "windows" || d === "mac" ? "en" : languages?.[d];
+  const routerProfile = options?.routerType
+    ? ROUTER_PROFILES[options.routerType]
+    : undefined;
   return order
     .filter((d) => devices.includes(d))
     .map((d) => {
-      // Individual devices on the personal profile get the NextDNS guide; the
-      // router never does (it carries the whole home's traffic — see caller).
-      if (d !== "router" && nextDnsSet.has(d)) {
-        // Windows uses the manual-DNS flow (no app), version-aware; other
-        // devices use their dedicated NextDNS guide.
+      // The router always uses the ISP-tailored, IPv4-only family resolver
+      // (Cloudflare for Families) — never a personal NextDNS profile, which needs
+      // the IPv6 that Egyptian home networks rarely have. It's a whole-home extra
+      // layer, language-agnostic, and never carries the nextDns flag.
+      if (d === "router") {
+        const raw = routerProfile ? routerGuideFor(routerProfile) : RAW_GUIDES.router;
+        return resolveGuide(raw);
+      }
+      // On a personal profile the individual devices bind to it (Android via the
+      // DoT hostname, Windows/Mac/iPhone via the dedicated IPv6 pair); see caller.
+      if (nextDnsSet.has(d)) {
+        // Windows uses the manual-DNS flow (no app), version-aware; other devices
+        // use their dedicated NextDNS guide.
         const nd =
           d === "windows"
             ? nextDnsWindowsGuide(options?.windowsVersion ?? "win11")
             : NEXTDNS_GUIDES[d];
-        if (nd) return { ...resolveGuide(nd, languages?.[d]), nextDns: true };
+        if (nd) return { ...resolveGuide(nd, langFor(d)), nextDns: true };
       }
       const raw =
         d === "windows"
           ? WINDOWS_GUIDES[options?.windowsVersion ?? "win11"]
           : RAW_GUIDES[d];
-      return resolveGuide(raw, languages?.[d]);
+      return resolveGuide(raw, langFor(d));
     });
 }

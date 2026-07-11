@@ -7,7 +7,12 @@
       "Bash(grep -rln \"CopyField\\\\|RatingBar\\\\|result/copy-field\\\\|result/rating-bar\" --include=*.tsx app components)",
       "Bash(ls components/result/)",
       "Bash(grep -v \"^\\\\s*//\\\\|/\\\\*\\\\|\\\\*/\")",
-      "Bash(grep -vE \"^\\\\s*[0-9]+:\\\\s*\\(//|\\\\*\\)\")"
+      "Bash(grep -vE \"^\\\\s*[0-9]+:\\\\s*\\(//|\\\\*\\)\")",
+      "Bash(ls -1 android/ar)",
+      "Bash(ls -1 android/en)",
+      "Bash(find IOS -type f)",
+      "PowerShell(npx tsc --noEmit -p tsconfig.json 2>&1)",
+      "PowerShell(npx eslint components/activate/activation.tsx 2>&1)"
     ]
   }
 }

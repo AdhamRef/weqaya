@@ -114,7 +114,7 @@ export function MobileMenu({
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-500 px-6 py-3 font-bold text-white shadow-soft transition-colors hover:bg-brand-600"
               >
                 <ShieldCheck className="size-5" />
-                احمِ إنترنتك
+               ابدأ الحماية مجانا
               </Link>
               {user && (
                 <form action={logoutUser}>

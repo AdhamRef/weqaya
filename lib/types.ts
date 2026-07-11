@@ -38,15 +38,26 @@ export type TechLevel = "beginner" | "intermediate" | "advanced";
 export type Device = "windows" | "mac" | "android" | "iphone" | "router";
 
 /**
+ * The home internet provider whose router the person uses. The DNS setup path
+ * differs by ISP (different admin panels, gateways, and default logins), so we
+ * ask and tailor the router guide to the exact device they have.
+ */
+export type RouterType = "we" | "vodafone" | "orange";
+
+/**
  * The interface language a device is set to. This is *not* the user's reading
  * language (the whole product is Arabic) — it's the language the on-screen
  * buttons appear in, so a guide can name them exactly as the user sees them.
  */
 export type DeviceLanguage = "ar" | "en";
 
-/** Devices we never ask a language for — the router UI is the home's Wi-Fi
- * admin panel; its language is rarely changed and setup is language-agnostic. */
-export const NO_LANGUAGE_DEVICES: Device[] = ["router"];
+/**
+ * Devices we never ask an interface language for:
+ *  - the router UI is the home's Wi-Fi admin panel (setup is language-agnostic);
+ *  - Windows and Mac are overwhelmingly used in English here, so their guides
+ *    always use the English button names (the English guide is the original).
+ */
+export const NO_LANGUAGE_DEVICES: Device[] = ["router", "windows", "mac"];
 
 /**
  * Windows major version. The DNS setup path genuinely differs by version —
@@ -73,6 +84,17 @@ export interface Answers {
    * defaults to Windows 11 when rendering, so older links stay valid.
    */
   windowsVersion?: WindowsVersion;
+  /**
+   * The home internet provider, asked only when the router is among the devices,
+   * so we can show the exact setup steps for that ISP's router.
+   */
+  routerType?: RouterType;
+  /**
+   * How many people this protection will benefit — captured for impact/usage
+   * analytics. Skipped when a person is only protecting themselves (audience
+   * "self") on their own devices (no router), where it's always one.
+   */
+  beneficiaryCount?: number;
   /**
    * NextDNS customization — captured only when the block choices call for a
    * personal profile (blocking specific apps/services). All optional.
@@ -211,6 +233,12 @@ export const DEVICE_LABELS: Record<Device, string> = {
 export const DEVICE_LANGUAGE_LABELS: Record<DeviceLanguage, string> = {
   ar: "العربية",
   en: "الإنجليزية",
+};
+
+export const ROUTER_TYPE_LABELS: Record<RouterType, string> = {
+  we: "WE",
+  vodafone: "فودافون",
+  orange: "أورنج",
 };
 
 export const WINDOWS_VERSION_LABELS: Record<WindowsVersion, string> = {

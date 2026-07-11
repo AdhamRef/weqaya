@@ -1,14 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   Check,
   ArrowLeft,
   ShieldCheck,
+  Sparkles,
   ChevronDown,
   Plus,
+  Minus,
+  Users,
   X,
   Globe,
 } from "lucide-react";
@@ -18,10 +21,18 @@ import type {
   BlockCategory,
   Device,
   DeviceLanguage,
+  RouterType,
   WindowsVersion,
 } from "@/lib/types";
-import { DEVICE_LANGUAGE_LABELS, WINDOWS_VERSION_LABELS } from "@/lib/types";
+import {
+  DEVICE_LANGUAGE_LABELS,
+  NO_LANGUAGE_DEVICES,
+  WINDOWS_VERSION_LABELS,
+} from "@/lib/types";
+import { ROUTER_PROFILE_LIST } from "@/lib/routers";
 import { APP_SERVICES, needsNextDns } from "@/lib/nextdns";
+import { presetForAudience } from "@/lib/protection-presets";
+import { AUDIENCE_LABELS } from "@/lib/types";
 import { encodeAnswers } from "@/lib/answers";
 import { Logo } from "@/components/ui/logo";
 import { Icon } from "@/components/icon";
@@ -30,11 +41,15 @@ import type { Question } from "@/lib/questionnaire";
 
 type Draft = Record<string, string | string[]>;
 
-/** A step in the flow: a static question, the apps step, or the languages step. */
+/**
+ * A step in the flow: a static question, the apps step, the device-details step
+ * (interface language + Windows version + router type), or the beneficiaries step.
+ */
 type Phase =
   | { kind: "question"; question: Question }
   | { kind: "apps" }
-  | { kind: "languages" };
+  | { kind: "details" }
+  | { kind: "beneficiaries" };
 
 export function Questionnaire() {
   const router = useRouter();
@@ -46,34 +61,60 @@ export function Questionnaire() {
   const [blockBypass, setBlockBypass] = useState(true);
   // Custom denylist — specific websites the person types in to always block.
   const [denylist, setDenylist] = useState<string[]>([]);
-  // Interface language per device, and the Windows version — captured in the
-  // languages step so guides name buttons the way the user sees them.
+  // Interface language per device, the Windows version, and the router's ISP —
+  // captured in the device-details step so guides match what the user sees.
   const [langs, setLangs] = useState<Partial<Record<Device, DeviceLanguage>>>({});
   const [winVersion, setWinVersion] = useState<WindowsVersion>("win11");
+  const [routerType, setRouterType] = useState<RouterType>("we");
+  // How many people this protection will benefit (impact/usage analytics).
+  // null = "use the derived default"; a number = the user's explicit choice.
+  const [beneficiaryCountRaw, setBeneficiaryCount] = useState<number | null>(null);
   const [computing, setComputing] = useState(false);
+
+  // Smoothly return to the top on every step change — so each new question
+  // (next, back, or auto-advance) starts from the top, not mid-scroll.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [step]);
 
   const blockSel = (Array.isArray(draft.block) ? draft.block : []) as BlockCategory[];
   const selectedDevices = (
     Array.isArray(draft.devices) ? draft.devices : []
   ) as Device[];
-  const langDevices = selectedDevices.filter((d) => d !== "router");
+  // Only Android / iPhone are asked a language — Windows and Mac always use the
+  // English guide, and the router has no interface language.
+  const langDevices = selectedDevices.filter(
+    (d) => !NO_LANGUAGE_DEVICES.includes(d),
+  );
   const hasWindows = selectedDevices.includes("windows");
+  const hasRouter = selectedDevices.includes("router");
+  const audience = draft.audience as Answers["audience"] | undefined;
+
+  // A whole-home router protects everyone in the house, so its default is a
+  // household-sized 3 people; a per-device setup defaults to a single person.
+  // The user's own choice (once made) always wins over this derived default.
+  const beneficiaryCount = beneficiaryCountRaw ?? (hasRouter ? 3 : 1);
 
   // Whether the block choices call for a personal NextDNS profile (app blocking).
   const showApps = needsNextDns(blockSel);
-  const hasLangStep = langDevices.length > 0;
+  // The details step appears when there's anything device-specific to tailor.
+  const hasDetailStep = langDevices.length > 0 || hasWindows || hasRouter;
+  // Ask how many benefit — except when a person protects only themselves on
+  // their own devices (audience "self" and no whole-home router), where it's one.
+  const showBeneficiaries = !(audience === "self" && !hasRouter);
 
   // Build the ordered flow. The apps step slots in right after "ما الذي تريد
-  // حجبه؟"; the languages step is appended once devices are known.
+  // حجبه؟"; the details + beneficiaries steps are appended once devices are known.
   const phases = useMemo<Phase[]>(() => {
     const list: Phase[] = [];
     for (const q of QUESTIONS) {
       list.push({ kind: "question", question: q });
       if (q.id === "block" && showApps) list.push({ kind: "apps" });
     }
-    if (hasLangStep) list.push({ kind: "languages" });
+    if (hasDetailStep) list.push({ kind: "details" });
+    if (showBeneficiaries) list.push({ kind: "beneficiaries" });
     return list;
-  }, [showApps, hasLangStep]);
+  }, [showApps, hasDetailStep, showBeneficiaries]);
 
   const totalSteps = phases.length;
   const phase = phases[Math.min(step, totalSteps - 1)];
@@ -143,7 +184,20 @@ export function Questionnaire() {
   function select(value: string) {
     if (!question) return;
     if (question.type === "single") {
-      setDraft((d) => ({ ...d, [question.id]: value }));
+      setDraft((d) => {
+        const next = { ...d, [question.id]: value };
+        // Pre-fill the protection choices from the age/audience preset, so a
+        // non-technical parent never faces the category step blank. Fully
+        // editable on the next step; re-applied if they change the audience.
+        if (question.id === "audience") {
+          const preset = presetForAudience(value as Answers["audience"]);
+          next.block = preset.block;
+          setApps(preset.apps);
+          setSafeSearch(preset.safeSearch);
+          setBlockBypass(preset.blockBypass);
+        }
+        return next;
+      });
       // Gentle auto-advance for single-select — feels effortless.
       window.setTimeout(() => setStep((s) => (s < totalSteps - 1 ? s + 1 : s)), 260);
     } else {
@@ -168,11 +222,15 @@ export function Questionnaire() {
     const answers: Answers = {
       audience: draft.audience as Answers["audience"],
       block: blockSel,
-      priority: draft.priority as Answers["priority"],
-      tech: draft.tech as Answers["tech"],
+      // Priority and tech-comfort are no longer asked (they didn't change the
+      // outcome); keep sensible defaults so the recommendation stays balanced.
+      priority: "balance",
+      tech: "beginner",
       devices: selectedDevices,
       ...(langDevices.length > 0 ? { deviceLanguages } : {}),
       ...(hasWindows ? { windowsVersion: winVersion } : {}),
+      ...(hasRouter ? { routerType } : {}),
+      ...(showBeneficiaries ? { beneficiaryCount } : {}),
       ...(showApps
         ? {
             apps,
@@ -213,7 +271,11 @@ export function Questionnaire() {
       </header>
 
       {computing ? (
-        <ComputingScreen provisioning={showApps && langDevices.length > 0} />
+        <ComputingScreen
+          provisioning={
+            showApps && selectedDevices.some((d) => d !== "router")
+          }
+        />
       ) : (
         <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-10 sm:px-6 sm:py-14">
           {phase?.kind === "apps" ? (
@@ -228,19 +290,27 @@ export function Questionnaire() {
               addDomain={addDomain}
               removeDomain={removeDomain}
             />
-          ) : phase?.kind === "languages" ? (
-            <div key="device-languages" className="animate-fade-up">
+          ) : phase?.kind === "details" ? (
+            <div key="device-details" className="animate-fade-up">
               <span className="inline-flex items-center gap-2 rounded-full bg-mint-100 px-3.5 py-1 text-xs font-bold text-mint-700">
-                لغة أجهزتك
+                تفاصيل الإعداد
               </span>
               <h1 className="mt-4 text-3xl font-extrabold leading-snug tracking-tight text-brand-800 sm:text-4xl">
-                بأي لغة تظهر أجهزتك؟
+                لنخصّص دليلك خطوة بخطوة
               </h1>
               <p className="mt-2 text-lg text-ink-500">
-                سنعرض خطوات الإعداد بأسماء الأزرار كما تراها تمامًا على كل جهاز.
+                تفاصيل بسيطة عن أجهزتك حتى نعرض لك خطوات الإعداد الصحيحة تمامًا.
               </p>
 
-              <div className="mt-8 space-y-3.5">
+              {langDevices.length > 0 && (
+              <div className="mt-8">
+                <h2 className="text-lg font-extrabold text-brand-800">
+                  بأي لغة تظهر أجهزتك؟
+                </h2>
+                <p className="mt-1 text-ink-500">
+                  سنعرض أسماء الأزرار كما تراها تمامًا على كل جهاز.
+                </p>
+                <div className="mt-4 space-y-3.5">
                 {langDevices.map((device) => {
                   const meta = deviceMeta[device];
                   return (
@@ -282,7 +352,9 @@ export function Questionnaire() {
                     </div>
                   );
                 })}
+                </div>
               </div>
+              )}
 
               {hasWindows && (
                 <div className="mt-9">
@@ -339,7 +411,84 @@ export function Questionnaire() {
                   </div>
                 </div>
               )}
+
+              {hasRouter && (
+                <div className="mt-9">
+                  <h2 className="text-lg font-extrabold text-brand-800">
+                    ما نوع راوتر الإنترنت لديك؟
+                  </h2>
+                  <p className="mt-1 text-ink-500">
+                    تختلف خطوات الإعداد بين الشركات — اختر مزوّدك لنعرض لك الطريقة
+                    الصحيحة لراوترك.
+                  </p>
+                  <div className="mt-4 grid gap-3.5 sm:grid-cols-3">
+                    {ROUTER_PROFILE_LIST.map((profile) => {
+                      const active = routerType === profile.type;
+                      return (
+                        <button
+                          key={profile.type}
+                          type="button"
+                          onClick={() => setRouterType(profile.type)}
+                          aria-pressed={active}
+                          className={cn(
+                            "group flex items-center gap-3 rounded-2xl border-2 bg-white p-4 text-right transition-all duration-200",
+                            active
+                              ? "border-teal-400 shadow-glow"
+                              : "border-border shadow-soft hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card",
+                          )}
+                        >
+                          <span className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-50">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={profile.img}
+                              alt=""
+                              aria-hidden
+                              width={24}
+                              height={24}
+                              loading="lazy"
+                              className="size-6 object-contain"
+                            />
+                          </span>
+                          <span className="flex-1 font-bold text-brand-800">
+                            {profile.label}
+                          </span>
+                          <span
+                            className={cn(
+                              "flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-all",
+                              active
+                                ? "border-teal-400 bg-teal-400 text-white"
+                                : "border-ink-200 text-transparent",
+                            )}
+                          >
+                            <Check className="size-4" strokeWidth={3} />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-4 flex items-start gap-3 rounded-2xl bg-mint-50 p-4 text-right">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-mint-100 text-mint-700">
+                      <ShieldCheck className="size-5" />
+                    </span>
+                    <p className="text-sm leading-6 text-ink-600">
+                      <span className="font-bold text-brand-800">
+                        حماية الراوتر تغطّي المنزل كله ومن فيه
+                      </span>{" "}
+                      — كل هاتف وتلفاز وجهاز يتصل بالإنترنت، حتى أجهزة الضيوف
+                      والأطفال. إنها طبقة أمان إضافية مهمة لحماية العائلة. لا تشمل
+                      الخيارات المتقدمة المخصّصة (مثل حجب تطبيق بعينه) — تلك تبقى
+                      على أجهزتك الشخصية، لذا الأفضل تفعيل الاثنين معًا.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
+          ) : phase?.kind === "beneficiaries" ? (
+            <BeneficiariesStep
+              count={beneficiaryCount}
+              setCount={setBeneficiaryCount}
+            />
           ) : (
             question && (
               <div key={question.id} className="animate-fade-up">
@@ -350,6 +499,18 @@ export function Questionnaire() {
                   {question.title}
                 </h1>
                 <p className="mt-2 text-lg text-ink-500">{question.subtitle}</p>
+
+                {/* On the block step, tell the parent we've pre-selected a safe
+                    starting point for their chosen audience — they just adjust. */}
+                {question.id === "block" && audience && (
+                  <div className="mt-5 flex items-start gap-3 rounded-2xl border border-mint-200 bg-mint-50/70 p-4">
+                    <ShieldCheck className="mt-0.5 size-5 shrink-0 text-mint-600" />
+                    <p className="text-sm font-bold leading-6 text-mint-800">
+                      اخترنا لك حماية مناسبة لـ«{AUDIENCE_LABELS[audience]}» — هذه
+                      توصيتنا، وأنت حرّ في تعديلها كما تريد.
+                    </p>
+                  </div>
+                )}
 
                 <div className="mt-8 grid gap-3.5 sm:grid-cols-2">
                   {question.options.map((option, i) => {
@@ -425,30 +586,40 @@ export function Questionnaire() {
               type="button"
               onClick={goBack}
               disabled={step === 0}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold text-ink-500 transition-colors hover:bg-white/70 hover:text-brand-600 disabled:pointer-events-none disabled:opacity-0"
+              className="cursour-pointer inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold text-ink-500 transition-colors hover:bg-white/70 hover:text-brand-600 disabled:pointer-events-none disabled:opacity-0"
             >
               <ArrowRight className="size-4" />
-              السابق
+              الخطوة السابقة
             </button>
 
-            <button
-              type="button"
-              onClick={goNext}
-              disabled={!canProceed}
-              className="inline-flex items-center gap-2 rounded-full bg-brand-500 px-7 py-3 text-[15px] font-bold text-white shadow-soft transition-all hover:bg-brand-600 hover:shadow-card active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
-            >
-              {step === totalSteps - 1 ? (
-                <>
-                  <ShieldCheck className="size-5" />
-                  أنشئ حسابك وشاهد توصيتك
-                </>
-              ) : (
-                <>
-                  متابعة
-                  <ArrowLeft className="size-4" />
-                </>
-              )}
-            </button>
+            {step === totalSteps - 1 ? (
+              // The finish line — a bigger, brand-gradient CTA with a soft glow, a
+              // hover shine sweep and a twinkling sparkle, so the last tap feels
+              // like a reward rather than just another "متابعة".
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={!canProceed}
+                className="cursor-pointer group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[linear-gradient(120deg,var(--color-brand-500),var(--color-teal-400)_55%,var(--color-mint-400))] bg-size-[200%_auto] px-7 py-3 text-[15px] font-extrabold text-white shadow-[0_12px_34px_-10px_rgba(76,160,168,0.8)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_18px_42px_-10px_rgba(76,160,168,0.95)] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-40 disabled:shadow-none"
+              >
+                {/* Shine sweep on hover */}
+                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
+                <ShieldCheck className="relative size-4 shrink-0" />
+                <span className="relative">ابدأ الحماية</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={!canProceed}
+                className="cursor-pointer group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[linear-gradient(120deg,var(--color-brand-500),var(--color-teal-400)_55%,var(--color-mint-400))] bg-size-[200%_auto] px-7 py-3 text-[15px] font-extrabold text-white shadow-[0_12px_34px_-10px_rgba(76,160,168,0.8)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_18px_42px_-10px_rgba(76,160,168,0.95)] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-40 disabled:shadow-none"
+              >
+                {/* Shine sweep on hover */}
+                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
+                <span className="relative">متابعة</span>
+                <ArrowLeft className="relative size-4 shrink-0" />
+              </button>
+            )}
           </div>
         </main>
       )}
@@ -689,6 +860,84 @@ function ToggleRow({
   );
 }
 
+/* ── Beneficiaries: how many people this protection will help ──────── */
+
+function BeneficiariesStep({
+  count,
+  setCount,
+}: {
+  count: number;
+  setCount: (n: number) => void;
+}) {
+  const clamp = (n: number) => Math.max(1, Math.min(999, n));
+  const presets = [1, 2, 3, 5, 8];
+
+  return (
+    <div key="beneficiaries" className="animate-fade-up">
+      <span className="inline-flex items-center gap-2 rounded-full bg-mint-100 px-3.5 py-1 text-xs font-bold text-mint-700">
+        أثر الحماية
+      </span>
+      <h1 className="mt-4 text-3xl font-extrabold leading-snug tracking-tight text-brand-800 sm:text-4xl">
+        كم شخصًا تريد تفعيل هذه الحماية عنده؟
+      </h1>
+      <p className="mt-2 text-lg text-ink-500">
+        عدد تقريبي لمن سيستفيد من هذا الإعداد, يساعدنا على معرفة أثر المشروع في
+        حماية الناس.
+      </p>
+
+      <div className="mt-8 flex items-center justify-center gap-5 rounded-3xl border border-border bg-white p-6 shadow-soft">
+        <button
+          type="button"
+          onClick={() => setCount(clamp(count - 1))}
+          aria-label="إنقاص العدد"
+          className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-border text-brand-600 transition-colors hover:border-brand-300 hover:bg-brand-50 active:scale-95"
+        >
+          <Minus className="size-5" strokeWidth={3} />
+        </button>
+        <div className="flex min-w-28 flex-col items-center">
+          <span className="flex items-center gap-2 font-latin text-5xl font-extrabold text-brand-800">
+            <Users className="size-8 text-teal-500" />
+            {count}
+          </span>
+          <span className="mt-1 text-sm text-ink-400">
+            {count === 1 ? "شخص واحد" : "أشخاص"}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setCount(clamp(count + 1))}
+          aria-label="زيادة العدد"
+          className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-border text-brand-600 transition-colors hover:border-brand-300 hover:bg-brand-50 active:scale-95"
+        >
+          <Plus className="size-5" strokeWidth={3} />
+        </button>
+      </div>
+
+      <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+        {presets.map((n) => {
+          const active = count === n;
+          return (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setCount(n)}
+              aria-pressed={active}
+              className={cn(
+                "min-w-14 rounded-full border-2 px-4 py-2 font-latin text-sm font-bold transition-all",
+                active
+                  ? "border-teal-400 bg-teal-400 text-white shadow-soft"
+                  : "border-border bg-white text-ink-600 hover:border-brand-200",
+              )}
+            >
+              {n === 8 ? "+8" : n}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function ComputingScreen({ provisioning }: { provisioning: boolean }) {
   const lines = provisioning
     ? [
@@ -713,10 +962,7 @@ function ComputingScreen({ provisioning }: { provisioning: boolean }) {
           <ShieldCheck className="size-12 text-teal-500" />
         </div>
       </div>
-      <h2 className="mt-10 text-2xl font-extrabold text-brand-800">
-        نجهّز توصيتك الآن
-      </h2>
-      <ul className="mt-4 space-y-1.5 text-ink-500">
+      <ul className="mt-10 space-y-1.5 text-ink-500">
         {lines.map((line, i) => (
           <li
             key={line}

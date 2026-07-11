@@ -67,7 +67,7 @@ const PILLARS = [
   {
     icon: Gift,
     title: "مجاني بالكامل، للأبد",
-    text: "حماية أهلك لا تُشترى. كل المزايا مجانية ١٠٠٪ — بلا رسوم خفية، ولا إعلانات، ولا حدود.",
+    text: "حماية أهلك لا تُشترى. كل المزايا مجانية ١٠٠٪ — بلا رسوم خفية، ولا إعلانات، ولا بيع لبياناتك، ولا بطاقة بنكية. نتحمّل نحن تكلفة التشغيل احتسابًا لحماية البيوت.",
   },
   {
     icon: HeartHandshake,
@@ -194,11 +194,11 @@ export default function Home() {
                 ﴿ يَا أَيُّهَا الَّذِينَ آمَنُوا قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا ﴾
               </h2>
               <p className="mx-auto mt-5 max-w-xl text-pretty text-lg leading-8 text-brand-100">
-                حمايةُ من تحبّ أمانةٌ في عنقك. ابدأ اليوم — أقل من ٣ دقائق، ومجانًا
-                بالكامل — لأن بيتًا طاهرًا وقلوبًا مطمئنّة يستحقّان كل جهد.
+                حمايةُ من تحبّ أمانةٌ في عنقك. ابدأ اليوم في أقل من ٣ دقائق، ومجانًا
+                بالكامل لأن بيتًا طاهرًا وقلوبًا مطمئنّة يستحقّان كل جهد.
               </p>
               <div className="mt-9 flex justify-center">
-                <ButtonLink href="/start" size="lg" variant="secondary" className="group">
+                <ButtonLink href="/start" size="lg" variant="secondary" className="group bg-white text-brand-700 hover:bg-mint-500 hover:text-white">
                  ابدأ الحماية الآن
                   <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
                 </ButtonLink>

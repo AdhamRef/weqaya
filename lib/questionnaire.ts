@@ -65,31 +65,6 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
-    id: "priority",
-    eyebrow: "ما يهمك",
-    title: "ما الأهم بالنسبة لك؟",
-    subtitle: "لا يوجد خيار خاطئ — هذا يساعدنا على الموازنة.",
-    type: "single",
-    options: [
-      { value: "protection", label: "أقصى درجات الحماية", description: "الحجب الأقوى قبل أي شيء", icon: "ShieldCheck" },
-      { value: "privacy", label: "الخصوصية", description: "ألّا يُسجَّل نشاطي", icon: "Lock" },
-      { value: "speed", label: "سرعة الإنترنت", description: "حماية دون إبطاء", icon: "Zap" },
-      { value: "balance", label: "التوازن", description: "قليل من كل شيء", icon: "Scale" },
-    ],
-  },
-  {
-    id: "tech",
-    eyebrow: "الراحة التقنية",
-    title: "ما مدى ارتياحك مع التقنية؟",
-    subtitle: "بكل صدق — سنرشدك مهما كان مستواك.",
-    type: "single",
-    options: [
-      { value: "beginner", label: "مبتدئ", description: "أفضّل أبسط طريقة ممكنة", icon: "Sprout" },
-      { value: "intermediate", label: "متوسط", description: "أتدبّر أمري مع القليل من الإرشاد", icon: "Wrench" },
-      { value: "advanced", label: "متقدم", description: "مرتاح مع الإعدادات المتقدمة", icon: "Terminal" },
-    ],
-  },
-  {
     id: "devices",
     eyebrow: "أجهزتك",
     title: "ما الأجهزة التي تريد حمايتها؟",

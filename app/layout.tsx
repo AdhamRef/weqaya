@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Almarai, Poppins } from "next/font/google";
 import "./globals.css";
+import { Toaster } from "@/components/ui/toast";
 
 const almarai = Almarai({
   variable: "--font-almarai",
@@ -88,6 +89,7 @@ export default function RootLayout({
           }}
         />
         {children}
+        <Toaster />
       </body>
     </html>
   );

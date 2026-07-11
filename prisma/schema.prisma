@@ -15,7 +15,7 @@ datasource db {
 /// A registered account. Roles gate the admin panel.
 model User {
   id           String   @id @default(auto()) @map("_id") @db.ObjectId
-  email        String   @unique
+  phone        String   @unique
   name         String
   passwordHash String
   role         String   @default("user") // user | admin
@@ -66,6 +66,10 @@ model Assessment {
   deviceLanguages  Json?
   /// Windows version when Windows is among the devices: win11 | win10 | win8 | win7.
   windowsVersion   String?
+  /// Home ISP when the router is among the devices: we | vodafone | orange.
+  routerType       String?
+  /// How many people this protection benefits (impact/usage analytics).
+  beneficiaryCount Int?
   /// NextDNS customization (only when the block choices call for a profile).
   apps             String[]
   safeSearch       Boolean?

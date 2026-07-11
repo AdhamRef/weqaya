@@ -3,8 +3,16 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2, ShieldCheck, Sparkles, Gift, Check } from "lucide-react";
-import { Logo } from "@/components/ui/logo";
+import {
+  Loader2,
+  ShieldCheck,
+  Sparkles,
+  Lock,
+  Clock,
+  Zap,
+} from "lucide-react";
+import { LogoMark } from "@/components/ui/logo";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { registerUser, loginUser } from "@/lib/auth-actions";
 import { decodeAnswers } from "@/lib/answers";
 import { beneficiaryKindFor } from "@/lib/beneficiary";
@@ -29,21 +37,35 @@ export function AuthForm({
   const isRegister = mode === "register";
   // True when the person arrived here straight from finishing the quiz.
   const fromQuiz = Boolean(answersToken);
-  // When the quiz audience means "for someone else", offer to capture a contact.
-  const beneKind = answersToken
-    ? beneficiaryKindFor(decodeAnswers(answersToken)?.audience)
-    : null;
+  const answers = answersToken ? decodeAnswers(answersToken) : null;
+  const beneKind = beneficiaryKindFor(answers?.audience);
+
+  // A quick snapshot of what the person just configured — shown on the brand side
+  // so signing up reads as "save the protection I built", not a cold form.
+  const summary = answers
+    ? [
+        { value: answers.block.length, label: "نوع محتوى محجوب" },
+        { value: answers.devices.length, label: "جهاز محمي" },
+        { value: answers.beneficiaryCount ?? 1, label: "شخص مستفيد" },
+      ].filter((s) => s.value > 0)
+    : [];
+
+  // Reassurance points for the post-quiz signup — short, concrete, anxiety-lowering.
+  const perks = [
+    { icon: Zap, text: "تُفعّل خلال ثوانٍ بعد إنشاء الحساب" },
+    { icon: ShieldCheck, text: "إعداداتك محفوظة وجاهزة للتطبيق" },
+    { icon: Lock, text: "مجاني تمامًا — بدون بطاقة ائتمان" },
+  ];
 
   function onSubmit(formData: FormData) {
     setError(null);
-    // Carry the finished assessment so the account is created *with* it —
-    // profile, answers, and recommendation all linked from the first moment.
+    // Carry the finished assessment so the account is created *with* it.
     if (answersToken) formData.set("answers", answersToken);
 
     // "Someone else" contact — required when protecting another person/family.
     if (beneKind) {
       if (!beneficiaryReady(bene)) {
-        setError("أدخل اسم ورقم من تحميه لإكمال إعداد حمايته.");
+        setError("أدخل اسم من تحميه (والرقم اختياري) لإكمال إعداد حمايته.");
         return;
       }
       formData.set("beneficiaryName", bene.name.trim());
@@ -56,7 +78,6 @@ export function AuthForm({
         : await loginUser(formData);
       if (res.ok) {
         if (res.token) {
-          // Stash the saved assessment id so activation can mark it complete.
           try {
             if (res.assessmentId)
               window.sessionStorage.setItem("weqaya:aid", res.assessmentId);
@@ -74,86 +95,113 @@ export function AuthForm({
     });
   }
 
+  // The dominant message on the brand side.
+  const hero = fromQuiz
+    ? "بقيت خطوة واحدة"
+    : isRegister
+      ? "أنشئ حسابك المجاني"
+      : "مرحبًا بعودتك";
+
+  const heroSub = fromQuiz
+    ? "إعدادك جاهز — أنشئ حسابك المجاني لتفعيله خلال ثوانٍ."
+    : isRegister
+      ? "احفظ حمايتك وتابع حالتها في أي وقت."
+      : "سجّل الدخول لمتابعة حماية عائلتك.";
+
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-aurora px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <Logo />
-        </div>
+    <div className="flex min-h-dvh flex-col lg:grid lg:grid-cols-2">
+      {/* ── Brand side — carries the message ─────────────── */}
+      <aside className="relative isolate flex flex-col justify-center overflow-hidden bg-linear-to-bl from-[#015591] to-teal-600 px-6 py-6 text-center text-white sm:px-10 sm:py-10 lg:px-16 lg:text-right">
+        <div className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-white/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-16 size-80 rounded-full bg-mint-300/25 blur-3xl" />
 
-        <div className="rounded-3xl border border-border bg-white p-8 shadow-card">
-          {fromQuiz ? (
-            <div className="animate-fade-up text-center">
-              <div className="relative mx-auto flex size-16 items-center justify-center">
-                <span className="absolute inset-0 rounded-2xl bg-mint-300/40 animate-pulse-ring" />
-                <span className="relative flex size-16 items-center justify-center rounded-2xl bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-glow">
-                  <ShieldCheck className="size-8" />
-                </span>
-              </div>
-              <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-mint-100 px-3.5 py-1 text-xs font-bold text-mint-700">
-                <Sparkles className="size-3.5" />
-                توصيتك جاهزة
-              </span>
-              <h1 className="mt-3 text-2xl font-extrabold leading-snug text-brand-800">
-                {isRegister ? (
-                  <>
-                    خطوة واحدة، و<span className="text-gradient">حمايتك تبدأ</span> 🎉
-                  </>
-                ) : (
-                  <>
-                    سجّل دخولك و<span className="text-gradient">أكمل حمايتك</span>
-                  </>
-                )}
-              </h1>
-              <p className="mt-2 text-sm leading-6 text-ink-500">
-                {isRegister
-                  ? "أنشئ حسابك المجاني لنجهّز ملف حمايتك المخصّص، ونحفظ توصيتك وإعداداتك — أقل من دقيقة."
-                  : "سجّل الدخول لربط توصيتك وملف حمايتك بحسابك."}
-              </p>
+        <div className="animate-fade-up relative mx-auto w-full max-w-md lg:mx-0">
+          <Link
+            href="/"
+            aria-label="وقاية — الصفحة الرئيسية"
+            className="inline-flex items-center gap-2.5"
+          >
+            <span className="flex size-9 items-center justify-center rounded-full bg-white/95 shadow-soft">
+              <LogoMark className="h-5" />
+            </span>
+            <span className="text-xl font-extrabold tracking-tight text-white">
+              وقاية
+            </span>
+          </Link>
 
-              {isRegister && (
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  {[
-                    { icon: Gift, label: "مجاني بالكامل" },
-                    { icon: ShieldCheck, label: "ملف حماية مخصّص" },
-                    { icon: Check, label: "توصيتك محفوظة" },
-                  ].map((b) => (
-                    <span
-                      key={b.label}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-3 py-1 text-xs font-bold text-ink-600"
-                    >
-                      <b.icon className="size-3.5 text-teal-500" />
-                      {b.label}
-                    </span>
-                  ))}
+          <h1 className="mt-2.5 text-balance text-3xl font-extrabold leading-[1.15] drop-shadow-sm sm:mt-3 sm:text-5xl sm:leading-[1.1] lg:text-6xl">
+            {hero}
+          </h1>
+
+          <p className="mx-auto mt-2.5 max-w-md text-sm leading-6 text-mint-50 sm:mt-4 sm:text-lg sm:leading-8 lg:mx-0">
+            {heroSub}
+          </p>
+
+          {fromQuiz && summary.length > 0 && (
+            <div className="mt-5 grid grid-cols-3 gap-2 sm:mt-7 sm:gap-3">
+              {summary.map((s) => (
+                <div
+                  key={s.label}
+                  className="rounded-xl bg-white/10 px-2 py-2.5 text-center ring-1 ring-white/15 backdrop-blur-sm sm:rounded-2xl sm:px-3 sm:py-4"
+                >
+                  <div className="font-latin text-xl font-extrabold leading-none text-white sm:text-3xl">
+                    {s.value}
+                  </div>
+                  <div className="mt-1 text-[10px] leading-tight text-mint-50 sm:mt-1.5 sm:text-xs">
+                    {s.label}
+                  </div>
                 </div>
-              )}
+              ))}
             </div>
-          ) : (
-            <>
-              <h1 className="text-center text-2xl font-extrabold text-brand-800">
-                {isRegister ? "أنشئ حسابك المجاني" : "مرحبًا بعودتك"}
-              </h1>
-              <p className="mt-2 text-center text-sm text-ink-500">
-                {isRegister
-                  ? "احفظ حمايتك، وتابع حالتها، وتلقّ نصائح دورية."
-                  : "سجّل الدخول لمتابعة حماية عائلتك."}
-              </p>
-            </>
           )}
+
+          {fromQuiz && (
+            <ul className="mt-7 hidden space-y-2.5 lg:mx-0 lg:block lg:max-w-none">
+              {perks.map((p) => (
+                <li
+                  key={p.text}
+                  className="flex items-center justify-center gap-2.5 text-sm text-mint-50 sm:text-base lg:justify-end"
+                >
+                  {p.text}
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/20">
+                    <p.icon className="size-3.5 text-white" strokeWidth={2.5} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </aside>
+
+      {/* ── Form side ────────────────────────────────────── */}
+      <div className="flex flex-1 flex-col justify-center bg-aurora px-6 py-6 sm:px-10 sm:py-8 lg:px-16">
+        <div className="mx-auto w-full max-w-sm">
+          {/* {fromQuiz && (
+            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-mint-100 px-3 py-1 text-xs font-bold text-mint-700">
+              <Clock className="size-3.5" />
+              أقل من دقيقة
+            </span>
+          )} */}
+          <h2 className="text-2xl font-extrabold text-brand-800">
+            {fromQuiz
+              ? "سجّل لتفعيل حمايتك"
+              : isRegister
+                ? "أنشئ حسابك"
+                : "تسجيل الدخول"}
+          </h2>
+          <p className="mt-1.5 text-sm text-ink-500">
+            {fromQuiz
+              ? "أنشئ حسابك المجاني وستُفعّل حمايتك مباشرةً."
+              : isRegister
+                ? "أدخل بياناتك لتفعيل الحماية الخاصة بك."
+                : "أدخل بياناتك لمتابعة حمايتك."}
+          </p>
 
           <form action={onSubmit} className="mt-7 space-y-4">
             {isRegister && (
               <Input name="name" label="الاسم" placeholder="اسمك الكريم" required />
             )}
-            <Input
-              name="email"
-              label="البريد الإلكتروني"
-              type="email"
-              dir="ltr"
-              placeholder="you@example.com"
-              required
-            />
+            <PhoneInput name="phone" label="رقم الهاتف" required />
             <Input
               name="password"
               label="كلمة المرور"
@@ -176,7 +224,7 @@ export function AuthForm({
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex cursor-pointer w-full items-center justify-center gap-2 rounded-full bg-mint-500 px-6 py-3.5 font-bold text-white shadow-soft transition-all hover:bg-mint-600 hover:shadow-card active:scale-[0.98] disabled:opacity-60"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-mint-500 px-6 py-3.5 font-bold text-white shadow-soft transition-all hover:bg-mint-600 hover:shadow-card active:scale-[0.98] disabled:opacity-60"
             >
               {pending ? (
                 <Loader2 className="size-5 animate-spin" />
@@ -184,28 +232,33 @@ export function AuthForm({
                 <ShieldCheck className="size-5" />
               )}
               {fromQuiz
-                ? isRegister
-                  ? "ابدأ الحماية الآن"
-                  : "ابدأ الحماية الآن"
+                ? "فعّل حمايتي الآن"
                 : isRegister
                   ? "إنشاء الحساب"
                   : "تسجيل الدخول"}
             </button>
-          </form>
-        </div>
 
-        <p className="mt-6 text-center text-sm text-ink-500">
-          {isRegister ? "لديك حساب بالفعل؟ " : "ليس لديك حساب؟ "}
-          <Link
-            href={
-              (isRegister ? "/login" : "/register") +
-              (answersToken ? `?a=${answersToken}` : "")
-            }
-            className="font-bold text-brand-600 hover:text-brand-700"
-          >
-            {isRegister ? "سجّل الدخول" : "أنشئ حسابًا"}
-          </Link>
-        </p>
+            {fromQuiz && (
+              <p className="flex items-center justify-center gap-1.5 text-center text-xs text-ink-400">
+                <Lock className="size-3.5" />
+                بياناتك آمنة — التفعيل فوري وبدون بطاقة ائتمان
+              </p>
+            )}
+          </form>
+
+          <p className="mt-5 text-center text-sm text-ink-500">
+            {isRegister ? "لديك حساب بالفعل؟ " : "ليس لديك حساب؟ "}
+            <Link
+              href={
+                (isRegister ? "/login" : "/register") +
+                (answersToken ? `?a=${answersToken}` : "")
+              }
+              className="font-bold text-brand-600 hover:text-brand-700"
+            >
+              {isRegister ? "سجّل الدخول" : "أنشئ حسابًا"}
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

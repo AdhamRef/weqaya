@@ -12,6 +12,7 @@ import {
 import { decodeAnswers } from "@/lib/answers";
 import { provisionAndLink } from "@/lib/assessments";
 import { validateBeneficiary, beneficiaryKindFor } from "@/lib/beneficiary";
+import { normalizePhone, isValidPhone } from "@/lib/phone";
 
 export interface AuthResult {
   ok: boolean;
@@ -29,7 +30,7 @@ export interface AuthResult {
 async function finalizeFromForm(
   formData: FormData,
   user: SessionUser,
-): Promise<{ token?: string; assessmentId?: string }> {
+): Promise<{ token?: string; assessmentId?: string; profileError?: boolean }> {
   const answers = decodeAnswers(String(formData.get("answers") ?? ""));
   if (!answers) return {};
   // Optional "protecting someone else" contact — only kept when both valid.
@@ -39,14 +40,22 @@ async function finalizeFromForm(
       formData.get("beneficiaryPhone"),
     ) ?? undefined;
   const res = await provisionAndLink(answers, user, undefined, beneficiary);
-  return { token: res.token, assessmentId: res.assessmentId };
+  return {
+    token: res.token,
+    assessmentId: res.assessmentId,
+    profileError: res.profileError,
+  };
 }
+
+// NextDNS couldn't create the person's profile (API down). Protection can't be
+// set up right now, so we stop before activation and ask them to retry later.
+const PROVISION_FAILED =
+  "تعذّر تجهيز حمايتك الآن. حدث خطأ ما، برجاء المحاولة مرة أخرى لاحقًا.";
 
 const NO_DB =
   "المصادقة تتطلب قاعدة بيانات. اضبط DATABASE_URL على عنوان MongoDB لتفعيل الحسابات.";
 
-const BENEFICIARY_REQUIRED =
-  "أدخل اسم ورقم من تحميه لإكمال إعداد حمايته.";
+const BENEFICIARY_REQUIRED = "أدخل اسم من تحميه لإكمال إعداد حمايته.";
 
 /**
  * True when the quiz means this profile is for someone else but no valid
@@ -61,17 +70,13 @@ function beneficiaryRequiredButMissing(formData: FormData): boolean {
   );
 }
 
-function isEmail(v: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-}
-
 export async function registerUser(formData: FormData): Promise<AuthResult> {
   const name = String(formData.get("name") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const phone = normalizePhone(String(formData.get("phone") ?? ""));
   const password = String(formData.get("password") ?? "");
 
   if (name.length < 2) return { ok: false, error: "الاسم مطلوب" };
-  if (!isEmail(email)) return { ok: false, error: "بريد إلكتروني غير صحيح" };
+  if (!isValidPhone(phone)) return { ok: false, error: "رقم هاتف غير صحيح" };
   if (password.length < 8)
     return { ok: false, error: "كلمة المرور يجب ألا تقل عن ٨ أحرف" };
   if (beneficiaryRequiredButMissing(formData))
@@ -81,24 +86,27 @@ export async function registerUser(formData: FormData): Promise<AuthResult> {
   if (!db) return { ok: false, error: NO_DB };
 
   try {
-    const existing = await db.user.findUnique({ where: { email } });
-    if (existing) return { ok: false, error: "هذا البريد مسجّل بالفعل" };
+    const existing = await db.user.findUnique({ where: { phone } });
+    if (existing) return { ok: false, error: "هذا الرقم مسجّل بالفعل" };
 
     // Bootstrap: the very first account becomes the admin.
     const count = await db.user.count();
     const role = count === 0 ? "admin" : "user";
 
     const user = await db.user.create({
-      data: { name, email, passwordHash: hashPassword(password), role },
+      data: { name, phone, passwordHash: hashPassword(password), role },
     });
 
-    const sessionUser: SessionUser = { id: user.id, email, name, role };
+    const sessionUser: SessionUser = { id: user.id, phone, name, role };
     await startSession(sessionUser);
 
     // If they just finished the quiz, create their profile + save it to the
     // new account now, and hand back the token to view their result.
     const linked = await finalizeFromForm(formData, sessionUser);
-    return { ok: true, ...linked };
+    // The account exists and they're signed in; only protection setup failed —
+    // so they can simply try again later (a fresh login re-attempts it).
+    if (linked.profileError) return { ok: false, error: PROVISION_FAILED };
+    return { ok: true, token: linked.token, assessmentId: linked.assessmentId };
   } catch (err) {
     // Surface the real cause in the server logs (e.g. Vercel) — the most
     // common production failure here is the DB being unreachable (missing
@@ -109,11 +117,11 @@ export async function registerUser(formData: FormData): Promise<AuthResult> {
 }
 
 export async function loginUser(formData: FormData): Promise<AuthResult> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const phone = normalizePhone(String(formData.get("phone") ?? ""));
   const password = String(formData.get("password") ?? "");
 
-  if (!isEmail(email) || !password)
-    return { ok: false, error: "أدخل البريد وكلمة المرور" };
+  if (!isValidPhone(phone) || !password)
+    return { ok: false, error: "أدخل رقم الهاتف وكلمة المرور" };
   if (beneficiaryRequiredButMissing(formData))
     return { ok: false, error: BENEFICIARY_REQUIRED };
 
@@ -121,13 +129,13 @@ export async function loginUser(formData: FormData): Promise<AuthResult> {
   if (!db) return { ok: false, error: NO_DB };
 
   try {
-    const user = await db.user.findUnique({ where: { email } });
+    const user = await db.user.findUnique({ where: { phone } });
     if (!user || !verifyPassword(password, user.passwordHash))
-      return { ok: false, error: "البريد أو كلمة المرور غير صحيحة" };
+      return { ok: false, error: "رقم الهاتف أو كلمة المرور غير صحيحة" };
 
     const sessionUser: SessionUser = {
       id: user.id,
-      email: user.email,
+      phone: user.phone,
       name: user.name,
       role: user.role === "admin" ? "admin" : "user",
     };
@@ -135,7 +143,8 @@ export async function loginUser(formData: FormData): Promise<AuthResult> {
 
     // Logging in from the quiz gate finalizes the assessment onto this account.
     const linked = await finalizeFromForm(formData, sessionUser);
-    return { ok: true, ...linked };
+    if (linked.profileError) return { ok: false, error: PROVISION_FAILED };
+    return { ok: true, token: linked.token, assessmentId: linked.assessmentId };
   } catch (err) {
     // Surface the real cause in the server logs (e.g. Vercel) — the most
     // common production failure here is the DB being unreachable (missing

@@ -3,7 +3,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { MobileMenu } from "@/components/mobile-menu";
 import { SiteUserMenu } from "@/components/site-user-menu";
 import { getCurrentUser } from "@/lib/auth";
-import { ShieldCheck, ShieldPlus } from "lucide-react";
+import { ArrowLeft, ShieldCheck, ShieldPlus } from "lucide-react";
 
 const NAV = [
   { href: "/#how", label: "كيف تعمل" },
@@ -43,7 +43,7 @@ export async function SiteHeader() {
               href="/login"
               className="hidden rounded-full px-4 py-2 text-sm font-bold text-ink-600 transition-colors hover:bg-brand-50 hover:text-brand-700 md:inline-flex"
             >
-              دخول
+              تسجيل دخول
             </a>
           )}
           {user ? (
@@ -52,9 +52,12 @@ export async function SiteHeader() {
               حماية جديدة
             </ButtonLink>
           ) : (
-            <ButtonLink href="/start" size="sm" className="shadow-none">
-              <ShieldCheck className="size-4" />
-              احمِ إنترنتك
+            <ButtonLink href="/start" size="sm"                 className="shadow-none cursor-pointer group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[linear-gradient(120deg,var(--color-brand-500),var(--color-teal-400)_55%,var(--color-mint-400))] bg-size-[200%_auto] px-7 py-3 text-[15px] font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_18px_42px_-10px_rgba(76,160,168,0.95)] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-40 disabled:shadow-none"
+              >
+                {/* Shine sweep on hover */}
+                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
+              ابدأ الحماية مجانا
+              <ArrowLeft className="size-4" />
             </ButtonLink>
           )}
         </div>

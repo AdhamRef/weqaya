@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Headset, Loader2, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { ButtonLink } from "@/components/ui/button";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { requestGuidedHelp } from "@/app/actions";
 
 const TIMES = [
@@ -80,14 +81,7 @@ export function GuidedForm({
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Field name="name" label="الاسم" required placeholder="اسمك الكريم" />
-            <Field
-              name="phone"
-              label="رقم الهاتف"
-              required
-              type="tel"
-              dir="ltr"
-              placeholder="+9665xxxxxxxx"
-            />
+            <PhoneInput name="phone" label="رقم الهاتف" required />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field

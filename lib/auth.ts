@@ -20,7 +20,7 @@ const secret = getSessionSecret();
 
 export interface SessionUser {
   id: string;
-  email: string;
+  phone: string;
   name: string;
   role: "user" | "admin";
 }
@@ -44,7 +44,7 @@ export function verifyPassword(password: string, stored: string): boolean {
 /* ── Sessions ─────────────────────────────────────── */
 
 async function signSession(user: SessionUser): Promise<string> {
-  return new SignJWT({ email: user.email, name: user.name, role: user.role })
+  return new SignJWT({ phone: user.phone, name: user.name, role: user.role })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(user.id)
     .setIssuedAt()
@@ -81,7 +81,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     if (!payload.sub) return null;
     return {
       id: payload.sub,
-      email: String(payload.email ?? ""),
+      phone: String(payload.phone ?? ""),
       name: String(payload.name ?? ""),
       role: payload.role === "admin" ? "admin" : "user",
     };

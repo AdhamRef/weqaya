@@ -51,7 +51,7 @@
   --color-ink-100: #eef2f7;
   --color-ink-200: #e0e7f0;
   --color-ink-300: #c6d2e0;
-  --color-ink-400: #94a4bb;
+  --color-ink-400: #7c8ca6;
   --color-ink-500: #667793;
   --color-ink-600: #4a5a73;
   --color-ink-700: #37455b;
@@ -86,6 +86,12 @@
   --animate-float: float 6s ease-in-out infinite;
   --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(0.66, 0, 0, 1) infinite;
   --animate-shimmer: shimmer 2.5s linear infinite;
+  --animate-spin-slow: spin 3.5s linear infinite;
+  --animate-confetti-fall: confetti-fall 4s cubic-bezier(0.3, 0.7, 0.5, 1) forwards;
+  --animate-orbit: orbit 3.8s linear infinite;
+  --animate-orbit-reverse: orbit-reverse 5.2s linear infinite;
+  --animate-progress: progress 1.7s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  --animate-dot: dot 1.3s ease-in-out infinite;
 }
 
 @keyframes fade-up {
@@ -109,6 +115,27 @@
   from { background-position: 200% 0; }
   to { background-position: -200% 0; }
 }
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes confetti-fall {
+  0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+}
+@keyframes orbit {
+  to { transform: rotate(360deg); }
+}
+@keyframes orbit-reverse {
+  to { transform: rotate(-360deg); }
+}
+@keyframes progress {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(320%); }
+}
+@keyframes dot {
+  0%, 75%, 100% { transform: translateY(0); opacity: 0.35; }
+  35% { transform: translateY(-5px); opacity: 1; }
+}
 
 /*
   ============================================================
@@ -126,6 +153,9 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
+  /* Slightly larger base (17px) — our audience skews older; every rem-based
+     size scales up a touch for easier reading, without touching components. */
+  font-size: 106.25%;
 }
 
 body {
