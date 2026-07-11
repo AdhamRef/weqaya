@@ -14,7 +14,7 @@ export function PostCard({
   const accent = ACCENT_STYLES[post.accent];
   return (
     <Link
-      href={`/content/blog/${post.slug}`}
+      href={`/blog/${post.slug}`}
       className={cn(
         "group flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-card",
         featured && "sm:flex-row",

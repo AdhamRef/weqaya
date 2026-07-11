@@ -1,5 +1,5 @@
 import type { BlogPost } from "@/lib/blog";
-import { Prose, KeyTakeaways, Callout } from "@/components/content/blog/prose";
+import { Prose, KeyTakeaways, Callout } from "@/components/blog/prose";
 
 export const post: BlogPost = {
   slug: "protect-children-from-pornography",
@@ -100,7 +100,7 @@ export const post: BlogPost = {
       </ul>
       <p>
         لتفاصيل الضبط على كل جهاز، راجع دليلنا:{" "}
-        <a href="/content/blog/how-to-block-porn-sites">
+        <a href="/blog/how-to-block-porn-sites">
           كيف تحجب المواقع الإباحية على جميع الأجهزة
         </a>
         .
@@ -131,7 +131,7 @@ export const post: BlogPost = {
         <p>
           تغيّر مفاجئ في الخصوصية حول الشاشة، أو سهر غير معتاد، أو انفعال عند
           الاقتراب من الجهاز. إن لاحظتها، اقرأ عن{" "}
-          <a href="/content/blog/signs-of-porn-addiction">
+          <a href="/blog/signs-of-porn-addiction">
             علامات إدمان الإباحية وكيف تتعامل معه
           </a>
           .

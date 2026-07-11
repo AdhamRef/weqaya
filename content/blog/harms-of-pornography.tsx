@@ -1,5 +1,5 @@
 import type { BlogPost } from "@/lib/blog";
-import { Prose, KeyTakeaways, Callout } from "@/components/content/blog/prose";
+import { Prose, KeyTakeaways, Callout } from "@/components/blog/prose";
 
 export const post: BlogPost = {
   slug: "harms-of-pornography",
@@ -104,7 +104,7 @@ export const post: BlogPost = {
         <p>
           إن كنت تقرأ هذا لأجل بيتك، فالخطوة التالية عملية: احجب المحتوى الإباحي
           عن أجهزتك اليوم. تعرّف كيف في دليل{" "}
-          <a href="/content/blog/how-to-block-porn-sites">حجب المواقع الإباحية</a>، أو
+          <a href="/blog/how-to-block-porn-sites">حجب المواقع الإباحية</a>، أو
           ابدأ مباشرة.
         </p>
       </Callout>
@@ -114,7 +114,7 @@ export const post: BlogPost = {
       </p>
       <p>
         وإن كنت أبًا أو أمًّا، فدليل{" "}
-        <a href="/content/blog/protect-children-from-pornography">
+        <a href="/blog/protect-children-from-pornography">
           حماية الأطفال من الإباحية
         </a>{" "}
         يمنحك خطة متوازنة تبدأ بها اليوم.

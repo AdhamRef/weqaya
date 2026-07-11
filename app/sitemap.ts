@@ -18,7 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // Every blog post, with its last-modified date for freshness signals.
   const blogPages: MetadataRoute.Sitemap = posts.map((p) => ({
-    url: `${base}/content/blog/${p.slug}`,
+    url: `${base}/blog/${p.slug}`,
     lastModified: new Date(p.updatedAt || p.publishedAt),
     changeFrequency: "monthly",
     priority: 0.7,

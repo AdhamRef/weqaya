@@ -1,7 +1,7 @@
 /**
  * The blog — a file-based content system.
  *
- * Each article lives as a typed module in `content/content/blog/*.tsx` and registers
+ * Each article lives as a typed module in `content/blog/*.tsx` and registers
  * itself here. Pages read only through this module, so the storage could later
  * move to a database without touching the public blog. Everything is static and
  * pre-rendered → the fastest possible pages, which is the strongest SEO base.
@@ -10,10 +10,10 @@
  */
 import type { ReactNode } from "react";
 
-import { post as blockPornSites } from "@/content/content/blog/how-to-block-porn-sites";
-import { post as protectChildren } from "@/content/content/blog/protect-children-from-pornography";
-import { post as harmsOfPorn } from "@/content/content/blog/harms-of-pornography";
-import { post as signsOfAddiction } from "@/content/content/blog/signs-of-porn-addiction";
+import { post as blockPornSites } from "@/content/blog/how-to-block-porn-sites";
+import { post as protectChildren } from "@/content/blog/protect-children-from-pornography";
+import { post as harmsOfPorn } from "@/content/blog/harms-of-pornography";
+import { post as signsOfAddiction } from "@/content/blog/signs-of-porn-addiction";
 
 export type Accent = "brand" | "teal" | "mint" | "amber";
 

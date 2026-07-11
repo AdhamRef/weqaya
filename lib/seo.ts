@@ -12,7 +12,7 @@
 export const SITE = {
   name: "وقاية",
   altName: "Weqaya",
-  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://weqaya.app").replace(
+  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://weekaya.com").replace(
     /\/$/,
     "",
   ),
@@ -147,7 +147,7 @@ export interface ArticleSchemaInput {
 }
 
 export function blogPostingSchema(a: ArticleSchemaInput) {
-  const url = absUrl(`/content/blog/${a.slug}`);
+  const url = absUrl(`/blog/${a.slug}`);
   return {
     "@type": "BlogPosting",
     "@id": `${url}#article`,
@@ -155,7 +155,7 @@ export function blogPostingSchema(a: ArticleSchemaInput) {
     url,
     headline: a.title,
     description: a.description,
-    image: absUrl(`/content/blog/${a.slug}/opengraph-image`),
+    image: absUrl(`/blog/${a.slug}/opengraph-image`),
     inLanguage: SITE.lang,
     datePublished: a.publishedAt,
     dateModified: a.updatedAt || a.publishedAt,

@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { PostCard } from "@/components/content/blog/post-card";
-import { Prose } from "@/components/content/blog/prose";
+import { PostCard } from "@/components/blog/post-card";
+import { Prose } from "@/components/blog/prose";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ButtonLink } from "@/components/ui/button";
 import {
@@ -42,12 +42,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const post = getPost(slug);
   if (!post) return {};
 
-  const url = absUrl(`/content/blog/${slug}`);
+  const url = absUrl(`/blog/${slug}`);
   return {
     title: post.title,
     description: post.description,
     keywords: post.keywords,
-    alternates: { canonical: `/content/blog/${slug}` },
+    alternates: { canonical: `/blog/${slug}` },
     openGraph: {
       type: "article",
       url,
@@ -87,7 +87,7 @@ export default async function BlogPostPage({ params }: Params) {
     breadcrumbSchema([
       { name: "الرئيسية", path: "/" },
       { name: "المدوّنة", path: "/blog" },
-      { name: post.title, path: `/content/blog/${post.slug}` },
+      { name: post.title, path: `/blog/${post.slug}` },
     ]),
   ];
   if (post.faq?.length) schemas.push(faqSchema(post.faq));

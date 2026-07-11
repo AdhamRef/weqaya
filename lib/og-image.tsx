@@ -241,7 +241,7 @@ export async function weqayaOgImage({
               letterSpacing: 1,
             }}
           >
-            weqaya.app
+            weekaya.com
           </span>
         </div>
       </div>

@@ -165,9 +165,9 @@ export const post: BlogPost = {
       </p>
       <p>
         وإن أردت أن تفهم لماذا يستحقّ هذا الجهد، اقرأ عن{" "}
-        <a href="/content/blog/harms-of-pornography">أضرار الإباحية على الفرد والأسرة</a>،
+        <a href="/blog/harms-of-pornography">أضرار الإباحية على الفرد والأسرة</a>،
         أو كيف{" "}
-        <a href="/content/blog/protect-children-from-pornography">
+        <a href="/blog/protect-children-from-pornography">
           تحمي أطفالك من الإباحية
         </a>{" "}
         بخطوات عملية.

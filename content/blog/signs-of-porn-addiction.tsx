@@ -1,5 +1,5 @@
 import type { BlogPost } from "@/lib/blog";
-import { Prose, KeyTakeaways, Callout } from "@/components/content/blog/prose";
+import { Prose, KeyTakeaways, Callout } from "@/components/blog/prose";
 
 export const post: BlogPost = {
   slug: "signs-of-porn-addiction",
@@ -94,7 +94,7 @@ export const post: BlogPost = {
         أصعب ما في التعافي أن يبقى المحتوى على بُعد نقرة في لحظة ضعف. حجب الوصول
         يقلّل الانتكاسات كثيرًا ويمنح فرصة لإعادة ضبط العادة. تعرّف كيف تفعل ذلك
         عمليًا في دليل{" "}
-        <a href="/content/blog/how-to-block-porn-sites">حجب المواقع الإباحية</a>.
+        <a href="/blog/how-to-block-porn-sites">حجب المواقع الإباحية</a>.
       </p>
 
       <h3>٢) استبدل، لا تكبت فقط</h3>
@@ -118,7 +118,7 @@ export const post: BlogPost = {
       <Callout tone="brand" title="لمن يساعد شخصًا يحب">
         <p>
           إن كنت تساعد ابنك أو قريبًا، اقرأ أيضًا{" "}
-          <a href="/content/blog/protect-children-from-pornography">
+          <a href="/blog/protect-children-from-pornography">
             دليل حماية الأطفال من الإباحية
           </a>{" "}
           لتبني حدودًا داعمة تحفظ الثقة.

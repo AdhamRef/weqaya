@@ -597,9 +597,12 @@ export async function createProfile(
       typosquatting: true,
       dga: true,
       csam: true,
-      // Stricter extras when the person explicitly wants malware protection.
+      // Block parked (empty, ad-only) pages when the person wants malware cover.
       parking: wantsMalware,
-      nrd: wantsMalware,
+      // "Block newly-registered domains" is OFF by default: it false-positives on
+      // legitimate new/low-traffic sites (including our own), breaking normal
+      // browsing. Users who want it can still enable it in the dashboard editor.
+      nrd: false,
     },
     privacy: {
       blocklists: [{ id: "nextdns-recommended" }],
