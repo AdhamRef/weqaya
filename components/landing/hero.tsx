@@ -20,7 +20,7 @@ const TRUST_CHIPS = [
 
 // Floating accent chips around the visual (desktop only).
 const FLOAT_CHIPS = [
-  { label: "لا إباحية", className: "top-6 -right-3", delay: "0s" },
+  { label: "لا إباحية", className: "top-14 -right-3", delay: "0s" },
   { label: "تطبيقات محجوبة", className: "top-1/2 -left-4", delay: "0.9s" },
 ];
 
