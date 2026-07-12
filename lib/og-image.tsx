@@ -10,7 +10,7 @@
  * Server-only: imported by the `opengraph-image` / `twitter-image` route files.
  */
 import { ImageResponse } from "next/og";
-import { SITE } from "@/lib/seo";
+import { SITE, absUrl } from "@/lib/seo";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/png";
@@ -289,4 +289,54 @@ export async function weqayaOgImage({
     ),
     { ...OG_SIZE, fonts: fontData.length ? fontData : undefined },
   );
+}
+
+function mimeFor(path: string): string {
+  if (path.endsWith(".png")) return "image/png";
+  if (path.endsWith(".webp")) return "image/webp";
+  return "image/jpeg";
+}
+
+/**
+ * Serve a chosen image (from /public) as the share card, fitted onto a 1200×630
+ * brand frame so it's never awkwardly cropped by WhatsApp/Twitter. If the image
+ * can't be fetched (e.g. not added yet), falls back to the generated hero card
+ * so the share preview is never broken.
+ */
+export async function staticImageOg(
+  imagePath: string,
+  fallback: OgOptions,
+): Promise<ImageResponse> {
+  try {
+    const res = await fetch(absUrl(imagePath), { cache: "force-cache" });
+    if (res.ok) {
+      const buf = await res.arrayBuffer();
+      const dataUri = `data:${mimeFor(imagePath)};base64,${Buffer.from(buf).toString("base64")}`;
+      return new ImageResponse(
+        (
+          <div
+            style={{
+              display: "flex",
+              width: "100%",
+              height: "100%",
+              background: BRAND,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={dataUri}
+              alt=""
+              width={OG_SIZE.width}
+              height={OG_SIZE.height}
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          </div>
+        ),
+        OG_SIZE,
+      );
+    }
+  } catch {
+    /* fall through to the generated card */
+  }
+  return weqayaOgImage(fallback);
 }
