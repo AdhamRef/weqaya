@@ -686,7 +686,9 @@ function resolveGuide(raw: RawDeviceGuide, language?: DeviceLanguage): DeviceGui
 }
 
 /**
- * Order devices for display: router first (protects everything), then the rest.
+ * Order devices for display: personal devices first, router last. The router is
+ * the whole-home extra layer, so it's shown as the final step after the person
+ * has set up their own devices.
  * Each guide is rendered in the interface language chosen for that device; the
  * router has no language (it's the home Wi‑Fi and we never ask), so it stays Arabic.
  * The Windows guide additionally depends on the reported Windows version.
@@ -700,7 +702,7 @@ export function orderedGuides(
     nextDnsDevices?: Device[];
   },
 ): DeviceGuide[] {
-  const order: Device[] = ["router", "windows", "mac", "android", "iphone"];
+  const order: Device[] = ["windows", "mac", "android", "iphone", "router"];
   const nextDnsSet = new Set(options?.nextDnsDevices ?? []);
   // Windows and Mac are used in English here, so their guides always render with
   // the English button names (the English guide is the original); other devices

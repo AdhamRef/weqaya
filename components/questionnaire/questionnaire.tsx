@@ -14,6 +14,8 @@ import {
   Users,
   X,
   Globe,
+  Lock,
+  Ban,
 } from "lucide-react";
 import { QUESTIONS } from "@/lib/questionnaire";
 import type {
@@ -40,6 +42,9 @@ import { cn } from "@/lib/utils";
 import type { Question } from "@/lib/questionnaire";
 
 type Draft = Record<string, string | string[]>;
+
+/** The one block category that is always on and can't be turned off. */
+const LOCKED_BLOCK = "pornography";
 
 /**
  * A step in the flow: a static question, the apps step, the device-details step
@@ -205,6 +210,8 @@ export function Questionnaire() {
         const existing = Array.isArray(d[question.id])
           ? (d[question.id] as string[])
           : [];
+        // Pornography is mandatory — it can never be turned off on the block step.
+        if (question.id === "block" && value === LOCKED_BLOCK) return d;
         const next = existing.includes(value)
           ? existing.filter((v) => v !== value)
           : [...existing, value];
@@ -514,7 +521,12 @@ export function Questionnaire() {
 
                 <div className="mt-6 grid gap-3 sm:mt-8 sm:grid-cols-2 sm:gap-3.5">
                   {question.options.map((option, i) => {
-                    const isSelected = selectedValues.includes(option.value);
+                    // Pornography on the block step is mandatory: always shown as
+                    // selected, with a lock instead of a checkbox, and un-tappable.
+                    const locked =
+                      question.id === "block" && option.value === LOCKED_BLOCK;
+                    const isSelected =
+                      locked || selectedValues.includes(option.value);
                     // A divider before the first "separated" option splits the
                     // list into a second group (e.g. "أو جهّز الحماية لغيرك").
                     const startsGroup =
@@ -532,13 +544,15 @@ export function Questionnaire() {
                         )}
                       <button
                         type="button"
-                        onClick={() => select(option.value)}
+                        onClick={locked ? undefined : () => select(option.value)}
                         aria-pressed={isSelected}
+                        aria-disabled={locked || undefined}
                         className={cn(
                           "group flex items-center gap-3 rounded-2xl border-2 bg-white p-3.5 text-right transition-all duration-200 sm:gap-4 sm:p-4",
                           isSelected
                             ? "border-teal-400 shadow-glow"
                             : "border-border shadow-soft hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card",
+                          locked && "cursor-default",
                         )}
                       >
                         <span
@@ -552,8 +566,14 @@ export function Questionnaire() {
                           <Icon name={option.icon} className="size-6" />
                         </span>
                         <span className="flex-1">
-                          <span className="block font-bold text-brand-800">
+                          <span className="flex flex-wrap items-center gap-2 font-bold text-brand-800">
                             {option.label}
+                            {locked && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-extrabold text-teal-600">
+                                <Lock className="size-3" strokeWidth={3} />
+                                دائمًا مفعّل
+                              </span>
+                            )}
                           </span>
                           {option.description && (
                             <span className="mt-0.5 block text-sm text-ink-500">
@@ -569,7 +589,11 @@ export function Questionnaire() {
                               : "border-ink-200 text-transparent",
                           )}
                         >
-                          <Check className="size-4" strokeWidth={3} />
+                          {locked ? (
+                            <Lock className="size-3.5" strokeWidth={3} />
+                          ) : (
+                            <Check className="size-4" strokeWidth={3} />
+                          )}
                         </span>
                       </button>
                       </Fragment>
@@ -690,13 +714,15 @@ function AppsStep({
               aria-pressed={active}
               className={cn(
                 "inline-flex items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-bold transition-all",
+                // A blocked app reads as blocked: red with a "banned" mark and a
+                // struck-through name, so the choice is unmistakable at a glance.
                 active
-                  ? "border-teal-400 bg-teal-400 text-white shadow-soft"
+                  ? "border-red-500 bg-red-500 text-white shadow-soft"
                   : "border-border bg-white text-ink-600 hover:border-brand-200",
               )}
             >
               {active ? (
-                <Check className="size-4" strokeWidth={3} />
+                <Ban className="size-4" strokeWidth={2.5} />
               ) : (
                 <img
                   src={svc.img}
@@ -708,7 +734,9 @@ function AppsStep({
                   className="size-4.5 shrink-0 rounded-sm bg-white object-contain"
                 />
               )}
-              {svc.label}
+              <span className={cn(active && "line-through decoration-white/70")}>
+                {svc.label}
+              </span>
             </button>
           );
         })}
