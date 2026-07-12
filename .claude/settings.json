@@ -12,7 +12,8 @@
       "Bash(ls -1 android/en)",
       "Bash(find IOS -type f)",
       "PowerShell(npx tsc --noEmit -p tsconfig.json 2>&1)",
-      "PowerShell(npx eslint components/activate/activation.tsx 2>&1)"
+      "PowerShell(npx eslint components/activate/activation.tsx 2>&1)",
+      "PowerShell($p = \\(Get-NetTCPConnection -LocalPort 3939 -State Listen -ErrorAction SilentlyContinue\\).OwningProcess | Select-Object -Unique; if \\($p\\) { foreach \\($pid_ in $p\\) { try { Stop-Process -Id $pid_ -Force -ErrorAction Stop; Write-Output \"Stopped PID $pid_\" } catch {} } } else { Write-Output \"No listener on 3939\" })"
     ]
   }
 }

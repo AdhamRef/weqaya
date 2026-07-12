@@ -28,6 +28,13 @@ export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const role = await getRole(req);
 
+  // Signed-in visitors don't need the marketing homepage — take them straight
+  // to their account, like any SaaS. Anonymous visitors (and crawlers) still get
+  // the static landing page.
+  if (pathname === "/" && role) {
+    return NextResponse.redirect(new URL("/dashboard", req.url));
+  }
+
   if (pathname.startsWith("/admin")) {
     if (!role) return NextResponse.redirect(new URL("/login", req.url));
     if (role !== "admin") return NextResponse.redirect(new URL("/dashboard", req.url));
@@ -51,5 +58,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/activate"],
+  matcher: ["/", "/dashboard/:path*", "/admin/:path*", "/activate"],
 };

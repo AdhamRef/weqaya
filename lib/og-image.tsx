@@ -135,90 +135,7 @@ export async function weqayaOgImage({
           }}
         />
 
-        {/* top brand row */}
-        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 84,
-              height: 84,
-              borderRadius: 24,
-              background: "rgba(255,255,255,0.12)",
-              border: "1px solid rgba(255,255,255,0.25)",
-            }}
-          >
-            <Shield size={52} />
-          </div>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            <span
-              style={{ fontSize: 40, fontWeight: 800, color: "#ffffff", lineHeight: 1 }}
-            >
-              وقاية
-            </span>
-            <span
-              style={{
-                fontSize: 22,
-                fontWeight: 400,
-                color: MINT_SOFT,
-                letterSpacing: 2,
-              }}
-            >
-              WEQAYA
-            </span>
-          </div>
-        </div>
-
-        {/* center content */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-start",
-            maxWidth: 1000,
-          }}
-        >
-          {eyebrow ? (
-            <span
-              style={{
-                display: "flex",
-                fontSize: 28,
-                fontWeight: 700,
-                color: MINT,
-                marginBottom: 20,
-              }}
-            >
-              {eyebrow}
-            </span>
-          ) : null}
-          <span
-            style={{
-              fontSize: title.length > 46 ? 62 : 76,
-              fontWeight: 800,
-              color: "#ffffff",
-              lineHeight: 1.25,
-            }}
-          >
-            {title}
-          </span>
-          {tagline ? (
-            <span
-              style={{
-                display: "flex",
-                fontSize: 32,
-                fontWeight: 400,
-                color: MINT_SOFT,
-                marginTop: 26,
-                lineHeight: 1.5,
-              }}
-            >
-              {tagline}
-            </span>
-          ) : null}
-        </div>
-
-        {/* footer */}
+        {/* top bar: wordmark + host */}
         <div
           style={{
             display: "flex",
@@ -226,31 +143,147 @@ export async function weqayaOgImage({
             justifyContent: "space-between",
           }}
         >
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 66,
+                height: 66,
+                borderRadius: 18,
+                background: "rgba(255,255,255,0.12)",
+                border: "1px solid rgba(255,255,255,0.25)",
+              }}
+            >
+              <Shield size={40} />
+            </div>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <span
+                style={{ fontSize: 34, fontWeight: 800, color: "#ffffff", lineHeight: 1 }}
+              >
+                وقاية
+              </span>
+              <span
+                style={{ fontSize: 18, fontWeight: 400, color: MINT_SOFT, letterSpacing: 2 }}
+              >
+                WEQAYA
+              </span>
+            </div>
+          </div>
           <span
+            style={{ fontSize: 24, fontWeight: 700, color: MINT_SOFT, letterSpacing: 1 }}
+          >
+            {HOST}
+          </span>
+        </div>
+
+        {/* middle: headline + logo medallion (mirrors the hero) */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 44,
+            flex: 1,
+            marginTop: 8,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              flex: 1,
+              alignItems: "flex-start",
+            }}
+          >
+            {eyebrow ? (
+              <span
+                style={{
+                  display: "flex",
+                  fontSize: 26,
+                  fontWeight: 700,
+                  color: MINT,
+                  marginBottom: 18,
+                }}
+              >
+                {eyebrow}
+              </span>
+            ) : null}
+            <span
+              style={{
+                fontSize: title.length > 46 ? 56 : 68,
+                fontWeight: 800,
+                color: "#ffffff",
+                lineHeight: 1.25,
+              }}
+            >
+              {title}
+            </span>
+            {tagline ? (
+              <span
+                style={{
+                  display: "flex",
+                  fontSize: 29,
+                  fontWeight: 400,
+                  color: MINT_SOFT,
+                  marginTop: 22,
+                  lineHeight: 1.5,
+                }}
+              >
+                {tagline}
+              </span>
+            ) : null}
+          </div>
+
+          {/* Logo medallion */}
+          <div
             style={{
               display: "flex",
               alignItems: "center",
-              fontSize: 26,
-              fontWeight: 700,
-              color: "#ffffff",
-              background: "rgba(255,255,255,0.14)",
-              border: "1px solid rgba(255,255,255,0.25)",
-              padding: "12px 26px",
-              borderRadius: 999,
+              justifyContent: "center",
+              width: 244,
+              height: 244,
+              borderRadius: 56,
+              background: "rgba(255,255,255,0.12)",
+              border: "1px solid rgba(255,255,255,0.28)",
             }}
           >
-            مجاني بالكامل • على كل أجهزتك
-          </span>
-          <span
-            style={{
-              fontSize: 28,
-              fontWeight: 700,
-              color: MINT_SOFT,
-              letterSpacing: 1,
-            }}
-          >
-            weekaya.com
-          </span>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 178,
+                height: 178,
+                borderRadius: 44,
+                background: "rgba(255,255,255,0.96)",
+              }}
+            >
+              <Shield size={108} color={TEAL} />
+            </div>
+          </div>
+        </div>
+
+        {/* bottom: trust chips */}
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {bottomChips.map((c, i) => (
+            <span
+              key={i}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                fontSize: 24,
+                fontWeight: 700,
+                color: "#ffffff",
+                background: "rgba(255,255,255,0.14)",
+                border: "1px solid rgba(255,255,255,0.25)",
+                padding: "10px 22px",
+                borderRadius: 999,
+              }}
+            >
+              {c}
+            </span>
+          ))}
         </div>
       </div>
     ),

@@ -62,6 +62,14 @@ export function AuthForm({
     // Carry the finished assessment so the account is created *with* it.
     if (answersToken) formData.set("answers", answersToken);
 
+    // Registration collects first + last name separately — join them into the
+    // single `name` field the server expects.
+    if (isRegister) {
+      const first = String(formData.get("firstName") ?? "").trim();
+      const last = String(formData.get("lastName") ?? "").trim();
+      formData.set("name", `${first} ${last}`.replace(/\s+/g, " ").trim());
+    }
+
     // "Someone else" contact — required when protecting another person/family.
     if (beneKind) {
       if (!beneficiaryReady(bene)) {
@@ -199,12 +207,15 @@ export function AuthForm({
 
           <form action={onSubmit} className="mt-6 space-y-3.5 sm:mt-7 sm:space-y-4">
             {isRegister && (
-              <Input name="name" label="الاسم" placeholder="اسمك الكريم" required />
+              <div className="grid grid-cols-2 gap-3">
+                <Input name="firstName" label="الاسم الأول" placeholder="محمد" required />
+                <Input name="lastName" label="اسم العائلة" placeholder="أحمد" required />
+              </div>
             )}
             <PhoneInput name="phone" label="رقم الهاتف" required />
             <Input
               name="password"
-              label="كلمة المرور"
+              label={isRegister ? "كلمة مرور جديدة" : "كلمة المرور"}
               type="password"
               dir="ltr"
               placeholder={isRegister ? "٨ أحرف على الأقل" : "••••••••"}
