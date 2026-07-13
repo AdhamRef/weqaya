@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { decodeAnswers } from "@/lib/answers";
 import { recommend } from "@/lib/recommend";
+import { getCurrentUser } from "@/lib/auth";
 import { GuidedForm } from "@/components/help/guided-form";
 
 export const metadata: Metadata = {
@@ -22,5 +23,11 @@ export default async function HelpPage({
   const recommendedId = answers ? recommend(answers).top.provider.id : undefined;
   const devices = answers?.devices ?? [];
 
-  return <GuidedForm recommendedId={recommendedId} devices={devices} />;
+  // Signed-in visitors don't re-enter their name/phone — we read it from session.
+  const current = await getCurrentUser();
+  const user = current ? { name: current.name, phone: current.phone } : null;
+
+  return (
+    <GuidedForm recommendedId={recommendedId} devices={devices} user={user} />
+  );
 }

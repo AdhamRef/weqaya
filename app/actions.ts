@@ -154,8 +154,10 @@ export interface GuidedRequestInput {
 export async function requestGuidedHelp(
   input: GuidedRequestInput,
 ): Promise<{ ok: boolean; persisted: boolean; error?: string }> {
-  const name = String(input?.name ?? "").trim();
-  const phone = String(input?.phone ?? "").trim();
+  // Signed-in people are identified by their session, never the form payload.
+  const sessionUser = await getCurrentUser();
+  const name = (sessionUser?.name || String(input?.name ?? "")).trim();
+  const phone = (sessionUser?.phone || String(input?.phone ?? "")).trim();
 
   if (name.length < 2) return { ok: false, persisted: false, error: "الاسم مطلوب" };
   if (phone.replace(/\D/g, "").length < 6)

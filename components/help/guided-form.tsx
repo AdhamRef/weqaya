@@ -2,41 +2,86 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Headset, Loader2, ShieldCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Headset,
+  Laptop,
+  Loader2,
+  Monitor,
+  Router,
+  ShieldCheck,
+  Smartphone,
+  TabletSmartphone,
+  type LucideIcon,
+} from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { ButtonLink } from "@/components/ui/button";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { requestGuidedHelp } from "@/app/actions";
 
 const TIMES = [
-  { value: "morning", label: "صباحًا" },
-  { value: "afternoon", label: "بعد الظهر" },
-  { value: "evening", label: "مساءً" },
+  { value: "asap", label: "في أقرب وقت" },
+  { value: "morning", label: "صباحًا (٩–١٢)" },
+  { value: "noon", label: "ظهرًا (١٢–٣)" },
+  { value: "afternoon", label: "عصرًا (٣–٦)" },
+  { value: "evening", label: "مساءً (٦–٩)" },
+  { value: "night", label: "ليلًا (٩–١١)" },
 ];
+
+const DEVICE_OPTIONS: { value: string; label: string; icon: LucideIcon }[] = [
+  { value: "router", label: "الراوتر", icon: Router },
+  { value: "windows", label: "ويندوز", icon: Monitor },
+  { value: "mac", label: "ماك", icon: Laptop },
+  { value: "android", label: "أندرويد", icon: Smartphone },
+  { value: "iphone", label: "آيفون / آيباد", icon: TabletSmartphone },
+];
+
+const DEVICE_LABELS: Record<string, string> = Object.fromEntries(
+  DEVICE_OPTIONS.map((d) => [d.value, d.label]),
+);
 
 export function GuidedForm({
   recommendedId,
   devices,
+  user,
 }: {
   recommendedId?: string;
   devices: string[];
+  user?: { name: string; phone: string } | null;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [preferredTime, setPreferredTime] = useState("");
 
+  // If the assessment already told us the devices, we just forward them.
+  // Otherwise we ask the person to pick them here.
+  const askDevices = devices.length === 0;
+  const [selectedDevices, setSelectedDevices] = useState<string[]>([]);
+
+  function toggleDevice(value: string) {
+    setSelectedDevices((prev) =>
+      prev.includes(value)
+        ? prev.filter((d) => d !== value)
+        : [...prev, value],
+    );
+  }
+
   function onSubmit(formData: FormData) {
     setError(null);
+    const chosenDevices = askDevices ? selectedDevices : devices;
+    if (askDevices && chosenDevices.length === 0) {
+      setError("اختر جهازًا واحدًا على الأقل تريد حمايته.");
+      return;
+    }
     startTransition(async () => {
       const res = await requestGuidedHelp({
-        name: String(formData.get("name") ?? ""),
-        phone: String(formData.get("phone") ?? ""),
-        email: String(formData.get("email") ?? ""),
-        country: String(formData.get("country") ?? ""),
-        router: String(formData.get("router") ?? ""),
+        // Signed-in people are identified by their session, not the form.
+        name: user?.name ?? String(formData.get("name") ?? ""),
+        phone: user?.phone ?? String(formData.get("phone") ?? ""),
         preferredTime,
-        devices,
+        devices: chosenDevices,
         recommendedId,
       });
       if (res.ok) setDone(true);
@@ -77,51 +122,105 @@ export function GuidedForm({
 
         <form
           action={onSubmit}
-          className="mt-6 space-y-4 rounded-3xl border border-border bg-white p-5 shadow-soft sm:mt-8 sm:p-8"
+          className="mt-6 space-y-5 rounded-3xl border border-border bg-white p-5 shadow-soft sm:mt-8 sm:p-8"
         >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field name="name" label="الاسم" required placeholder="اسمك الكريم" />
-            <PhoneInput name="phone" label="رقم الهاتف" required />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              name="email"
-              label="البريد الإلكتروني"
-              type="email"
-              dir="ltr"
-              placeholder="اختياري"
-            />
-            <Field name="country" label="الدولة" placeholder="اختياري" />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              name="router"
-              label="نوع الراوتر"
-              placeholder="اختياري — مثل STC أو TP-Link"
-            />
-            <div>
-              <label className="mb-1.5 block text-sm font-bold text-brand-700">
-                وقت التواصل المفضّل
-              </label>
-              <div className="flex gap-2">
-                {TIMES.map((t) => (
-                  <button
-                    key={t.value}
-                    type="button"
-                    onClick={() => setPreferredTime(t.value)}
-                    className={
-                      "flex-1 rounded-xl border-2 px-3 py-2.5 text-sm font-bold transition-all " +
-                      (preferredTime === t.value
-                        ? "border-teal-400 bg-teal-50 text-teal-700"
-                        : "border-border bg-white text-ink-500 hover:border-brand-200")
-                    }
+          {user ? (
+            <div className="rounded-2xl bg-surface-muted px-4 py-3 text-sm">
+              <span className="font-bold text-brand-700">مرحبًا {user.name}</span>
+              <span className="text-ink-500">
+                {" "}
+                — سنتواصل معك على {user.phone}
+              </span>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                name="name"
+                label="الاسم"
+                required
+                placeholder="اسمك الكريم"
+              />
+              <PhoneInput
+                name="phone"
+                label="رقم الهاتف"
+                required
+                className="min-w-0"
+              />
+            </div>
+          )}
+
+          {askDevices ? (
+            <fieldset className="min-w-0">
+              <legend className="mb-1.5 block text-sm font-bold text-brand-700">
+                الأجهزة التي تريد حمايتها
+                <span className="text-danger"> *</span>
+              </legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {DEVICE_OPTIONS.map((d) => {
+                  const active = selectedDevices.includes(d.value);
+                  const Icon = d.icon;
+                  return (
+                    <button
+                      key={d.value}
+                      type="button"
+                      onClick={() => toggleDevice(d.value)}
+                      aria-pressed={active}
+                      className={
+                        "flex min-w-0 items-center gap-2 rounded-xl border-2 px-3 py-2.5 text-sm font-bold transition-all " +
+                        (active
+                          ? "border-teal-400 bg-teal-50 text-teal-700"
+                          : "border-border bg-white text-ink-500 hover:border-brand-200")
+                      }
+                    >
+                      <Icon className="size-4 shrink-0" />
+                      <span className="truncate">{d.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : (
+            <div className="min-w-0">
+              <span className="mb-1.5 block text-sm font-bold text-brand-700">
+                الأجهزة التي سنحميها
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {devices.map((d) => (
+                  <span
+                    key={d}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-mint-100 px-3 py-1 text-sm font-bold text-mint-700"
                   >
-                    {t.label}
-                  </button>
+                    <CheckCircle2 className="size-3.5" />
+                    {DEVICE_LABELS[d] ?? d}
+                  </span>
                 ))}
               </div>
             </div>
-          </div>
+          )}
+
+          <fieldset className="min-w-0">
+            <legend className="mb-1.5 block text-sm font-bold text-brand-700">
+              وقت التواصل المفضّل
+            </legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {TIMES.map((t) => (
+                <button
+                  key={t.value}
+                  type="button"
+                  onClick={() => setPreferredTime(t.value)}
+                  aria-pressed={preferredTime === t.value}
+                  className={
+                    "min-w-0 truncate rounded-xl border-2 px-3 py-2.5 text-sm font-bold transition-all " +
+                    (preferredTime === t.value
+                      ? "border-teal-400 bg-teal-50 text-teal-700"
+                      : "border-border bg-white text-ink-500 hover:border-brand-200")
+                  }
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
           {error && (
             <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">
@@ -171,7 +270,7 @@ function Field({
   dir?: "ltr" | "rtl";
 }) {
   return (
-    <div>
+    <div className="min-w-0">
       <label htmlFor={name} className="mb-1.5 block text-sm font-bold text-brand-700">
         {label}
         {required && <span className="text-danger"> *</span>}
