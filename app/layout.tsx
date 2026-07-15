@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Almarai, Poppins } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toast";
+import { ClarityAnalytics } from "@/components/clarity-analytics";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
   SITE,
@@ -100,6 +101,7 @@ export default function RootLayout({
         />
         {children}
         <Toaster />
+        <ClarityAnalytics />
       </body>
     </html>
   );
