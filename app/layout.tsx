@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Almarai, Poppins } from "next/font/google";
 import "./globals.css";
+import Script from "next/script";
 import { Toaster } from "@/components/ui/toast";
-import { ClarityAnalytics } from "@/components/clarity-analytics";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
   SITE,
@@ -81,6 +81,8 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const CLARITY_PROJECT_ID = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID;
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -92,6 +94,11 @@ export default function RootLayout({
       className={`${almarai.variable} ${poppins.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-background text-foreground">
+        {CLARITY_PROJECT_ID ? (
+          <Script id="clarity-analytics" strategy="beforeInteractive">
+            {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "${CLARITY_PROJECT_ID}");`}
+          </Script>
+        ) : null}
         <JsonLd
           data={graph(
             organizationSchema(),
@@ -101,7 +108,6 @@ export default function RootLayout({
         />
         {children}
         <Toaster />
-        <ClarityAnalytics />
       </body>
     </html>
   );
