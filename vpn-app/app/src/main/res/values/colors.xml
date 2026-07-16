@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only the few colours the XML layer needs (window + launcher icon). The Compose
+  palette is the source of truth and lives in ui/theme/Color.kt — these must stay
+  in sync with it by hand, so keep the list short.
+-->
+<resources>
+    <color name="brand_surface">#FFFFFFFF</color>
+    <!-- Adaptive-icon background — white, matching the app-icon artwork. -->
+    <color name="ic_launcher_background">#FFFFFFFF</color>
+    <!-- brand-500 #2e5077 -->
+    <color name="brand_500">#FF2E5077</color>
+    <!-- mint-300 #76d1bb -->
+    <color name="mint_300">#FF76D1BB</color>
+</resources>

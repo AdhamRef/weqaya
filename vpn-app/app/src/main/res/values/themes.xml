@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+      The Compose theme (ui/theme/Theme.kt) owns everything the user sees. This
+      exists only for the window itself and, crucially, for the launch splash:
+      without a matching background here, the app opens on a white/black flash
+      before Compose draws.
+    -->
+    <!--
+      Parented to the *framework* theme, not Theme.Material3.*: the Material3
+      XML themes ship in com.google.android.material, which this app doesn't
+      depend on and shouldn't — Compose Material3 is a different artifact and
+      pulling in the View-based library to satisfy one XML parent would add a
+      whole UI toolkit we never render.
+    -->
+    <style name="Theme.Weqaya" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/brand_surface</item>
+        <item name="android:statusBarColor">@color/brand_surface</item>
+        <item name="android:navigationBarColor">@color/brand_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+    </style>
+</resources>

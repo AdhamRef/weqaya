@@ -1,0 +1,20 @@
+# Android / Gradle build output
+.gradle/
+build/
+app/build/
+
+# Machine-specific — points at this machine's SDK. Android Studio regenerates it.
+local.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+captures/
+
+# Secrets — never commit signing material.
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+weqaya-release.jks

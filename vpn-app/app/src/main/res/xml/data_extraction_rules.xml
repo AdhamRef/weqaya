@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Android 12+ replacement for backup_rules.xml. Same reasoning: the session
+  token is Keystore-encrypted and device-bound, so transferring it produces a
+  broken install rather than a convenient one.
+
+  `device-transfer` is excluded as well as `cloud-backup` — a direct phone-to-
+  phone transfer would clone the device id, which is the one value that must
+  stay unique per install.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="datastore/" />
+        <exclude domain="sharedpref" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="datastore/" />
+        <exclude domain="sharedpref" path="." />
+    </device-transfer>
+</data-extraction-rules>

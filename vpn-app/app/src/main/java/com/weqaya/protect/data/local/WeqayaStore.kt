@@ -1,0 +1,188 @@
+package com.weqaya.protect.data.local
+
+import android.content.Context
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.weqaya.protect.domain.model.Account
+import com.weqaya.protect.domain.model.Profile
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
+// The reified encodeToString(value) lives here; without it the call resolves to
+// the overload that wants an explicit SerializationStrategy.
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.security.SecureRandom
+import javax.inject.Inject
+import javax.inject.Singleton
+
+private val Context.dataStore by preferencesDataStore(name = "weqaya")
+
+@Serializable
+private data class StoredProfile(val profileId: String, val dnsHostname: String, val displayName: String)
+
+@Serializable
+private data class StoredAccount(val id: String, val name: String, val phone: String)
+
+/**
+ * Everything the app keeps on disk.
+ *
+ * The session token is the only encrypted value — the rest (profile ids, the
+ * chosen profile, timestamps) is either already public or meaningless to an
+ * attacker, and encrypting it would buy nothing but Keystore round-trips on
+ * every read.
+ *
+ * Note what is *not* here, and never will be: no history, no query log, no
+ * resolved names. The app has no browsing data to store because it never has
+ * any — DNS goes from the phone straight to NextDNS.
+ */
+@Singleton
+class WeqayaStore @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val secure: SecureStore,
+    private val json: Json,
+) {
+    private companion object {
+        val TOKEN = stringPreferencesKey("session_token_enc")
+        val ACCOUNT = stringPreferencesKey("account")
+        val PROFILES = stringPreferencesKey("profiles")
+        val SELECTED = stringPreferencesKey("selected_profile_id")
+        val DEVICE_ID = stringPreferencesKey("device_id")
+        val LAST_SYNC = longPreferencesKey("last_sync_at")
+        val PROTECTION_SINCE = longPreferencesKey("protection_since")
+    }
+
+    private val prefs: Flow<Preferences> get() = context.dataStore.data
+
+    /* ── Session ──────────────────────────────────── */
+
+    val token: Flow<String?> = prefs.map { it[TOKEN]?.let(secure::decrypt) }
+
+    /**
+     * Read the token synchronously for the OkHttp interceptor, which is called
+     * from OkHttp's own thread and can't suspend into a Flow collection.
+     */
+    suspend fun tokenNow(): String? = token.first()
+
+    val account: Flow<Account?> = prefs.map { p ->
+        p[ACCOUNT]?.let { raw ->
+            runCatching { json.decodeFromString<StoredAccount>(raw) }
+                .getOrNull()
+                ?.let { Account(it.id, it.name, it.phone) }
+        }
+    }
+
+    suspend fun saveSession(token: String, account: Account) {
+        val enc = secure.encrypt(token)
+        context.dataStore.edit { p ->
+            p[TOKEN] = enc
+            p[ACCOUNT] = json.encodeToString(StoredAccount(account.id, account.name, account.phone))
+        }
+    }
+
+    /**
+     * Wipe the session.
+     *
+     * Keeps `DEVICE_ID` deliberately: it identifies this *install*, not the
+     * person, and preserving it across a sign-out/in means the dashboard shows
+     * one device rather than accumulating a new ghost row on every login.
+     */
+    suspend fun clearSession() {
+        context.dataStore.edit { p ->
+            p.remove(TOKEN)
+            p.remove(ACCOUNT)
+            p.remove(PROFILES)
+            p.remove(SELECTED)
+            p.remove(LAST_SYNC)
+            p.remove(PROTECTION_SINCE)
+        }
+        // The old ciphertext is already gone; rotating the key means any copy of
+        // it that escaped in a backup can never be decrypted either.
+        secure.destroyKey()
+    }
+
+    /* ── Profiles ─────────────────────────────────── */
+
+    val profiles: Flow<List<Profile>> = prefs.map { p ->
+        p[PROFILES]?.let { raw ->
+            runCatching { json.decodeFromString<List<StoredProfile>>(raw) }.getOrNull()
+        }.orEmpty().map { Profile(it.profileId, it.dnsHostname, it.displayName) }
+    }
+
+    val selectedProfile: Flow<Profile?> = prefs.map { p ->
+        val id = p[SELECTED] ?: return@map null
+        val stored = p[PROFILES]?.let { raw ->
+            runCatching { json.decodeFromString<List<StoredProfile>>(raw) }.getOrNull()
+        }.orEmpty()
+        stored.firstOrNull { it.profileId == id }
+            ?.let { Profile(it.profileId, it.dnsHostname, it.displayName) }
+    }
+
+    suspend fun saveProfiles(list: List<Profile>) {
+        context.dataStore.edit { p ->
+            p[PROFILES] = json.encodeToString(
+                list.map { StoredProfile(it.profileId, it.dnsHostname, it.displayName) },
+            )
+            val selected = p[SELECTED]
+            // Auto-select when there's no ambiguity to resolve, so the common
+            // case stays login → one tap. Also re-selects if the chosen profile
+            // vanished (deleted on the web), instead of stranding the user on a
+            // profile that no longer exists.
+            if (list.size == 1 && selected == null) {
+                p[SELECTED] = list.first().profileId
+            } else if (selected != null && list.none { it.profileId == selected }) {
+                p.remove(SELECTED)
+            }
+        }
+    }
+
+    suspend fun selectProfile(profileId: String) {
+        context.dataStore.edit { it[SELECTED] = profileId }
+    }
+
+    /* ── Device + telemetry ───────────────────────── */
+
+    /**
+     * A random id minted once per install.
+     *
+     * Not SSAID/IMEI/advertising id on purpose. Those are stable across
+     * reinstalls and shared across apps, which makes them tracking identifiers —
+     * exactly the thing a privacy-first app must not collect. This one is
+     * meaningless outside our own device table and dies with an uninstall.
+     */
+    suspend fun deviceId(): String {
+        prefs.first()[DEVICE_ID]?.let { return it }
+        val bytes = ByteArray(24).also { SecureRandom().nextBytes(it) }
+        val generated = android.util.Base64.encodeToString(
+            bytes,
+            android.util.Base64.NO_WRAP or android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING,
+        )
+        // edit{} is atomic, so two racing callers agree on one id.
+        var winner = generated
+        context.dataStore.edit { p ->
+            val existing = p[DEVICE_ID]
+            if (existing != null) winner = existing else p[DEVICE_ID] = generated
+        }
+        return winner
+    }
+
+    val lastSyncAt: Flow<Long?> = prefs.map { it[LAST_SYNC] }
+
+    suspend fun markSynced(at: Long) {
+        context.dataStore.edit { it[LAST_SYNC] = at }
+    }
+
+    /** Survives process death so "متصل منذ" doesn't reset when the ROM restarts us. */
+    val protectionSince: Flow<Long?> = prefs.map { it[PROTECTION_SINCE] }
+
+    suspend fun setProtectionSince(at: Long?) {
+        context.dataStore.edit { p ->
+            if (at == null) p.remove(PROTECTION_SINCE) else p[PROTECTION_SINCE] = at
+        }
+    }
+}

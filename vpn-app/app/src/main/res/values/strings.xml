@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Arabic is the default resource set, not a translation: this product is Arabic
+  first, and its users are non-technical parents. Two rules hold everything here
+  together:
+
+  1. No jargon. Not "DNS", not "VPN محلي", not "DoT" — anywhere a user can read
+     it. The trust copy explains what happens in plain words instead.
+  2. Every failure says what to DO, never just what broke.
+-->
+<resources>
+    <string name="app_name">وقاية</string>
+
+    <!-- ── Trust. The reason this app is allowed to exist on someone's phone. ──
+         Repeated across the UI on purpose: the app asks for a permission that
+         looks, to anyone who has been warned about VPNs, exactly like the thing
+         they were warned about. Saying it once is not enough. -->
+    <string name="trust_no_browsing">وقاية لا ترى بيانات تصفحك.</string>
+    <string name="trust_no_servers">لا يمر الإنترنت عبر خوادم وقاية.</string>
+    <string name="trust_local_vpn">التطبيق يستخدم VPN محلي فقط لتفعيل الحماية.</string>
+    <string name="trust_title">خصوصيتك محفوظة</string>
+
+    <!-- ── Login ── -->
+    <string name="login_title">أهلًا بك في وقاية</string>
+    <string name="login_subtitle">سجّل الدخول بحساب وقاية نفسه الذي تستخدمه على الموقع.</string>
+    <string name="login_phone_label">رقم الهاتف</string>
+    <string name="login_phone_placeholder">١٠٠ ١٢٣ ٤٥٦٧</string>
+    <string name="login_password_label">كلمة المرور</string>
+    <string name="login_submit">تسجيل الدخول</string>
+    <string name="login_show_password">إظهار كلمة المرور</string>
+    <string name="login_hide_password">إخفاء كلمة المرور</string>
+    <string name="login_error_credentials">رقم الهاتف أو كلمة المرور غير صحيحة</string>
+    <string name="login_error_network">تعذّر الاتصال. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.</string>
+    <string name="login_error_server">الخدمة غير متاحة حاليًا. حاول بعد قليل.</string>
+    <string name="login_error_throttled">محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.</string>
+    <string name="login_error_generic">تعذّر تسجيل الدخول. حاول مرة أخرى.</string>
+    <string name="login_no_account">ليس لديك حساب؟ أنشئ حسابك على weekaya.com</string>
+
+    <!-- ── Home ── -->
+    <string name="home_status_on">الحماية مفعّلة</string>
+    <string name="home_status_off">الحماية غير مفعّلة</string>
+    <string name="home_status_connecting">جارٍ التفعيل…</string>
+    <string name="home_status_failed">توقفت الحماية</string>
+    <string name="home_enable">تفعيل الحماية</string>
+    <string name="home_disable">إيقاف الحماية</string>
+    <string name="home_retry">إعادة المحاولة</string>
+    <string name="home_shield">درع الحماية</string>
+
+    <string name="home_hint_off">اضغط لتفعيل الحماية على هذا الجهاز.</string>
+    <string name="home_hint_on">جهازك محمي الآن.</string>
+
+    <!-- ── The dashboard card ── -->
+    <string name="dash_title">تفاصيل الحماية</string>
+    <string name="dash_status">الحالة</string>
+    <string name="dash_connected_since">متصل منذ</string>
+    <string name="dash_last_sync">آخر مزامنة</string>
+    <string name="dash_profile">ملف الحماية</string>
+    <string name="dash_hostname">عنوان الحماية</string>
+    <string name="dash_never">لم تتم بعد</string>
+    <string name="dash_just_now">الآن</string>
+    <string name="dash_minutes_ago">منذ %1$d دقيقة</string>
+    <string name="dash_hours_ago">منذ %1$d ساعة</string>
+    <string name="dash_duration_hm">%1$d س %2$d د</string>
+    <string name="dash_duration_m">%1$d دقيقة</string>
+
+    <!-- ── Profiles ── -->
+    <string name="profiles_title">ملفات الحماية</string>
+    <string name="profiles_subtitle">اختر الملف الذي تريد حماية هذا الجهاز به.</string>
+    <string name="profiles_choose">اختر ملف الحماية</string>
+    <string name="profiles_change">تغيير</string>
+    <string name="profiles_empty_title">لا يوجد ملف حماية</string>
+    <string name="profiles_empty_body">أنشئ ملف حمايتك على موقع وقاية أولًا، ثم عد إلى هنا.</string>
+    <string name="profiles_refresh">تحديث</string>
+
+    <!-- ── Consent + permissions ──
+         Framed as what the user gets, not what we need. The Android consent
+         dialog that follows is frightening by design; this is our one chance to
+         explain it before they read it. -->
+    <string name="consent_title">خطوة أخيرة</string>
+    <string name="consent_body">سيطلب منك هاتفك السماح بإنشاء اتصال VPN. هذا الاتصال محلي داخل جهازك فقط — لا يمر إنترنتك عبر أي خادم لنا، ولا نرى ما تتصفحه.</string>
+    <string name="consent_action">فهمت، متابعة</string>
+    <string name="consent_denied">لن تعمل الحماية بدون هذا الإذن. يمكنك المحاولة مرة أخرى في أي وقت.</string>
+
+    <string name="notif_permission_title">تنبيهات الحماية</string>
+    <string name="notif_permission_body">اسمح بالإشعارات لنخبرك فورًا إذا توقفت الحماية على هذا الجهاز.</string>
+    <string name="notif_permission_action">السماح بالإشعارات</string>
+    <string name="notif_permission_skip">ليس الآن</string>
+
+    <!-- ── Battery ──
+         The single biggest cause of protection dying on the phones this app
+         exists for. Worth its own screen, not a toast. -->
+    <string name="battery_title">حتى تستمر الحماية</string>
+    <string name="battery_body">بعض الهواتف توقف التطبيقات في الخلفية لتوفير البطارية، وهذا قد يوقف حمايتك دون أن تشعر. اسمح لوقاية بالعمل في الخلفية.</string>
+    <string name="battery_action">السماح بالعمل في الخلفية</string>
+    <string name="battery_action_done">تم السماح</string>
+    <string name="battery_skip">لاحقًا</string>
+    <string name="battery_vendor_title">إعداد إضافي لهاتف %1$s</string>
+    <string name="battery_vendor_body">هاتفك من النوع الذي يوقف التطبيقات بقوة. افتح إعدادات الهاتف وفعّل «التشغيل التلقائي» لوقاية، واجعلها «بدون قيود» في إعدادات البطارية.</string>
+    <string name="battery_vendor_open">فتح الإعدادات</string>
+
+    <!-- ── Settings ── -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_protection">الحماية</string>
+    <string name="settings_reconnect">إعادة الاتصال</string>
+    <string name="settings_account">الحساب</string>
+    <string name="settings_sign_out">تسجيل الخروج</string>
+    <string name="settings_sign_out_confirm_title">تسجيل الخروج؟</string>
+    <string name="settings_sign_out_confirm_body">سيتم إيقاف الحماية على هذا الجهاز.</string>
+    <string name="settings_sign_out_confirm">تسجيل الخروج</string>
+    <string name="settings_cancel">إلغاء</string>
+    <string name="settings_help">المساعدة</string>
+    <string name="settings_faq">الأسئلة الشائعة</string>
+    <string name="settings_privacy">سياسة الخصوصية</string>
+    <string name="settings_about">عن وقاية</string>
+    <string name="settings_version">الإصدار %1$s</string>
+
+    <!-- ── About ── -->
+    <string name="about_body">وقاية تطبيق مساعد لموقع وقاية، وُجد لسبب واحد: بعض الهواتف لا تدعم إعداد «Private DNS» أو تخفيه، فلا يستطيع أصحابها تفعيل الحماية. هذا التطبيق يفعّلها لهم.</string>
+    <string name="about_how_title">كيف يعمل؟</string>
+    <string name="about_how_body">ينشئ التطبيق اتصالًا محليًا داخل هاتفك، مهمته الوحيدة توجيه طلبات أسماء المواقع إلى ملف الحماية الخاص بك — مشفّرة. تصفّحك يذهب مباشرة إلى الإنترنت كما هو، ولا يمر عبرنا.</string>
+    <string name="about_website">زيارة weekaya.com</string>
+
+    <!-- ── FAQ ── -->
+    <string name="faq_q1">هل تستطيع وقاية رؤية ما أتصفحه؟</string>
+    <string name="faq_a1">لا. التطبيق لا يمرر إنترنتك عبر أي خادم لنا، ولا يسجّل ما تزوره. الاتصال الذي ينشئه محلي داخل هاتفك فقط.</string>
+    <string name="faq_q2">لماذا يطلب التطبيق إذن VPN إذًا؟</string>
+    <string name="faq_a2">لأن أندرويد لا يسمح لأي تطبيق بتغيير إعدادات الحماية إلا بهذه الطريقة. الإذن مطلوب من النظام، لكن الاتصال لا يغادر جهازك.</string>
+    <string name="faq_q3">هل سيبطئ هذا هاتفي أو يستهلك البطارية؟</string>
+    <string name="faq_a3">لا. التطبيق لا ينقل بيانات تصفحك، ولا يعالج إلا طلبات صغيرة جدًا لأسماء المواقع، فأثره على السرعة والبطارية ضئيل.</string>
+    <string name="faq_q4">توقفت الحماية وحدها. لماذا؟</string>
+    <string name="faq_a4">غالبًا لأن هاتفك أوقف التطبيق في الخلفية لتوفير البطارية. افتح الإعدادات واسمح لوقاية بالعمل في الخلفية دون قيود.</string>
+    <string name="faq_q5">هل أحتاج التطبيق إذا كان هاتفي يدعم Private DNS؟</string>
+    <string name="faq_a5">لا. إن كان هاتفك يدعم الإعداد مباشرة فاستخدمه من الموقع — التطبيق موجود فقط لمن لا يستطيع ذلك.</string>
+
+    <!-- ── Private DNS conflict ──
+         The one state where the app genuinely cannot work. Deliberately does not
+         blame the user or the phone, and names the culprit setting so support can
+         resolve it in one message. -->
+    <string name="dns_conflict_title">إعداد في هاتفك يمنع الحماية</string>
+    <string name="dns_conflict_body">هاتفك مضبوط على استخدام «DNS خاص» بعنوان آخر (%1$s)، وهذا يمنع وقاية من العمل وقد يوقف الإنترنت. أوقف هذا الإعداد من إعدادات الشبكة، أو اضبطه على عنوان حمايتك.</string>
+    <string name="dns_conflict_action">فتح إعدادات الشبكة</string>
+
+    <!-- Private DNS already points at the user's own profile: the phone is doing
+         our job natively. Telling them the app is redundant costs a "user" and
+         earns the trust that makes them recommend وقاية. -->
+    <string name="dns_native_title">أنت محمي بالفعل</string>
+    <string name="dns_native_body">هاتفك مضبوط على ملف حمايتك مباشرة عبر إعداد «DNS خاص» — وهذه أفضل طريقة. لا تحتاج إلى تفعيل الحماية من التطبيق على هذا الجهاز.</string>
+
+    <!-- ── Notifications ── -->
+    <string name="channel_status_name">حالة الحماية</string>
+    <string name="channel_status_desc">إشعار صامت يوضح أن الحماية تعمل.</string>
+    <string name="channel_alerts_name">تنبيهات مهمة</string>
+    <string name="channel_alerts_desc">ننبهك إذا توقفت الحماية.</string>
+
+    <string name="notif_running_title">الحماية مفعّلة</string>
+    <string name="notif_running_text">جهازك محمي. لا نرى بيانات تصفحك.</string>
+    <string name="notif_running_text_profile">محمي بملف: %1$s</string>
+    <string name="notif_stopped_title">توقفت الحماية</string>
+    <string name="notif_stopped_text">جهازك غير محمي الآن. افتح وقاية لإعادة التفعيل.</string>
+    <string name="notif_resumed_title">عادت الحماية</string>
+    <string name="notif_resumed_text">جهازك محمي مرة أخرى.</string>
+    <string name="notif_expired_title">انتهت جلستك</string>
+    <string name="notif_expired_text">سجّل الدخول مرة أخرى ليظهر جهازك في لوحة التحكم.</string>
+
+    <!-- ── Shared ── -->
+    <string name="error_network">تعذّر الاتصال بالإنترنت.</string>
+    <string name="error_generic">حدث خطأ. حاول مرة أخرى.</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_close">إغلاق</string>
+</resources>

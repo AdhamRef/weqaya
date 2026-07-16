@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Weqaya shield: a classic heater shield with a check inside it.
+
+  Drawn as a single filled path with the tick knocked out by evenOdd fill, so the
+  glyph reads correctly against any background and tints as one shape — the home
+  screen swaps its colour between the protected and unprotected states.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- No android:tint here: ?attr/colorControlNormal comes from AppCompat,
+         which this app doesn't use, and every caller tints the icon explicitly
+         (the shield changes colour with protection state). White is the base. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,1.75 L4.5,4.9 C4.1,5.07 3.85,5.46 3.85,5.89 L3.85,11.4 C3.85,16.4 7.32,21.07 12,22.25 C16.68,21.07 20.15,16.4 20.15,11.4 L20.15,5.89 C20.15,5.46 19.9,5.07 19.5,4.9 L12,1.75 Z M16.28,9.42 L11.28,14.42 C11.09,14.61 10.83,14.72 10.56,14.72 C10.29,14.72 10.04,14.61 9.85,14.42 L7.72,12.29 C7.32,11.9 7.32,11.26 7.72,10.87 C8.11,10.48 8.75,10.48 9.14,10.87 L10.56,12.29 L14.86,7.99 C15.25,7.6 15.89,7.6 16.28,7.99 C16.68,8.39 16.68,9.03 16.28,9.42 Z" />
+</vector>

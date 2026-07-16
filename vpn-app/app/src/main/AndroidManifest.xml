@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      ─────────────────────────── PERMISSIONS ───────────────────────────
+      This list is the whole set, and it is meant to be read by a sceptic.
+      There is no CONTACTS, SMS, STORAGE, PHOTOS, LOCATION, ACCESSIBILITY,
+      QUERY_ALL_PACKAGES, or READ_PHONE_STATE — and there never should be. An
+      app that asks a parent to trust it with their family's internet has to be
+      auditable in ten seconds, right here.
+
+      Note what is NOT needed: running a VpnService requires no uses-permission
+      at all. Consent is an app-op the user grants through the system dialog that
+      VpnService.prepare() raises.
+    -->
+
+    <!-- Talking to weekaya.com, and to the user's own NextDNS resolver. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Don't beat a dead radio: skip the heartbeat when there's no network. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- The tunnel runs as a foreground service so the system doesn't reap it. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!--
+      Required from API 34 to declare the `systemExempted` service type. The
+      platform only grants it to apps holding OP_ACTIVATE_VPN — i.e. after the
+      user has consented to the VPN — which is why consent must precede
+      startForeground().
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+
+    <!-- Telling the user their protection stopped. Runtime-requested on 33+. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Bring protection back after a reboot, without asking again. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!--
+      Lets us *offer* the battery-optimisation exemption dialog. This is the fix
+      for the vendor ROMs (Infinix, Tecno, Xiaomi…) that kill background services
+      and silently drop protection. Play flags this permission for review; the
+      justification is that protection which dies unannounced is the app's
+      central failure mode, and this is the platform's sanctioned remedy.
+    -->
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+        tools:ignore="BatteryLife" />
+
+    <!--
+      Declared as not-required so the app still installs on the (rare) device
+      without VPN support, and can explain itself rather than being invisible in
+      the Play Store.
+    -->
+    <uses-feature
+        android:name="android.software.vpn"
+        android:required="false" />
+
+    <application
+        android:name=".WeqayaApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Weqaya"
+        tools:targetApi="35">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Weqaya">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          exported=true is required: the *system* binds this service, not us, and
+          it is guarded by BIND_VPN_SERVICE — a signature-level permission only
+          the platform holds. That combination is what makes it safe, and it is
+          the exact shape Android mandates for a VpnService.
+        -->
+        <service
+            android:name=".vpn.WeqayaVpnService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:foregroundServiceType="systemExempted">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <!--
+              Lets the user set وقاية as an always-on VPN in system settings —
+              the strongest protection available, since Android itself then keeps
+              the tunnel up and no vendor battery manager may kill it.
+            -->
+            <meta-data
+                android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON"
+                android:value="true" />
+        </service>
+
+        <receiver
+            android:name=".vpn.BootReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          WorkManager's automatic initialiser is removed so the app can supply a
+          Hilt-aware WorkerFactory (see WeqayaApp). Without this the watchdog
+          can't be constructed with its dependencies.
+        -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+    </application>
+
+</manifest>

@@ -24,8 +24,52 @@ model User {
 
   assessments   Assessment[]
   beneficiaries Beneficiary[]
+  devices       Device[]
 
   @@map("users")
+}
+
+/// An Android/iOS install of the وقاية companion app. The app exists only for
+/// devices that can't use Private DNS: it runs a *local* VpnService that forces
+/// DNS-over-TLS to the owner's own NextDNS profile. No traffic reaches us — the
+/// only thing a device reports is whether its protection is currently up, which
+/// is what lets the dashboard (and later, a parent) know protection is live.
+model Device {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  /// App-generated random id, stable for the life of the install. Deliberately
+  /// NOT a hardware identifier (no IMEI/SSAID) — it must not survive a
+  /// reinstall or be able to track the person across apps.
+  deviceId String @unique
+
+  owner   User   @relation(fields: [ownerId], references: [id])
+  ownerId String @db.ObjectId
+
+  /// The NextDNS profile id this device protects with (`Assessment.nextDnsId`).
+  /// Not a relation: the id *is* the DNS address, and a device should keep
+  /// working even if the assessment row is later reshaped.
+  nextDnsId String?
+
+  /// Last self-reported state from the heartbeat.
+  vpnRunning                 Boolean @default(false)
+  batteryOptimizationEnabled Boolean?
+  androidVersion             String?
+  manufacturer               String?
+  model                      String?
+
+  /// Heartbeat bookkeeping. `lastSeenAt` going stale is itself a signal —
+  /// a killed VPN can't always tell us it died (see `stoppedReason`).
+  lastSeenAt          DateTime?
+  protectionStartedAt DateTime?
+  protectionStoppedAt DateTime?
+  /// Why protection last ended: "user" | "revoked" | "killed" | "error".
+  stoppedReason       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId])
+  @@map("devices")
 }
 
 /// A person someone else set up protection *for* (an individual, or the person

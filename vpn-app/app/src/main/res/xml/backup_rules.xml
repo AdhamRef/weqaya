@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Backup is disabled outright (android:allowBackup="false"), so this file is
+  belt-and-braces for anyone who flips that flag later.
+
+  Why it must stay off: our DataStore holds the session token, encrypted with a
+  key that lives in the Keystore and CANNOT leave the device. Restore that
+  DataStore onto a new phone and the ciphertext is undecryptable — the app would
+  look signed-in and silently fail every call. Worse, the device id would be
+  cloned onto a second phone, so two devices would report protection status
+  against one row and each would overwrite the other.
+
+  Signing in again takes ten seconds and produces correct state.
+-->
+<full-backup-content>
+    <exclude domain="file" path="datastore/" />
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>
