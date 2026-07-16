@@ -9,7 +9,7 @@ export function Faq() {
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <div className="mx-auto max-w-3xl divide-y divide-border overflow-hidden rounded-3xl border border-border bg-white shadow-soft">
+    <div className="w-full divide-y divide-border overflow-hidden rounded-3xl border border-border bg-white shadow-soft">
       {FAQS.map((item, i) => {
         const isOpen = open === i;
         return (

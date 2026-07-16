@@ -619,7 +619,7 @@ export function Questionnaire() {
             {step === totalSteps - 1 ? (
               // The finish line — a bigger, brand-gradient CTA with a soft glow, a
               // hover shine sweep and a twinkling sparkle, so the last tap feels
-              // like a reward rather than just another "متابعة".
+              // like a reward rather than just another "التالي".
               <button
                 type="button"
                 onClick={goNext}
@@ -640,7 +640,7 @@ export function Questionnaire() {
               >
                 {/* Shine sweep on hover */}
                 <span className="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
-                <span className="relative">متابعة</span>
+                <span className="relative">التالي</span>
                 <ArrowLeft className="relative size-4 shrink-0" />
               </button>
             )}

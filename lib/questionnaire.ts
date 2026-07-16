@@ -72,11 +72,11 @@ export const QUESTIONS: Question[] = [
     type: "multi",
     min: 1,
     options: [
-      { value: "router", label: "الراوتر", description: "يحمي كل أجهزة المنزل دفعة واحدة", icon: "Router" },
-      { value: "windows", label: "ويندوز", description: "حاسوب يعمل بويندوز", icon: "Monitor" },
-      { value: "mac", label: "ماك", description: "حاسوب أبل", icon: "Laptop" },
+      // { value: "router", label: "الراوتر", description: "يحمي كل أجهزة المنزل دفعة واحدة", icon: "Router" },
       { value: "android", label: "أندرويد", description: "هاتف أو جهاز لوحي أندرويد", icon: "Smartphone" },
       { value: "iphone", label: "آيفون / آيباد", description: "أجهزة أبل المحمولة", icon: "TabletSmartphone" },
+      { value: "windows", label: "ويندوز", description: "حاسوب يعمل بويندوز", icon: "Monitor" },
+      { value: "mac", label: "ماك", description: "حاسوب أبل", icon: "Laptop" },
     ],
   },
 ];
