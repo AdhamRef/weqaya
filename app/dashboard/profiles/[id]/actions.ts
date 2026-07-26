@@ -2,18 +2,9 @@
 
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
-import { nextdns, profileExists, isNextDnsConfigured } from "@/lib/nextdns-api";
-import { APP_SERVICES } from "@/lib/nextdns";
-import {
-  parseProfile,
-  normalizeSecurity,
-  cleanDomain,
-  enforceLockedSettings,
-  PARENTAL_CATEGORIES,
-  PRIVACY_BLOCKLISTS,
-  PRIVACY_NATIVES,
-  type EditableSettings,
-} from "@/lib/nextdns-settings";
+import { profileExists, isNextDnsConfigured } from "@/lib/nextdns-api";
+import { type EditableSettings } from "@/lib/nextdns-settings";
+import { loadProfileSettings, saveProfileSettings } from "@/lib/nextdns-profile";
 
 /** May the signed-in person manage this NextDNS profile? Admins (the NextDNS
  *  account owner) can manage every profile in the account; a regular user can
@@ -69,52 +60,18 @@ export async function getNextDnsSettings(nextDnsId: unknown): Promise<{
 
   if (!(await canManage(nextDnsId))) return { ok: false, reason: "unauthorized" };
 
-  const res = await nextdns("GET", `/profiles/${nextDnsId}`);
-  if (!res.ok || !res.data) {
-    console.error(
-      `getNextDnsSettings: NextDNS GET /profiles/${nextDnsId} failed.`,
-    );
+  const loaded = await loadProfileSettings(nextDnsId);
+  if (!loaded.ok) {
+    console.error(`getNextDnsSettings: NextDNS GET /profiles/${nextDnsId} failed.`);
     return { ok: false, reason: "load-failed" };
   }
-  const rawName = (res.data as { name?: unknown }).name;
-  return {
-    ok: true,
-    settings: parseProfile(res.data),
-    name: typeof rawName === "string" ? rawName : undefined,
-  };
-}
-
-const CATEGORY_IDS = new Set(PARENTAL_CATEGORIES.map((o) => o.id));
-const SERVICE_IDS = new Set(APP_SERVICES.map((s) => s.id));
-const BLOCKLIST_IDS = new Set(PRIVACY_BLOCKLISTS.map((o) => o.id));
-const NATIVE_IDS = new Set(PRIVACY_NATIVES.map((o) => o.id));
-
-/** Keep only known ids, de-duplicated. */
-function keep(arr: unknown, allowed: Set<string>): string[] {
-  const list = Array.isArray(arr) ? arr : [];
-  return [
-    ...new Set(
-      list.filter((x): x is string => typeof x === "string" && allowed.has(x)),
-    ),
-  ];
-}
-
-function cleanDomains(arr: unknown): string[] {
-  const list = Array.isArray(arr) ? arr : [];
-  const out = new Set<string>();
-  for (const x of list) {
-    if (typeof x !== "string") continue;
-    const d = cleanDomain(x);
-    if (d) out.add(d);
-    if (out.size >= 200) break;
-  }
-  return [...out];
+  return { ok: true, settings: loaded.settings, name: loaded.name };
 }
 
 /**
- * Save the whole editor state to NextDNS. Each section goes to its own endpoint
- * (arrays via PUT to replace, scalar objects via PATCH). Input is untrusted and
- * fully sanitized here. Returns ok only when every section saved.
+ * Save the whole editor state to NextDNS. Auth + ownership are gated here; the
+ * actual writes — and the locked-settings enforcement — live in the shared core
+ * so the web and the mobile API can never drift on what "locked" means.
  */
 export async function saveNextDnsSettings(
   nextDnsId: unknown,
@@ -122,55 +79,5 @@ export async function saveNextDnsSettings(
 ): Promise<{ ok: boolean }> {
   if (typeof nextDnsId !== "string" || !(await canManage(nextDnsId)))
     return { ok: false };
-
-  // Force the locked (recovery-critical) protections ON before building the
-  // payload — this is the real enforcement point: no client, tampered request,
-  // or relapse can ever disable them.
-  const s = enforceLockedSettings((settings ?? {}) as Partial<EditableSettings>);
-  const base = `/profiles/${nextDnsId}`;
-
-  const results = await Promise.all([
-    nextdns(
-      "PUT",
-      `${base}/parentalControl/categories`,
-      keep(s.categories, CATEGORY_IDS).map((id) => ({ id, active: true })),
-    ),
-    nextdns(
-      "PUT",
-      `${base}/parentalControl/services`,
-      keep(s.services, SERVICE_IDS).map((id) => ({ id, active: true })),
-    ),
-    nextdns("PATCH", `${base}/parentalControl`, {
-      safeSearch: s.safeSearch === true,
-      youtubeRestrictedMode: s.youtubeRestrictedMode === true,
-      blockBypass: s.blockBypass === true,
-    }),
-    nextdns("PATCH", `${base}/security`, normalizeSecurity(s.security)),
-    nextdns(
-      "PUT",
-      `${base}/privacy/blocklists`,
-      keep(s.blocklists, BLOCKLIST_IDS).map((id) => ({ id })),
-    ),
-    nextdns(
-      "PUT",
-      `${base}/privacy/natives`,
-      keep(s.natives, NATIVE_IDS).map((id) => ({ id })),
-    ),
-    nextdns("PATCH", `${base}/privacy`, {
-      disguisedTrackers: s.disguisedTrackers === true,
-      allowAffiliate: s.allowAffiliate === true,
-    }),
-    nextdns(
-      "PUT",
-      `${base}/denylist`,
-      cleanDomains(s.denylist).map((id) => ({ id, active: true })),
-    ),
-    nextdns(
-      "PUT",
-      `${base}/allowlist`,
-      cleanDomains(s.allowlist).map((id) => ({ id, active: true })),
-    ),
-  ]);
-
-  return { ok: results.every((r) => r.ok) };
+  return saveProfileSettings(nextDnsId, settings);
 }
