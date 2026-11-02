@@ -1,6 +1,8 @@
 import { ButtonLink } from "@/components/ui/button";
+import { SITE } from "@/lib/seo";
 import {
   ArrowLeft,
+  Download,
   Sparkles,
   ShieldCheck,
   SlidersHorizontal,
@@ -52,26 +54,24 @@ export function Hero() {
             </span>
           </p>
 
-          <div className="mt-6 flex flex-col items-center gap-3 sm:mt-8 sm:flex-row sm:justify-center lg:justify-start">
+          <div className="mt-6 flex flex-col items-center gap-3 sm:mt-8 lg:items-start">
             <ButtonLink
-              href="/start"
+              href={SITE.appDownloadUrl}
               size="lg"
               className="group w-full sm:w-auto cursor-pointer relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[linear-gradient(120deg,var(--color-brand-500),var(--color-teal-400)_55%,var(--color-mint-400))] bg-size-[200%_auto] px-7 py-3 text-base font-semibold text-white shadow-[0_12px_34px_-10px_rgba(76,160,168,0.8)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_18px_42px_-10px_rgba(76,160,168,0.95)] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-40 disabled:shadow-none"
             >
               {/* Shine sweep on hover */}
               <span className="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
-              <ShieldCheck className="size-5" />
-              ابدأ الحماية مجانا
+              <Download className="size-5" />
+              حمّل تطبيق وقاية مجانًا
               <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
             </ButtonLink>
-            <ButtonLink
-              href="#how"
-              variant="outline"
-              size="lg"
-              className="w-full sm:w-auto"
+            <a
+              href="/start"
+              className="text-sm font-bold text-ink-500 underline decoration-ink-200 underline-offset-4 transition-colors hover:text-brand-600 hover:decoration-brand-300"
             >
-              كيف تعمل؟
-            </ButtonLink>
+              أو فعّل الحماية من الموقع بدون تطبيق
+            </a>
           </div>
 
           <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 sm:mt-9 sm:gap-x-6 sm:gap-y-3 lg:justify-start">

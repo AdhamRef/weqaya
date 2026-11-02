@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Menu, X, ShieldCheck, LogOut, LogIn, ChevronLeft } from "lucide-react";
+import { Menu, X, Download, LogOut, LogIn, ChevronLeft } from "lucide-react";
+import { SITE } from "@/lib/seo";
 import { logoutUser } from "@/lib/auth-actions";
 import { cn } from "@/lib/utils";
 
@@ -130,12 +131,19 @@ export function MobileMenu({
 
           <div className="space-y-2 border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <Link
-              href="/start"
+              href={SITE.appDownloadUrl}
               onClick={() => setOpen(false)}
               className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-500 px-6 py-3 font-bold text-white shadow-soft transition-colors hover:bg-brand-600 active:scale-[0.98]"
             >
-              <ShieldCheck className="size-5" />
-              ابدأ الحماية مجانا
+              <Download className="size-5" />
+              حمّل تطبيق وقاية مجانًا
+            </Link>
+            <Link
+              href="/start"
+              onClick={() => setOpen(false)}
+              className="block py-1 text-center text-xs font-bold text-ink-400 transition-colors hover:text-brand-600"
+            >
+              أو فعّل الحماية من الموقع
             </Link>
             {user && (
               <form action={logoutUser}>

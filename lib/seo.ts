@@ -19,6 +19,11 @@ export const SITE = {
   title: "وقاية - احمِ نفسك وأهلك من الإباحية والمحتوى الضار، مجانًا",
   description:
     "وقاية تبني لك حصن حماية خاصًا بك ولأهلك ضد الإباحية والمحتوى الضار — تختار ما يُحجب، نجهّزه لك في ثوانٍ، وتتحكّم به وتعدّله في أي وقت. على كل أجهزتك، ومجانًا بالكامل.",
+  /**
+   * Where the "download the app" CTAs point (store page or APK). Until it's set,
+   * they fall back to the web setup flow so no button is ever dead.
+   */
+  appDownloadUrl: process.env.NEXT_PUBLIC_APP_DOWNLOAD_URL || "/start",
   locale: "ar_AR",
   lang: "ar",
   /** Update to the real handle once the account exists. */

@@ -3,10 +3,10 @@ import { ButtonLink } from "@/components/ui/button";
 import { MobileMenu } from "@/components/mobile-menu";
 import { SiteUserMenu } from "@/components/site-user-menu";
 import { getCurrentUser } from "@/lib/auth";
-import { ArrowLeft, ShieldCheck, ShieldPlus } from "lucide-react";
+import { Download, ShieldPlus } from "lucide-react";
+import { SITE } from "@/lib/seo";
 
 const NAV = [
-  { href: "/#how", label: "كيف تعمل" },
   { href: "/#protect", label: "ما يمكنك حجبه" },
   { href: "/blog", label: "المدوّنة" },
   { href: "/about", label: "من نحن" },
@@ -55,15 +55,15 @@ export async function SiteHeader() {
             </ButtonLink>
           ) : (
             <ButtonLink
-              href="/start"
+              href={SITE.appDownloadUrl}
               size="sm"
               className="shadow-none cursor-pointer group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[linear-gradient(120deg,var(--color-brand-500),var(--color-teal-400)_55%,var(--color-mint-400))] bg-size-[200%_auto] px-4 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_18px_42px_-10px_rgba(76,160,168,0.95)] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-40 disabled:shadow-none sm:px-7 sm:py-3 sm:text-[15px]"
             >
               {/* Shine sweep on hover */}
               <span className="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
-              <span className="hidden xs:inline">ابدأ الحماية</span>
-              <span className="xs:hidden">ابدأ مجانًا</span>
-              <ArrowLeft className="size-4 shrink-0" />
+              <Download className="size-4 shrink-0" />
+              <span className="hidden xs:inline">حمّل التطبيق مجانًا</span>
+              <span className="xs:hidden">حمّل مجانًا</span>
             </ButtonLink>
           )}
         </div>

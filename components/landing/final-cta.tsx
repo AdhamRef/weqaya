@@ -1,4 +1,5 @@
-import { ArrowLeft, Gift, ShieldCheck, Wifi } from "lucide-react";
+import { ArrowLeft, Download, Gift, ShieldCheck, Wifi } from "lucide-react";
+import { SITE } from "@/lib/seo";
 import { ButtonLink } from "@/components/ui/button";
 import { MediaFrame } from "@/components/landing/media-frame";
 
@@ -37,16 +38,23 @@ export function FinalCta() {
             بالكامل لأن بيتًا طاهرًا وقلوبًا مطمئنّة يستحقّان كل جهد.
           </p>
 
-          <div className="mt-7 flex justify-center sm:mt-9">
+          <div className="mt-7 flex flex-col items-center gap-3 sm:mt-9">
             <ButtonLink
-              href="/start"
+              href={SITE.appDownloadUrl}
               size="lg"
               variant="secondary"
               className="group bg-white text-brand-700 hover:bg-mint-500 hover:text-white"
             >
-              ابدأ الحماية الآن
+              <Download className="size-5" />
+              حمّل تطبيق وقاية مجانًا
               <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
             </ButtonLink>
+            <a
+              href="/start"
+              className="text-sm font-bold text-brand-200 underline decoration-brand-400 underline-offset-4 transition-colors hover:text-white"
+            >
+              أو فعّل الحماية من الموقع بدون تطبيق
+            </a>
           </div>
 
           <ul className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 sm:mt-9 sm:gap-x-7">

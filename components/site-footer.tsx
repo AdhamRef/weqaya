@@ -1,12 +1,13 @@
 import { LogoMark } from "@/components/ui/logo";
 import { Heart } from "lucide-react";
+import { SITE } from "@/lib/seo";
 
 const COLUMNS = [
   {
     title: "المنتج",
     links: [
-      { href: "/start", label: "ابدأ مجانًا" },
-      { href: "/#how", label: "كيف تعمل" },
+      { href: SITE.appDownloadUrl, label: "حمّل التطبيق" },
+      { href: "/start", label: "التفعيل من الموقع" },
       { href: "/#protect", label: "ما يمكنك حجبه" },
       { href: "/#faq", label: "الأسئلة الشائعة" },
     ],

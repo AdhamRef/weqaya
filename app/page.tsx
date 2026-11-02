@@ -3,7 +3,6 @@ import { LifeBuoy, MessageCircle } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Hero } from "@/components/landing/hero";
-import { HowItWorks } from "@/components/landing/how-it-works";
 import { Protect } from "@/components/landing/protect";
 import { Audience } from "@/components/landing/audience";
 import { WhyUs } from "@/components/landing/why-us";
@@ -27,7 +26,6 @@ export default function Home() {
       <JsonLd data={graph(faqSchema(FAQS))} />
       <main>
         <Hero />
-        <HowItWorks />
         <Protect />
         <Audience />
         <WhyUs />
