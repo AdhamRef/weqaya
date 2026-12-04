@@ -18,3 +18,6 @@ captures/
 keystore.properties
 signing.properties
 weqaya-release.jks
+
+# Kotlin compiler session files
+.kotlin/

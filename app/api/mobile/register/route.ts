@@ -2,16 +2,31 @@ import { getDb } from "@/lib/prisma";
 import { hashPassword, type SessionUser } from "@/lib/auth";
 import { normalizePhone, isValidPhone } from "@/lib/phone";
 import { provisionAndLink } from "@/lib/assessments";
+import { normalizeApps } from "@/lib/nextdns";
 import { signMobileToken, apiError, NO_DB, readJson } from "@/lib/mobile-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
-import type { Answers, Audience, BlockCategory, Device } from "@/lib/types";
+import type {
+  Answers,
+  Audience,
+  BlockCategory,
+  Device,
+  DeviceLanguage,
+  WindowsVersion,
+} from "@/lib/types";
+import { NO_LANGUAGE_DEVICES } from "@/lib/types";
 
 /*
   POST /api/mobile/register → { token, user }
 
   The new-user path: create the Weqaya account AND provision its NextDNS profile
-  from a short questionnaire, then hand back a bearer token — the same shape as
+  from the questionnaire, then hand back a bearer token — the same shape as
   /login, so the app follows the identical "save session → load profiles" flow.
+
+  The `answers` body is the website's full assessment (`Answers` in lib/types.ts)
+  minus the router, so the app's questionnaire produces exactly the profile the
+  website's would. Every optional field stays optional: an older app build that
+  sends only audience/block/devices still provisions a correct, protective
+  profile from the defaults.
 
   Deliberately narrower than the website's sign-up:
     - It NEVER creates an admin. The web makes the very first account an admin;
@@ -30,6 +45,51 @@ const BLOCKS = new Set<BlockCategory>([
 ]);
 // Router is intentionally not offered on mobile — the app protects this device.
 const DEVICES = new Set<Device>(["windows", "mac", "android", "iphone"]);
+const WINDOWS_VERSIONS = new Set<WindowsVersion>(["win11", "win10", "win8", "win7"]);
+const DEVICE_LANGUAGES = new Set<DeviceLanguage>(["ar", "en"]);
+
+/** A domain for the custom denylist, normalized the same way the web does. */
+function cleanDomain(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const host = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "")
+    .replace(/^\*\./, "");
+  return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(host) ? host : null;
+}
+
+/**
+ * Per-device interface language, kept only for devices that were actually chosen
+ * and that we ask a language for (Android/iPhone) — so a crafted payload can't
+ * smuggle in guides for devices the person never selected.
+ */
+function pickLanguages(
+  raw: unknown,
+  devices: Device[],
+): Partial<Record<Device, DeviceLanguage>> {
+  if (!raw || typeof raw !== "object") return {};
+  const out: Partial<Record<Device, DeviceLanguage>> = {};
+  for (const [device, lang] of Object.entries(raw as Record<string, unknown>)) {
+    if (!DEVICES.has(device as Device)) continue;
+    if (!devices.includes(device as Device)) continue;
+    if (NO_LANGUAGE_DEVICES.includes(device as Device)) continue;
+    if (DEVICE_LANGUAGES.has(lang as DeviceLanguage)) {
+      out[device as Device] = lang as DeviceLanguage;
+    }
+  }
+  return out;
+}
+
+/**
+ * Booleans that guard child safety default to ON when the client omits them.
+ * The app's JSON encoder drops fields still at their default, so "absent" means
+ * "unchanged from the safe default" — never "off".
+ */
+function safeBool(raw: unknown): boolean {
+  return raw === false ? false : true;
+}
 
 function clientIp(req: Request): string {
   const fwd = req.headers.get("x-forwarded-for");
@@ -68,6 +128,27 @@ export async function POST(req: Request) {
   // was skipped — guarantees a device that requires a NextDNS profile.
   if (devices.length === 0) devices.push("android");
 
+  // The rest of the assessment — the same customization the website's
+  // questionnaire collects. All optional: an older app build that sends only the
+  // three questions still gets a correct, protective profile.
+  const apps = normalizeApps(answersIn.apps);
+  const safeSearch = safeBool(answersIn.safeSearch);
+  const blockBypass = safeBool(answersIn.blockBypass);
+  const denylist = Array.isArray(answersIn.denylist)
+    ? [...new Set(answersIn.denylist.map(cleanDomain).filter((d): d is string => !!d))].slice(0, 100)
+    : [];
+  const deviceLanguages = pickLanguages(answersIn.deviceLanguages, devices);
+  const windowsVersion =
+    devices.includes("windows") &&
+    WINDOWS_VERSIONS.has(answersIn.windowsVersion as WindowsVersion)
+      ? (answersIn.windowsVersion as WindowsVersion)
+      : undefined;
+  const beneficiaryCount =
+    typeof answersIn.beneficiaryCount === "number" &&
+    Number.isFinite(answersIn.beneficiaryCount)
+      ? Math.min(999, Math.max(1, Math.trunc(answersIn.beneficiaryCount)))
+      : undefined;
+
   // Throttle per phone AND per IP: one guards a single account being hammered,
   // the other guards mass account creation from one source.
   const ip = clientIp(req);
@@ -97,12 +178,17 @@ export async function POST(req: Request) {
       audience: audience as Audience,
       block,
       devices,
-      // Not asked on mobile; sensible defaults that keep the recommendation and
-      // profile provisioning correct for a phone-first, protection-first user.
-      priority: "protection",
+      // The website stopped asking these two (they never changed the outcome);
+      // it now hard-codes the same pair, so the app matches it exactly.
+      priority: "balance",
       tech: "beginner",
-      safeSearch: true,
-      blockBypass: true,
+      apps,
+      safeSearch,
+      blockBypass,
+      ...(denylist.length > 0 ? { denylist } : {}),
+      ...(Object.keys(deviceLanguages).length > 0 ? { deviceLanguages } : {}),
+      ...(windowsVersion ? { windowsVersion } : {}),
+      ...(beneficiaryCount ? { beneficiaryCount } : {}),
     };
 
     const linked = await provisionAndLink(answers, sessionUser);

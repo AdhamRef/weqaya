@@ -2,6 +2,7 @@ package com.weqaya.protect.data.local
 
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -55,6 +56,11 @@ class WeqayaStore @Inject constructor(
         val DEVICE_ID = stringPreferencesKey("device_id")
         val LAST_SYNC = longPreferencesKey("last_sync_at")
         val PROTECTION_SINCE = longPreferencesKey("protection_since")
+        val LOCKED = booleanPreferencesKey("commitment_locked")
+        val ONBOARDED = booleanPreferencesKey("onboarded")
+        val RELEASE_REQUESTED_AT = longPreferencesKey("release_requested_at")
+        val VENDOR_DONE = booleanPreferencesKey("vendor_autostart_done")
+        val ALWAYS_ON_DONE = booleanPreferencesKey("always_on_done")
     }
 
     private val prefs: Flow<Preferences> get() = context.dataStore.data
@@ -129,11 +135,15 @@ class WeqayaStore @Inject constructor(
                 list.map { StoredProfile(it.profileId, it.dnsHostname, it.displayName) },
             )
             val selected = p[SELECTED]
-            // Auto-select when there's no ambiguity to resolve, so the common
-            // case stays login → one tap. Also re-selects if the chosen profile
-            // vanished (deleted on the web), instead of stranding the user on a
-            // profile that no longer exists.
-            if (list.size == 1 && selected == null) {
+            // Always land on a usable profile so the flow stays login → one tap.
+            // Default to the most recent (the server returns newest-first); a
+            // user with several profiles sees which one is active in the
+            // dashboard and can switch in a tap. This must NOT be gated on
+            // "exactly one profile" — doing so left multi-profile users on a
+            // "no profile" empty state even though their profiles had loaded.
+            // Also clears the selection if the chosen profile vanished (deleted
+            // on the web), rather than stranding the user on one that's gone.
+            if (selected == null && list.isNotEmpty()) {
                 p[SELECTED] = list.first().profileId
             } else if (selected != null && list.none { it.profileId == selected }) {
                 p.remove(SELECTED)
@@ -184,5 +194,60 @@ class WeqayaStore @Inject constructor(
         context.dataStore.edit { p ->
             if (at == null) p.remove(PROTECTION_SINCE) else p[PROTECTION_SINCE] = at
         }
+    }
+
+    /* ── Commitment lock ──────────────────────────── */
+
+    /**
+     * The commitment: while true, the app offers no way to turn protection off.
+     *
+     * ON BY DEFAULT — note the `!= false`, not `== true`. Protection that a
+     * weaker moment can switch off is protection that doesn't hold, and asking
+     * people to opt in meant the ones who most needed it were the least likely
+     * to. Leaving is still possible, just not casual: uninstalling the app,
+     * which is visible to whoever is keeping them accountable.
+     *
+     * The only way back to false is [com.weqaya.protect.guard.Guard.finishRelease],
+     * after a waiting period on the server's clock. The key is kept out of
+     * [clearSession] so signing out can't be used as a backdoor to lift it.
+     */
+    val locked: Flow<Boolean> = prefs.map { it[LOCKED] != false }
+
+    /** Only [com.weqaya.protect.guard.Guard] calls this. */
+    suspend fun setLocked(value: Boolean) {
+        context.dataStore.edit { it[LOCKED] = value }
+    }
+
+    /** Server time at which the user asked to stop; null when no request is pending. */
+    val releaseRequestedAt: Flow<Long?> = prefs.map { it[RELEASE_REQUESTED_AT] }
+
+    suspend fun setReleaseRequestedAt(at: Long?) {
+        context.dataStore.edit { p ->
+            if (at == null) p.remove(RELEASE_REQUESTED_AT) else p[RELEASE_REQUESTED_AT] = at
+        }
+    }
+
+    /* ── Setup steps we can't read back from the system ── */
+
+    val vendorDone: Flow<Boolean> = prefs.map { it[VENDOR_DONE] == true }
+    suspend fun setVendorDone() { context.dataStore.edit { it[VENDOR_DONE] = true } }
+
+    val alwaysOnDone: Flow<Boolean> = prefs.map { it[ALWAYS_ON_DONE] == true }
+    suspend fun setAlwaysOnDone() { context.dataStore.edit { it[ALWAYS_ON_DONE] = true } }
+
+    /** Synchronous read for the self-heal paths (boot/watchdog) that can't collect. */
+    suspend fun lockedNow(): Boolean = locked.first()
+
+    /* ── First-run onboarding ─────────────────────── */
+
+    /**
+     * Whether the person has been past the welcome/"new or returning?" screen.
+     * Kept out of [clearSession] on purpose: signing out is not a reason to make
+     * a returning user re-answer whether they're new — they aren't.
+     */
+    val onboarded: Flow<Boolean> = prefs.map { it[ONBOARDED] == true }
+
+    suspend fun setOnboarded() {
+        context.dataStore.edit { it[ONBOARDED] = true }
     }
 }

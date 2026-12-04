@@ -643,3 +643,50 @@ export async function createProfile(
 
   return id;
 }
+
+/**
+ * The DNS addresses NextDNS assigned to one profile, as its own Setup page
+ * shows them.
+ *
+ * The IPv4 pair is per-profile (e.g. 45.90.28.181 / 45.90.30.181) — it is NOT
+ * the generic anycast 45.90.28.0 / 45.90.30.0, and can't be derived from the
+ * id, so it has to come from the API (`setup.linkedIp.servers`). `linkIpUrl`
+ * is the one-tap link that ties the visitor's current public IP to the profile,
+ * which is what makes that IPv4 pair apply it on a network without IPv6.
+ *
+ * Returns null when it can't be read (no key / API unreachable); callers fall
+ * back to the derived endpoints.
+ */
+export interface ProfileSetup {
+  ipv4: [string, string] | null;
+  ipv6: [string, string] | null;
+  linkIpUrl: string | null;
+}
+
+export async function getProfileSetup(id: string): Promise<ProfileSetup | null> {
+  if (!isNextDnsConfigured()) return null;
+  const res = await nextdns("GET", `/profiles/${id}/setup`);
+  if (!res.ok || !res.data || typeof res.data !== "object") return null;
+
+  const d = res.data as {
+    ipv6?: unknown;
+    linkedIp?: { servers?: unknown; updateToken?: unknown } | null;
+  };
+  const pair = (v: unknown): [string, string] | null =>
+    Array.isArray(v) &&
+    v.length >= 2 &&
+    typeof v[0] === "string" &&
+    typeof v[1] === "string"
+      ? [v[0], v[1]]
+      : null;
+  const token = d.linkedIp?.updateToken;
+
+  return {
+    ipv4: pair(d.linkedIp?.servers),
+    ipv6: pair(d.ipv6),
+    linkIpUrl:
+      typeof token === "string" && token
+        ? `https://link-ip.nextdns.io/${id}/${token}`
+        : null,
+  };
+}

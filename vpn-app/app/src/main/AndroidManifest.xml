@@ -5,10 +5,10 @@
     <!--
       ─────────────────────────── PERMISSIONS ───────────────────────────
       This list is the whole set, and it is meant to be read by a sceptic.
-      There is no CONTACTS, SMS, STORAGE, PHOTOS, LOCATION, ACCESSIBILITY,
-      QUERY_ALL_PACKAGES, or READ_PHONE_STATE — and there never should be. An
-      app that asks a parent to trust it with their family's internet has to be
-      auditable in ten seconds, right here.
+      There is no CONTACTS, SMS, STORAGE, PHOTOS, LOCATION, QUERY_ALL_PACKAGES,
+      or READ_PHONE_STATE. The accessibility service and device admin declared
+      below are opt-in tamper resistance, used only against the system screens
+      that would stop protection — see guard/GuardService.kt.
 
       Note what is NOT needed: running a VpnService requires no uses-permission
       at all. Consent is an app-op the user grants through the system dialog that
@@ -91,14 +91,33 @@
             android:name=".vpn.WeqayaVpnService"
             android:exported="true"
             android:permission="android.permission.BIND_VPN_SERVICE"
-            android:foregroundServiceType="systemExempted">
+            android:foregroundServiceType="systemExempted"
+            android:directBootAware="false"
+            android:stopWithTask="false">
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
             <!--
+              stopWithTask="false" is the platform default, but stated because it
+              is the single most load-bearing attribute on this element: swiping
+              the app out of Recents is how protection most often dies on EMUI and
+              MIUI, and a future edit flipping this to true would break the
+              product's central promise while looking like a tidy-up.
+
+              The service deliberately shares the app's process. Moving it to
+              android:process=":vpn" would survive a task kill more robustly, but
+              DataStore is not multi-process safe — two processes reading the
+              session and the lock flag would corrupt both, and the commitment
+              lock silently reverting to false is a worse failure than a restart.
+            -->
+
+            <!--
               Lets the user set وقاية as an always-on VPN in system settings —
               the strongest protection available, since Android itself then keeps
-              the tunnel up and no vendor battery manager may kill it.
+              the tunnel up and no vendor battery manager may kill it. Absent this
+              meta-data the platform greys us out in that list; it cannot be set
+              programmatically by a non-device-owner app, so the UI walks the user
+              there instead.
             -->
             <meta-data
                 android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON"
@@ -112,8 +131,53 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <!-- An app update kills the service; bring it straight back. -->
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!--
+          ──────────────────────── TAMPER RESISTANCE ────────────────────────
+          Both are switched on by the user from the app's setup checklist, and
+          both are lifted by the app itself once a requested waiting period ends
+          (see guard/Guard.kt).
+        -->
+
+        <!-- Device admin with no policies: while active, the app can't be uninstalled. -->
+        <receiver
+            android:name=".guard.GuardAdminReceiver"
+            android:exported="true"
+            android:label="@string/admin_label"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The guard: keeps the screens that would stop protection out of reach. -->
+        <service
+            android:name=".guard.GuardService"
+            android:exported="true"
+            android:label="@string/guard_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/guard_accessibility" />
+        </service>
+
+        <activity
+            android:name=".guard.BlockActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity="com.weqaya.protect.block"
+            android:theme="@style/Theme.Weqaya" />
 
         <!--
           WorkManager's automatic initialiser is removed so the app can supply a

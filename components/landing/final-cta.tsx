@@ -41,6 +41,8 @@ export function FinalCta() {
           <div className="mt-7 flex flex-col items-center gap-3 sm:mt-9">
             <ButtonLink
               href={SITE.appDownloadUrl}
+              download={SITE.appFileName}
+              prefetch={false}
               size="lg"
               variant="secondary"
               className="group bg-white text-brand-700 hover:bg-mint-500 hover:text-white"

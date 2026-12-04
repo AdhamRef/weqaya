@@ -2,7 +2,14 @@ package com.weqaya.protect.vpn
 
 import android.app.Service
 import android.content.Intent
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import com.weqaya.protect.guard.Guard
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -14,6 +21,7 @@ import com.weqaya.protect.domain.model.StopReason
 import com.weqaya.protect.domain.repository.DeviceRepository
 import com.weqaya.protect.domain.repository.ProfileRepository
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -97,18 +105,48 @@ class WeqayaVpnService : VpnService() {
     @Inject lateinit var devices: DeviceRepository
     @Inject lateinit var store: WeqayaStore
     @Inject lateinit var notifications: Notifications
+    @Inject lateinit var privateDns: PrivateDnsDetector
+    @Inject lateinit var guard: Guard
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /**
+     * Why a scope needs this, and why its absence was a process-killer.
+     *
+     * `SupervisorJob` stops a failed child from cancelling its siblings — but it
+     * does NOT stop the failure escaping. With no handler installed, the exception
+     * travels to the thread's default uncaught handler, which kills the whole
+     * process. And [pump] launches one unguarded child *per DNS query*, so any
+     * single malformed packet or odd upstream answer took the app down with it —
+     * moments after protection came up, which is precisely when queries start
+     * flowing.
+     *
+     * The tunnel is worth more than any one lookup. A failed query is dropped and
+     * the asking app retries, exactly as it would for a lost UDP packet.
+     */
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, error ->
+            VpnLog.e("unhandled failure inside the tunnel — dropped, not fatal", error)
+        },
+    )
     private var tunnel: ParcelFileDescriptor? = null
     private var dot: DotClient? = null
     private var pump: Job? = null
     private var heartbeat: Job? = null
     private var activeProfile: Profile? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     /** Serialises writes back to the tun: many queries resolve concurrently. */
     private val writeLock = Mutex()
 
+    /** Serialises bring-up and mode switches. */
+    private val modeLock = Mutex()
+
+    @Volatile private var running = false
+    @Volatile private var nativeMode = false
+    private var dnsObserver: ContentObserver? = null
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        VpnLog.i("onStartCommand action=${intent?.action ?: "null (sticky restart)"} flags=$flags")
+
         when (intent?.action) {
             ACTION_STOP -> {
                 val userInitiated = intent.getBooleanExtra(EXTRA_USER_INITIATED, true)
@@ -127,7 +165,12 @@ class WeqayaVpnService : VpnService() {
     }
 
     private fun start() {
-        if (pump?.isActive == true) return
+        // Already up: a repeat start is the guard or watchdog nudging us after a
+        // settings change, so just make sure we're in the right mode.
+        if (running) {
+            scope.launch { reevaluateMode() }
+            return
+        }
 
         // ── Foreground FIRST, synchronously, before any suspending work. ──
         //
@@ -141,6 +184,7 @@ class WeqayaVpnService : VpnService() {
         // Consent is a precondition of the type we declare, so bail before
         // touching startForeground() if it's gone (revoked while we were dead).
         if (!controller.hasConsent()) {
+            VpnLog.w("start refused: no VPN consent")
             controller.update(ProtectionState.Failed(StopReason.Revoked))
             stopSelf()
             return
@@ -148,8 +192,17 @@ class WeqayaVpnService : VpnService() {
 
         // Generic text: the profile name isn't loaded yet, and it isn't worth
         // the window. The notification is updated with it below.
-        startForegroundCompat(null)
+        //
+        // If this fails there is no tunnel to be had — the process would be
+        // killed for holding a service it never promoted — so give up cleanly
+        // rather than proceeding into a state the system is about to end.
+        if (!startForegroundCompat(null)) {
+            controller.update(ProtectionState.Failed(StopReason.Error))
+            stopSelf()
+            return
+        }
         controller.update(ProtectionState.Connecting)
+        running = true
 
         scope.launch {
             // Read from cache, never the network: a phone that reboots out of
@@ -157,6 +210,8 @@ class WeqayaVpnService : VpnService() {
             val profile = profiles.selectedProfile.first()
             if (profile == null) {
                 // No profile chosen — nothing to protect with. Not an incident.
+                VpnLog.w("start aborted: no profile selected")
+                running = false
                 controller.update(ProtectionState.Off)
                 stopForegroundCompat()
                 stopSelf()
@@ -166,28 +221,157 @@ class WeqayaVpnService : VpnService() {
             // Now that we know the profile, name it in the ongoing notice.
             startForegroundCompat(profile.displayName)
 
-            val descriptor = configure(profile)
-            if (descriptor == null) {
+            val ok = modeLock.withLock { bringUp(profile) }
+            if (!ok) {
+                running = false
                 controller.update(ProtectionState.Failed(StopReason.Error))
                 stopForegroundCompat()
                 stopSelf()
                 return@launch
             }
-            tunnel = descriptor
 
-            val client = DotClient(
-                hostname = profile.dnsHostname,
-                protectSocket = { socket -> protect(socket) },
-                scope = scope,
-            )
-            dot = client
-
-            val since = store.protectionSince.first() ?: System.currentTimeMillis()
-            store.setProtectionSince(since)
-            controller.update(ProtectionState.On(profile, since))
-
-            pump = scope.launch { pump(descriptor, client) }
             heartbeat = scope.launch { heartbeatLoop(profile) }
+            watchPrivateDns()
+        }
+    }
+
+    /**
+     * Bring protection up the right way for how the phone is set right now.
+     *
+     * When the phone's own Private DNS already points at this profile, the
+     * platform does the filtering itself — and keeps doing it even if the app is
+     * removed. A tunnel on top of it would break name lookups device-wide (see
+     * [PrivateDnsDetector]), so in that case the service stays alive for the
+     * heartbeat and the watch, without a tunnel.
+     */
+    private suspend fun bringUp(profile: Profile): Boolean {
+        val since = store.protectionSince.first() ?: System.currentTimeMillis()
+        store.setProtectionSince(since)
+
+        if (privateDns.alreadyProtectedBySystem(profile.dnsHostname)) {
+            nativeMode = true
+            controller.updateAlwaysOn(null)
+            controller.update(ProtectionState.On(profile, since, native = true))
+            VpnLog.i("protected by the phone's Private DNS — no tunnel needed")
+            return true
+        }
+        nativeMode = false
+
+        val descriptor = configure(profile) ?: return false
+        tunnel = descriptor
+        VpnLog.i("tunnel established for ${profile.profileId}")
+
+        val client = DotClient(
+            hostname = profile.dnsHostname,
+            protectSocket = { socket -> protect(socket) },
+            scope = scope,
+        )
+        dot = client
+
+        controller.update(ProtectionState.On(profile, since))
+        publishAlwaysOn()
+
+        pump = scope.launch { pump(descriptor, client) }
+        watchNetwork(client)
+        return true
+    }
+
+    /** Close the tunnel without ending the service — used when switching modes. */
+    private fun tearDownTunnel() {
+        unwatchNetwork()
+        pump?.cancel()
+        pump = null
+        val descriptor = tunnel
+        // Null first, so the pump knows the close was deliberate.
+        tunnel = null
+        runCatching { descriptor?.close() }
+        val client = dot
+        dot = null
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { client?.close() } }
+    }
+
+    private fun publishAlwaysOn() {
+        controller.updateAlwaysOn(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) runCatching { isAlwaysOn }.getOrNull() else null,
+        )
+    }
+
+    /** Switch between tunnel and Private DNS whenever the phone's setting changes. */
+    private fun watchPrivateDns() {
+        if (dnsObserver != null) return
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                scope.launch { reevaluateMode() }
+            }
+        }
+        runCatching {
+            contentResolver.registerContentObserver(Settings.Global.getUriFor("private_dns_mode"), false, observer)
+            contentResolver.registerContentObserver(Settings.Global.getUriFor("private_dns_specifier"), false, observer)
+            dnsObserver = observer
+        }.onFailure { VpnLog.w("could not watch Private DNS", it) }
+    }
+
+    private fun unwatchPrivateDns() {
+        val observer = dnsObserver ?: return
+        dnsObserver = null
+        runCatching { contentResolver.unregisterContentObserver(observer) }
+    }
+
+    private suspend fun reevaluateMode() = modeLock.withLock {
+        val profile = activeProfile ?: return@withLock
+        if (!running) return@withLock
+        val wantNative = privateDns.alreadyProtectedBySystem(profile.dnsHostname)
+        if (wantNative == nativeMode) return@withLock
+        VpnLog.i("Private DNS changed — switching to ${if (wantNative) "native" else "tunnel"}")
+        tearDownTunnel()
+        if (!bringUp(profile)) shutdown(StopReason.Error)
+    }
+
+    /**
+     * Notice when the phone changes network, and drop the upstream connection.
+     *
+     * The tunnel itself survives a handover — the platform keeps the interface —
+     * but the TLS session to the resolver does not, and it dies without closing.
+     * Left alone, every lookup after switching from Wi-Fi to mobile data times out
+     * until something happens to fail a write. That is the "it randomly stops
+     * working" report, and it is invisible in the UI because the tunnel is still
+     * genuinely up.
+     *
+     * Deliberately does not restart the tunnel: reacting to a network blip by
+     * tearing protection down would turn a recoverable hiccup into an outage, and
+     * on a phone that flaps between networks it would never stay up at all.
+     */
+    private fun watchNetwork(client: DotClient) {
+        if (networkCallback != null) return
+        val manager = getSystemService(ConnectivityManager::class.java) ?: return
+
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                scope.launch { client.reconnectOnNetworkChange() }
+            }
+
+            override fun onLost(network: Network) {
+                scope.launch { client.reconnectOnNetworkChange() }
+            }
+        }
+
+        // Guarded: a handful of vendor builds throw from here when the service is
+        // starting during boot, before the connectivity stack is ready. Losing
+        // the callback costs us proactive reconnects, not correctness — the write
+        // failure path still recovers.
+        try {
+            manager.registerDefaultNetworkCallback(callback)
+            networkCallback = callback
+        } catch (e: Exception) {
+            VpnLog.w("could not register the network callback", e)
+        }
+    }
+
+    private fun unwatchNetwork() {
+        val callback = networkCallback ?: return
+        networkCallback = null
+        runCatching {
+            getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(callback)
         }
     }
 
@@ -233,7 +417,7 @@ class WeqayaVpnService : VpnService() {
      * Every line here is load-bearing for the privacy claim; see the note on
      * [addRoute] in particular.
      */
-    private fun configure(profile: Profile): ParcelFileDescriptor? = runCatching {
+    private fun configure(profile: Profile): ParcelFileDescriptor? = try {
         Builder()
             // Shown verbatim in Android's own VPN settings screen, so it has to
             // be the name the user knows us by.
@@ -279,7 +463,18 @@ class WeqayaVpnService : VpnService() {
             // than spinning.
             .setBlocking(true)
             .establish()
-    }.getOrNull()
+            // establish() returns null rather than throwing when the app is no
+            // longer the prepared VPN — a race with another VPN app taking the
+            // slot. Worth its own line in the log: it looks identical to a crash
+            // from the outside, and the fix is completely different.
+            .also { if (it == null) VpnLog.e("establish() returned null — VPN slot lost") }
+    } catch (e: Exception) {
+        // Builder throws IllegalArgumentException on a bad address/route, and
+        // IllegalStateException when consent evaporated between our check and
+        // here. Neither is recoverable, but neither may take the app down.
+        VpnLog.e("failed to build the tunnel: ${e.javaClass.simpleName}", e)
+        null
+    }
 
     /**
      * Read DNS queries off the tunnel, resolve each over DoT, write the answer
@@ -320,7 +515,12 @@ class WeqayaVpnService : VpnService() {
         } catch (e: Exception) {
             // Reaching here with the scope still active means the tunnel died on
             // its own — revoked, or the ROM pulled the rug. That's an incident.
-            if (scope.isActive) shutdown(StopReason.Killed)
+            if (scope.isActive && tunnel === descriptor) {
+                VpnLog.e("tunnel read failed — treating as a kill", e)
+                shutdown(StopReason.Killed)
+            } else {
+                VpnLog.d("pump exited during shutdown (expected)")
+            }
         }
     }
 
@@ -329,20 +529,51 @@ class WeqayaVpnService : VpnService() {
      * Android has already torn the tunnel down by the time this runs.
      */
     override fun onRevoke() {
+        VpnLog.w("onRevoke: consent withdrawn or another VPN took over")
         shutdown(StopReason.Revoked)
         super.onRevoke()
+        // Committed: bring the app straight back so protection is switched on
+        // again, rather than leaving the phone open until someone notices.
+        if (guard.locked) guard.reopenApp()
+    }
+
+    /**
+     * The user swiped the app out of Recents.
+     *
+     * Overridden to do nothing but say so. The base implementation is already a
+     * no-op for a started service and the manifest sets `stopWithTask="false"`,
+     * but leaving this implicit is how the behaviour gets lost: on EMUI and MIUI,
+     * swiping away is the single most common way protection dies, and someone
+     * reading this class needs to see that keeping the tunnel up here is
+     * deliberate and not an oversight.
+     *
+     * Notably we do NOT call stopSelf() — the whole point is that dismissing the
+     * window is not a request to stop protecting the phone.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        VpnLog.i("task removed from Recents — tunnel stays up")
+        // No super call: ComponentCallbacks' default is harmless, but on a few
+        // vendor builds Service.onTaskRemoved is where the ROM expects a stop.
     }
 
     private fun shutdown(reason: StopReason) {
+        VpnLog.i("shutdown reason=$reason")
         val profile = activeProfile
+        running = false
+        nativeMode = false
+        unwatchNetwork()
+        unwatchPrivateDns()
+        controller.updateAlwaysOn(null)
         pump?.cancel()
         pump = null
         heartbeat?.cancel()
         heartbeat = null
 
         // Closing the descriptor is what unblocks the pump's native read().
-        runCatching { tunnel?.close() }
+        // Nulled first so the pump sees the close as deliberate.
+        val descriptor = tunnel
         tunnel = null
+        runCatching { descriptor?.close() }
 
         val client = dot
         dot = null
@@ -388,7 +619,7 @@ class WeqayaVpnService : VpnService() {
      * after the user consents. Callers must have checked [ProtectionController.hasConsent]
      * first, or this throws ForegroundServiceTypeNotAllowedException.
      */
-    private fun startForegroundCompat(profileName: String?) {
+    private fun startForegroundCompat(profileName: String?): Boolean = try {
         notifications.ensureChannels()
         val notification = notifications.foreground(profileName)
 
@@ -401,6 +632,25 @@ class WeqayaVpnService : VpnService() {
         } else {
             startForeground(Notifications.ID_FOREGROUND, notification)
         }
+        true
+    } catch (e: Exception) {
+        // This was an unguarded call, and it is the crash behind "the app closes
+        // the moment I turn protection on". Three distinct throws land here:
+        //
+        //  - ForegroundServiceStartNotAllowedException (API 31+) — a background
+        //    start with no exemption. Hit by the watchdog and by the sticky
+        //    restart after a ROM kill, which is exactly when it hurts most.
+        //  - ForegroundServiceTypeNotAllowedException (API 34+) — the
+        //    systemExempted type without OP_ACTIVATE_VPN, i.e. consent vanished
+        //    between the check above and this line.
+        //  - Vendor-specific SecurityException/RemoteException from OEM
+        //    notification managers. EMUI in particular throws here on builds
+        //    where the notification channel was blocked by the user.
+        //
+        // Every one of them used to reach the default handler and kill the
+        // process. Now the caller stops the service and the UI stays honest.
+        VpnLog.e("startForeground failed: ${e.javaClass.simpleName}", e)
+        false
     }
 
     private fun stopForegroundCompat() {
@@ -413,6 +663,12 @@ class WeqayaVpnService : VpnService() {
     }
 
     override fun onDestroy() {
+        VpnLog.i("service destroyed")
+        // Before cancelling the scope: an unregistered callback leaks a binder
+        // reference that outlives the process's own bookkeeping.
+        unwatchNetwork()
+        unwatchPrivateDns()
+        running = false
         scope.cancel()
         runCatching { tunnel?.close() }
         super.onDestroy()

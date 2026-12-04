@@ -40,40 +40,79 @@ class WatchdogWorker @AssistedInject constructor(
     private val controller: ProtectionController,
     private val profiles: ProfileRepository,
     private val store: WeqayaStore,
+    private val guard: com.weqaya.protect.guard.Guard,
 ) : CoroutineWorker(context, params) {
 
     companion object {
         private const val NAME = "weqaya-watchdog"
 
+        /**
+         * Arm the watchdog.
+         *
+         * Guarded, and the guard is not theoretical: this runs on the very next
+         * line after protection is started from the UI, and
+         * `WorkManager.getInstance` throws `IllegalStateException` if WorkManager
+         * failed to initialise — which is possible here because the manifest
+         * removes its default initialiser so Hilt can supply the worker factory.
+         * Unguarded, that throw arrived a heartbeat after the user tapped Enable
+         * and killed the process, taking the tunnel down with it (the service
+         * shares the app's process). The symptom is exactly "it turns on, then the
+         * app closes and protection goes off".
+         *
+         * A missing watchdog costs us automatic recovery. A crash costs us the
+         * user.
+         */
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<WatchdogWorker>(15, TimeUnit.MINUTES)
-                .setConstraints(
-                    // Restarting the tunnel with no network would just fail and
-                    // burn a wake-up.
-                    Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(),
-                )
-                .build()
+            try {
+                val request = PeriodicWorkRequestBuilder<WatchdogWorker>(15, TimeUnit.MINUTES)
+                    .setConstraints(
+                        // Restarting the tunnel with no network would just fail and
+                        // burn a wake-up.
+                        Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(),
+                    )
+                    .build()
 
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                NAME,
-                // KEEP, not UPDATE: replacing the request on every app open would
-                // reset its 15-minute clock and the watchdog would never fire.
-                ExistingPeriodicWorkPolicy.KEEP,
-                request,
-            )
+                WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                    NAME,
+                    // KEEP, not UPDATE: replacing the request on every app open
+                    // would reset its 15-minute clock and it would never fire.
+                    ExistingPeriodicWorkPolicy.KEEP,
+                    request,
+                )
+            } catch (e: Exception) {
+                VpnLog.e("could not schedule the watchdog", e)
+            }
         }
 
         fun cancel(context: Context) {
-            WorkManager.getInstance(context).cancelUniqueWork(NAME)
+            try {
+                WorkManager.getInstance(context).cancelUniqueWork(NAME)
+            } catch (e: Exception) {
+                VpnLog.e("could not cancel the watchdog", e)
+            }
         }
     }
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = try {
+        restartIfNeeded()
+    } catch (e: Exception) {
+        // A watchdog that crashes is worse than no watchdog: WorkManager backs
+        // the job off exponentially on failure, so one throw can push the next
+        // check hours out. Swallow, log, and let the next tick try again.
+        VpnLog.e("watchdog failed", e)
+        Result.success()
+    }
+
+    private suspend fun restartIfNeeded(): Result {
         // "Should be on" is inferred from the persisted start time, which only
         // exists while the user intends protection to be running. A user who
         // turned it off has no start time, so this can never fight them and turn
         // it back on — which would be a far worse bug than a missed restart.
-        val shouldBeOn = store.protectionSince.first() != null
+        //
+        // The commitment lock overrides that: a locked device must come back even
+        // if something (a revoke, an odd shutdown path) cleared the start time,
+        // because the user has asked us, in advance, to refuse to let it stay off.
+        val shouldBeOn = store.lockedNow() || store.protectionSince.first() != null
         if (!shouldBeOn) return Result.success()
 
         // Already running: nothing to do. The service is idempotent about
@@ -83,11 +122,26 @@ class WatchdogWorker @AssistedInject constructor(
         // Consent may have been revoked while we were dead. Restarting without
         // it would silently fail; the user has to be asked, and only an Activity
         // can ask. Their notification about the stop is what brings them back.
-        if (!controller.hasConsent()) return Result.success()
+        if (!controller.hasConsent()) {
+            VpnLog.w("watchdog: protection should be on but consent is gone")
+            // Committed: put the app in front so it can ask again. Android
+            // allows this while the guard is running; otherwise it's a no-op
+            // and the "protection stopped" notification is the fallback.
+            if (store.lockedNow()) guard.reopenApp()
+            return Result.success()
+        }
 
         if (profiles.selectedProfile.first() == null) return Result.success()
 
-        controller.start()
+        VpnLog.i("watchdog: protection is down — restarting")
+        if (!controller.start()) {
+            // Android 12+ refuses a background foreground-service start unless the
+            // app is exempt from battery optimisation. That exemption is therefore
+            // not cosmetic: without it this line fails every time and the watchdog
+            // — the only recovery path on ROMs that defeat START_STICKY — can never
+            // do its job. The home screen prompts for it for exactly this reason.
+            VpnLog.w("watchdog: start refused, likely no battery-optimisation exemption")
+        }
         return Result.success()
     }
 }

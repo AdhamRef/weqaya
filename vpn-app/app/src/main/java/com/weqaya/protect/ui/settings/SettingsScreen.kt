@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -21,9 +22,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -39,13 +45,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.R
-import com.weqaya.protect.ui.components.TrustCard
+import com.weqaya.protect.ui.components.ProfilePickerSheet
+import com.weqaya.protect.util.formatDuration
 import com.weqaya.protect.ui.theme.Alert500
 import com.weqaya.protect.ui.theme.Ink100
 import com.weqaya.protect.ui.theme.Ink500
@@ -57,6 +67,7 @@ fun SettingsScreen(
     onSignedOut: () -> Unit,
     onOpenFaq: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenSetup: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -106,7 +117,7 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(R.string.dash_status),
+                text = stringResource(R.string.settings_status),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -133,8 +144,66 @@ fun SettingsScreen(
             onClick = viewModel::reconnect,
         )
 
+        SettingsRow(
+            icon = Icons.Filled.Devices,
+            title = stringResource(R.string.settings_setup_devices),
+            onClick = onOpenSetup,
+        )
+
+        // Only for the rare account holding more than one protection. Everyone
+        // else never learns this choice exists, which is the point.
+        if (state.canSwitchProfile) {
+            SettingsRow(
+                icon = Icons.Filled.SwapHoriz,
+                title = stringResource(R.string.profiles_change),
+                onClick = { viewModel.showProfilePicker(true) },
+            )
+        }
+
+        // The only way out of the commitment: ask, wait, then stop.
+        if (state.locked) {
+            val remaining = state.releaseRemainingMs
+            when {
+                remaining == null -> SettingsRow(
+                    icon = Icons.Filled.LockOpen,
+                    title = stringResource(R.string.settings_stop),
+                    tint = Alert500,
+                    onClick = { viewModel.showStopDialog(StopDialog.Request) },
+                )
+                remaining > 0 -> {
+                    NoteRow(stringResource(R.string.stop_pending, formatDuration(remaining)))
+                    SettingsRow(
+                        icon = Icons.Filled.Close,
+                        title = stringResource(R.string.stop_cancel),
+                        onClick = viewModel::cancelStop,
+                    )
+                }
+                else -> {
+                    NoteRow(stringResource(R.string.stop_ready))
+                    SettingsRow(
+                        icon = Icons.Filled.LockOpen,
+                        title = stringResource(R.string.stop_now),
+                        tint = Alert500,
+                        onClick = { viewModel.showStopDialog(StopDialog.Finish) },
+                    )
+                }
+            }
+            state.stopMessage?.let { NoteRow(stringResource(it), color = Alert500) }
+        }
+
         Spacer(Modifier.height(8.dp))
         SectionLabel(stringResource(R.string.settings_help))
+
+        // Only on a phone that has actually crashed. This is the one place a
+        // non-technical user can get us a stack trace without a cable and adb.
+        if (state.lastCrash != null) {
+            SettingsRow(
+                icon = Icons.Filled.BugReport,
+                title = stringResource(R.string.settings_crash_report),
+                tint = Alert500,
+                onClick = { viewModel.showCrash(true) },
+            )
+        }
 
         SettingsRow(
             icon = Icons.AutoMirrored.Filled.HelpOutline,
@@ -153,11 +222,6 @@ fun SettingsScreen(
                     )
                 }
             },
-        )
-        SettingsRow(
-            icon = Icons.Filled.Info,
-            title = stringResource(R.string.settings_about),
-            onClick = onOpenAbout,
         )
 
         Spacer(Modifier.height(8.dp))
@@ -178,18 +242,38 @@ fun SettingsScreen(
             }
         }
 
-        SettingsRow(
-            icon = Icons.AutoMirrored.Filled.Login,
-            title = stringResource(R.string.settings_sign_out),
-            tint = Alert500,
-            onClick = viewModel::askSignOut,
-        )
+        if (state.locked) {
+            // Committed: sign-out would drop protection, so it isn't offered.
+            // Explain why, rather than leave a mysteriously missing button.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = Mint600,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.size(16.dp))
+                Text(
+                    text = stringResource(R.string.settings_locked_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink500,
+                )
+            }
+        } else {
+            SettingsRow(
+                icon = Icons.AutoMirrored.Filled.Login,
+                title = stringResource(R.string.settings_sign_out),
+                tint = Alert500,
+                onClick = viewModel::askSignOut,
+            )
+        }
 
         Spacer(Modifier.height(24.dp))
-
-        Box(Modifier.padding(horizontal = 20.dp)) { TrustCard() }
-
-        Spacer(Modifier.height(16.dp))
 
         Text(
             text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
@@ -198,6 +282,76 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
+        )
+    }
+
+    val crash = state.lastCrash
+    if (state.showCrash && crash != null) {
+        CrashDialog(
+            trace = crash,
+            onShare = {
+                // ACTION_SEND rather than a silent upload: the app's promise is
+                // that it sends nothing on its own, and a crash report is no
+                // exception. The user picks the app and sees the text first.
+                runCatching {
+                    context.startActivity(
+                        Intent.createChooser(
+                            Intent(Intent.ACTION_SEND)
+                                .setType("text/plain")
+                                .putExtra(Intent.EXTRA_SUBJECT, "Weekaya crash")
+                                .putExtra(Intent.EXTRA_TEXT, crash),
+                            null,
+                        ),
+                    )
+                }
+            },
+            onDismiss = { viewModel.showCrash(false) },
+            onClear = viewModel::clearCrash,
+        )
+    }
+
+    if (state.showProfilePicker) {
+        ProfilePickerSheet(
+            profiles = state.profiles,
+            selected = state.selectedProfile,
+            onSelect = viewModel::selectProfile,
+            onDismiss = { viewModel.showProfilePicker(false) },
+        )
+    }
+
+    state.stopDialog?.let { dialog ->
+        AlertDialog(
+            onDismissRequest = { viewModel.showStopDialog(null) },
+            title = {
+                Text(stringResource(if (dialog == StopDialog.Request) R.string.stop_request_title else R.string.stop_now))
+            },
+            text = {
+                Text(
+                    stringResource(
+                        if (dialog == StopDialog.Request) R.string.stop_request_body else R.string.stop_now_body,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.stopBusy,
+                    onClick = {
+                        if (dialog == StopDialog.Request) viewModel.requestStop()
+                        else viewModel.finishStop(context)
+                    },
+                ) {
+                    Text(
+                        stringResource(if (dialog == StopDialog.Request) R.string.stop_request_confirm else R.string.stop_now),
+                        color = Alert500,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.showStopDialog(null) }) {
+                    Text(stringResource(R.string.settings_cancel))
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
         )
     }
 
@@ -224,6 +378,73 @@ fun SettingsScreen(
             containerColor = MaterialTheme.colorScheme.surface,
         )
     }
+}
+
+/**
+ * The recorded stack trace, verbatim and scrollable.
+ *
+ * Shown in Latin/LTR: it's code, and mirroring it would make the frames
+ * unreadable in the one situation where every character matters.
+ */
+@Composable
+private fun CrashDialog(
+    trace: String,
+    onShare: () -> Unit,
+    onDismiss: () -> Unit,
+    onClear: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_crash_report)) },
+        text = {
+            Column {
+                Text(
+                    stringResource(R.string.settings_crash_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink500,
+                )
+                Spacer(Modifier.height(12.dp))
+                Box(
+                    Modifier
+                        .heightIn(max = 260.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Text(
+                            text = trace,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onShare) {
+                Text(
+                    stringResource(R.string.settings_crash_share),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onClear) {
+                Text(stringResource(R.string.settings_crash_clear), color = Ink500)
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.surface,
+    )
+}
+
+@Composable
+private fun NoteRow(text: String, color: Color = Ink500) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = color,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp),
+    )
 }
 
 @Composable

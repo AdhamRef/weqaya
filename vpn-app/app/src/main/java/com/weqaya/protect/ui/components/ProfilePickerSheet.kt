@@ -1,4 +1,4 @@
-package com.weqaya.protect.ui.home
+package com.weqaya.protect.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,11 +32,11 @@ import com.weqaya.protect.ui.theme.Ink500
 import com.weqaya.protect.ui.theme.Mint500
 
 /**
- * Pick which NextDNS profile protects this device.
+ * Pick which protection this device uses.
  *
- * Only reachable when the account holds more than one — a single-profile user
- * (the common case) has it auto-selected and never sees this, keeping the main
- * flow at login → one tap → done.
+ * Reachable only from Settings, and only when the account holds more than one —
+ * which is rare. The whole rest of the app is built as though there is exactly
+ * one protection, because for nearly everyone there is.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -76,22 +76,12 @@ fun ProfilePickerSheet(
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = profile.displayName,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            // The hostname is not a secret — it *is* the public
-                            // DNS address — and showing it is what lets a user
-                            // tell two similarly-named profiles apart.
-                            text = profile.dnsHostname,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Ink500,
-                        )
-                    }
+                    Text(
+                        text = profile.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
                     if (isSelected) {
                         Icon(
                             Icons.Filled.Check,

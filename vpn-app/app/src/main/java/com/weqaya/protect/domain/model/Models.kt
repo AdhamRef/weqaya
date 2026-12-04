@@ -20,6 +20,28 @@ data class Account(
 )
 
 /**
+ * A completed new-user assessment — the answers the website's questionnaire
+ * produces (`Answers` in lib/types.ts), minus everything that only makes sense
+ * on the web: the device picker and its follow-ups exist to tailor a *setup
+ * guide* for machines you aren't holding, and the app has neither. The server
+ * turns this into the account's protection, so every value must match the
+ * website's vocabulary exactly.
+ */
+data class QuestionnaireResult(
+    val audience: String,
+    val block: List<String>,
+    val devices: List<String>,
+    /** NextDNS service ids to block outright, e.g. "tiktok". */
+    val apps: List<String> = emptyList(),
+    val safeSearch: Boolean = true,
+    val blockBypass: Boolean = true,
+    /** Specific sites the person typed in to always block. */
+    val denylist: List<String> = emptyList(),
+    /** Roughly how many people this protection will help. */
+    val beneficiaryCount: Int? = null,
+)
+
+/**
  * What the shield on the home screen shows.
  *
  * Deliberately a sealed hierarchy rather than a boolean: "off", "coming up" and
@@ -38,6 +60,11 @@ sealed interface ProtectionState {
         val profile: Profile,
         /** Epoch millis the tunnel came up — drives "متصل منذ". */
         val since: Long,
+        /**
+         * True when the phone's own Private DNS setting is doing the filtering
+         * and no tunnel is needed (the two can't run together).
+         */
+        val native: Boolean = false,
     ) : ProtectionState
 
     /** The tunnel went down on its own (revoked, killed by the ROM, or crashed). */

@@ -1,11 +1,14 @@
 package com.weqaya.protect.data.repository
 
 import com.weqaya.protect.data.local.WeqayaStore
+import com.weqaya.protect.data.remote.SaveSettingsRequest
 import com.weqaya.protect.data.remote.WeqayaApi
 import com.weqaya.protect.data.remote.apiCall
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.map
 import com.weqaya.protect.domain.model.Profile
+import com.weqaya.protect.domain.model.ProfileSettings
+import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.repository.ProfileRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
@@ -46,4 +49,16 @@ class ProfileRepositoryImpl @Inject constructor(
     override suspend fun select(profile: Profile) {
         store.selectProfile(profile.profileId)
     }
+
+    override suspend fun loadSettings(nextDnsId: String): Outcome<ProfileSettings> =
+        apiCall(json) { api.settings(nextDnsId) }.map { it.settings }
+
+    override suspend fun saveSettings(
+        nextDnsId: String,
+        settings: ProfileSettings,
+    ): Outcome<Unit> =
+        apiCall(json) { api.saveSettings(nextDnsId, SaveSettingsRequest(settings)) }.map { }
+
+    override suspend fun loadGuides(nextDnsId: String): Outcome<List<SetupGuide>> =
+        apiCall(json) { api.guides(nextDnsId) }.map { it.guides }
 }

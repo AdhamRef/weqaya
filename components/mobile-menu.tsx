@@ -132,6 +132,8 @@ export function MobileMenu({
           <div className="space-y-2 border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <Link
               href={SITE.appDownloadUrl}
+              download={SITE.appFileName}
+              prefetch={false}
               onClick={() => setOpen(false)}
               className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-500 px-6 py-3 font-bold text-white shadow-soft transition-colors hover:bg-brand-600 active:scale-[0.98]"
             >

@@ -3,6 +3,9 @@ package com.weqaya.protect.domain.repository
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.model.Profile
+import com.weqaya.protect.domain.model.ProfileSettings
+import com.weqaya.protect.domain.model.QuestionnaireResult
+import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.model.StopReason
 import kotlinx.coroutines.flow.Flow
 
@@ -22,6 +25,18 @@ interface AuthRepository {
     suspend fun login(phone: String, password: String): Outcome<Account>
 
     /**
+     * Create a new account from the questionnaire and sign in. The server also
+     * provisions the NextDNS profile, so on success the profiles endpoint will
+     * return it — the caller signs in exactly as it does after [login].
+     */
+    suspend fun register(
+        name: String,
+        phone: String,
+        password: String,
+        answers: QuestionnaireResult,
+    ): Outcome<Account>
+
+    /**
      * Clear the token and every trace of the session. Local-only: the token is
      * stateless, so there is no server call to make and no failure mode.
      */
@@ -38,6 +53,15 @@ interface ProfileRepository {
     suspend fun refresh(): Outcome<List<Profile>>
 
     suspend fun select(profile: Profile)
+
+    /** Load a profile's current NextDNS settings for the in-app editor. */
+    suspend fun loadSettings(nextDnsId: String): Outcome<ProfileSettings>
+
+    /** Save edited settings back. Locked protections are re-forced server-side. */
+    suspend fun saveSettings(nextDnsId: String, settings: ProfileSettings): Outcome<Unit>
+
+    /** Every device's setup tutorial for this profile (the "تركيب" screen). */
+    suspend fun loadGuides(nextDnsId: String): Outcome<List<SetupGuide>>
 }
 
 /**
@@ -64,4 +88,17 @@ interface DeviceRepository {
 
     /** Epoch millis of the last successful heartbeat, for the dashboard's "آخر مزامنة". */
     val lastSyncAt: Flow<Long?>
+
+    /**
+     * The commitment lock: protection cannot be switched off from within the
+     * app. On by default, and there is no way back to false by design — so this
+     * is an observation, not a setting.
+     */
+    val locked: Flow<Boolean>
+
+    /** False until the person has cleared the first-run welcome screen. */
+    val onboarded: Flow<Boolean>
+
+    /** Remember that the welcome screen has been answered, so it shows once. */
+    suspend fun markOnboarded()
 }

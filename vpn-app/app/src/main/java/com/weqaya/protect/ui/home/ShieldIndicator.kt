@@ -113,7 +113,7 @@ fun ShieldIndicator(
 
     Box(
         modifier = modifier
-            .size(220.dp)
+            .size(184.dp)
             // One node for the whole indicator; children are decorative.
             .semantics(mergeDescendants = true) { contentDescription = status },
         contentAlignment = Alignment.Center,
@@ -121,7 +121,7 @@ fun ShieldIndicator(
         if (isOn) {
             Box(
                 Modifier
-                    .size(200.dp)
+                    .size(168.dp)
                     .scale(haloScale)
                     .alpha(haloAlpha)
                     .clip(CircleShape)
@@ -131,14 +131,14 @@ fun ShieldIndicator(
 
         Box(
             Modifier
-                .size(168.dp)
+                .size(142.dp)
                 .clip(CircleShape)
                 .background(if (isOn) Mint300.copy(alpha = 0.14f) else Ink200.copy(alpha = 0.6f)),
         )
 
         Box(
             Modifier
-                .size(132.dp)
+                .size(112.dp)
                 .clip(CircleShape)
                 .background(
                     if (isOn) {
@@ -153,7 +153,7 @@ fun ShieldIndicator(
                 painter = painterResource(R.drawable.ic_shield),
                 contentDescription = null,
                 tint = glyphColor,
-                modifier = Modifier.size(64.dp),
+                modifier = Modifier.size(54.dp),
             )
         }
     }

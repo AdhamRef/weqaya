@@ -21,27 +21,15 @@ import java.util.concurrent.TimeUnit
 @Composable
 fun formatDuration(millis: Long): String {
     val safe = millis.coerceAtLeast(0)
+    val days = TimeUnit.MILLISECONDS.toDays(safe)
     val hours = TimeUnit.MILLISECONDS.toHours(safe)
     val minutes = TimeUnit.MILLISECONDS.toMinutes(safe) % 60
-    return if (hours > 0) {
+    return if (days > 0) {
+        stringResource(R.string.dash_duration_dh, days.toInt(), (hours % 24).toInt())
+    } else if (hours > 0) {
         stringResource(R.string.dash_duration_hm, hours.toInt(), minutes.toInt())
     } else {
         stringResource(R.string.dash_duration_m, minutes.toInt())
-    }
-}
-
-@Composable
-fun formatLastSync(at: Long?): String {
-    if (at == null) return stringResource(R.string.dash_never)
-
-    val elapsed = (System.currentTimeMillis() - at).coerceAtLeast(0)
-    val minutes = TimeUnit.MILLISECONDS.toMinutes(elapsed)
-    val hours = TimeUnit.MILLISECONDS.toHours(elapsed)
-
-    return when {
-        minutes < 1 -> stringResource(R.string.dash_just_now)
-        hours < 1 -> stringResource(R.string.dash_minutes_ago, minutes.toInt())
-        else -> stringResource(R.string.dash_hours_ago, hours.toInt())
     }
 }
 

@@ -90,7 +90,22 @@ export interface DeviceGuide {
   values?: Record<string, string>;
   /** Marks a guide that points at the personal NextDNS profile. */
   nextDns?: boolean;
+  /** One of the devices the person picked in the questionnaire (vs. every other
+   * device we can also guide them through). */
+  chosen?: boolean;
 }
+
+/** Every device we have a guide for, in display order (router last). */
+export const ALL_DEVICES: Device[] = ["windows", "mac", "android", "iphone", "router"];
+
+/**
+ * The fix for "blocking doesn't work" on a manual-DNS device whose network has no
+ * IPv6: the per-profile IPv4 pair only applies the profile to a *linked* public
+ * IP, and this one-tap link links the network it's opened from. Dropped by the
+ * builder when the link is unknown (see setup-guides.ts).
+ */
+const LINK_IP_TIP =
+  "تأكّد من إدخال العناوين كما هي بالضبط. إن كانت شبكتك لا تدعم IPv6، افتح هذا الرابط مرة واحدة من نفس الشبكة لتربطها بحمايتك: {{linkIp}} (وكرّر فتحه إذا توقّف الحجب لاحقًا). وإن بقيت المشكلة تواصل معنا وسنساعدك.";
 
 // The tail shared by every Windows flow: once the adapter list is open, reaching
 // DNS through IPv4 properties is identical on Windows 7/8/10/11.
@@ -435,7 +450,7 @@ const NEXTDNS_MAC_GUIDE: RawDeviceGuide = {
   troubleshooting: [
     {
       q: "الحجب لا يعمل؟",
-      a: "تأكّد من إدخال عنواني IPv6 بالضبط. إن كانت شبكتك لا تدعم IPv6، فالأفضل ضبط الحماية من الراوتر، أو تواصل معنا وسنساعدك.",
+      a: LINK_IP_TIP,
     },
   ],
 };
@@ -535,7 +550,7 @@ const NEXTDNS_IPHONE_GUIDE: RawDeviceGuide = {
   troubleshooting: [
     {
       q: "الحجب لا يعمل؟",
-      a: "تأكّد من إدخال عنواني IPv6 بالضبط. إن كانت شبكتك لا تدعم IPv6، فالأفضل ضبط الحماية من الراوتر، أو تواصل معنا وسنساعدك.",
+      a: LINK_IP_TIP,
     },
     {
       q: "الحماية تتوقف خارج المنزل؟",
@@ -594,7 +609,7 @@ function nextDnsWindowsGuide(version: WindowsVersion): RawDeviceGuide {
       ...base.troubleshooting,
       {
         q: "الحجب لا يعمل؟",
-        a: "تأكّد من إدخال عنواني IPv6 بالضبط. إن كانت شبكتك لا تدعم IPv6، فالأفضل ضبط الحماية من الراوتر، أو تواصل معنا وسنساعدك.",
+        a: LINK_IP_TIP,
       },
     ],
   };
@@ -702,7 +717,7 @@ export function orderedGuides(
     nextDnsDevices?: Device[];
   },
 ): DeviceGuide[] {
-  const order: Device[] = ["windows", "mac", "android", "iphone", "router"];
+  const order = ALL_DEVICES;
   const nextDnsSet = new Set(options?.nextDnsDevices ?? []);
   // Windows and Mac are used in English here, so their guides always render with
   // the English button names (the English guide is the original); other devices

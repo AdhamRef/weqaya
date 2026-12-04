@@ -25,6 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,13 +44,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weqaya.protect.R
-import com.weqaya.protect.ui.components.LoadingDots
+import com.weqaya.protect.ui.components.GradientButton
 import com.weqaya.protect.ui.components.TrustCard
+import com.weqaya.protect.ui.components.auroraBackground
 import com.weqaya.protect.ui.theme.Ink500
 
 @Composable
 fun LoginScreen(
     onSignedIn: () -> Unit,
+    onCreateAccount: () -> Unit,
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -62,7 +65,7 @@ fun LoginScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .auroraBackground()
             .verticalScroll(rememberScrollState())
             // Without this the keyboard covers the submit button on short screens
             // — and these are budget phones with short screens.
@@ -95,19 +98,14 @@ fun LoginScreen(
 
         Spacer(Modifier.height(32.dp))
 
-        OutlinedTextField(
-            value = state.phone,
-            onValueChange = viewModel::onPhoneChange,
-            label = { Text(stringResource(R.string.login_phone_label)) },
-            singleLine = true,
+        PhoneField(
+            country = state.country,
+            national = state.national,
+            onCountryChange = viewModel::onCountryChange,
+            onNationalChange = viewModel::onNationalChange,
             enabled = !state.loading,
             isError = state.errorRes != null,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Phone,
-                imeAction = ImeAction.Next,
-            ),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth(),
+            imeAction = ImeAction.Next,
         )
 
         Spacer(Modifier.height(16.dp))
@@ -168,41 +166,35 @@ fun LoginScreen(
 
         Spacer(Modifier.height(24.dp))
 
-        Button(
+        GradientButton(
+            text = stringResource(R.string.login_submit),
             onClick = {
                 keyboard?.hide()
                 viewModel.submit()
             },
             enabled = state.canSubmit,
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = Color.White,
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-        ) {
-            if (state.loading) {
-                LoadingDots(color = Color.White)
-            } else {
-                Text(
-                    text = stringResource(R.string.login_submit),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        Text(
-            text = stringResource(R.string.login_no_account),
-            style = MaterialTheme.typography.bodySmall,
-            color = Ink500,
-            textAlign = TextAlign.Center,
+            loading = state.loading,
         )
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(8.dp))
+
+        // The way out for someone who tapped the wrong answer on the welcome
+        // screen — or never saw it. Without this the only path to an account was
+        // a URL they'd have to type into a browser.
+        TextButton(
+            onClick = onCreateAccount,
+            enabled = !state.loading,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = stringResource(R.string.login_create_account),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        Spacer(Modifier.height(28.dp))
 
         // On the login screen before anything is asked of them: the reassurance
         // has to land before the VPN dialog does, not after.

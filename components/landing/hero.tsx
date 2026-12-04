@@ -57,6 +57,8 @@ export function Hero() {
           <div className="mt-6 flex flex-col items-center gap-3 sm:mt-8 lg:items-start">
             <ButtonLink
               href={SITE.appDownloadUrl}
+              download={SITE.appFileName}
+              prefetch={false}
               size="lg"
               className="group w-full sm:w-auto cursor-pointer relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[linear-gradient(120deg,var(--color-brand-500),var(--color-teal-400)_55%,var(--color-mint-400))] bg-size-[200%_auto] px-7 py-3 text-base font-semibold text-white shadow-[0_12px_34px_-10px_rgba(76,160,168,0.8)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_18px_42px_-10px_rgba(76,160,168,0.95)] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-40 disabled:shadow-none"
             >

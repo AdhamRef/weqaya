@@ -22,6 +22,7 @@ import {
   MonitorSmartphone,
   Clock,
   ListChecks,
+  LayoutGrid,
 } from "lucide-react";
 import { Icon } from "@/components/icon";
 import { LogoMark } from "@/components/ui/logo";
@@ -58,16 +59,25 @@ export function Activation({
 }) {
   // Non-router devices bind to the personal NextDNS profile — those are the ones
   // whose live activity we can detect automatically.
-  const autoLabels = guides
-    .filter((g) => g.device !== "router")
-    .map((g) => g.label);
-  const canAutoDetect = Boolean(nextDnsId) && autoLabels.length > 0;
-
   const router = useRouter();
 
   const [done, setDone] = useState<Record<string, boolean[]>>(() =>
     Object.fromEntries(guides.map((g) => [g.device, g.steps.map(() => false)])),
   );
+
+  // Every device is offered, but progress is measured against the ones the
+  // person actually picked (all of them, for older answers with no pick).
+  const picked = guides.filter((g) => g.chosen);
+  const core = picked.length > 0 ? picked : guides;
+  const others = picked.length > 0 ? guides.filter((g) => !g.chosen) : [];
+
+  // The devices we wait to see come alive: the ones they worked on, else the
+  // ones they picked. (The router never binds the profile, so it's excluded.)
+  const touched = guides.filter((g) => done[g.device].some(Boolean));
+  const autoLabels = (touched.length > 0 ? touched : core)
+    .filter((g) => g.device !== "router")
+    .map((g) => g.label);
+  const canAutoDetect = Boolean(nextDnsId) && autoLabels.length > 0;
   const [view, setView] = useState<"setup" | "verify" | "detect" | "success">(
     "setup",
   );
@@ -86,14 +96,14 @@ export function Activation({
   // the gate that unlocks the final verify/apply action.
   const [confirmed, setConfirmed] = useState(false);
 
-  const allComplete = guides.every((g) => done[g.device].every(Boolean));
+  const allComplete = core.every((g) => done[g.device].every(Boolean));
   // At least one device fully finished its tutorial — enough to let the user
   // confirm (they may only care about some devices). Once every device is done
   // the attestation is implied, so the checkbox is auto-checked and locked.
   const anyComplete = guides.some((g) => done[g.device].every(Boolean));
   const readyToApply = allComplete || confirmed;
   // How many devices are fully set up — drives the chooser's progress overview.
-  const devicesDone = guides.filter((g) => done[g.device].every(Boolean)).length;
+  const devicesDone = core.filter((g) => done[g.device].every(Boolean)).length;
 
   function scrollUp() {
     requestAnimationFrame(() =>
@@ -139,6 +149,94 @@ export function Activation({
   function backToChooser() {
     setChosen(null);
     scrollUp();
+  }
+
+  function renderDevice(g: DeviceGuide) {
+    const total = g.steps.length;
+    const count = done[g.device].filter(Boolean).length;
+    const complete = count === total;
+    const started = count > 0 && !complete;
+    return (
+      <button
+        key={g.device}
+        type="button"
+        onClick={() => openDevice(guides.indexOf(g))}
+        className={cn(
+          "group relative flex w-full items-center gap-4 overflow-hidden rounded-3xl border-2 p-4 text-right shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-lift active:scale-[0.99] sm:gap-5 sm:p-5",
+          complete
+            ? "border-mint-300 bg-mint-50/60"
+            : "border-border bg-white hover:border-brand-300",
+        )}
+      >
+        {/* Status spine on the leading (right) edge. */}
+        <span
+          className={cn(
+            "absolute inset-y-0 right-0 w-1.5 transition-colors",
+            complete
+              ? "bg-mint-400"
+              : started
+                ? "bg-brand-400"
+                : "bg-transparent",
+          )}
+        />
+
+        <span
+          className={cn(
+            "flex size-12 shrink-0 items-center justify-center rounded-2xl transition-colors sm:size-16",
+            complete
+              ? "bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-soft"
+              : "bg-brand-50 text-brand-600 group-hover:bg-brand-100",
+          )}
+        >
+          {complete ? (
+            <CheckCheck className="size-6 sm:size-8" />
+          ) : (
+            <Icon name={g.icon} className="size-6 sm:size-8" />
+          )}
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-lg font-extrabold text-brand-800 sm:text-xl">
+              {g.label}
+            </span>
+            {complete && (
+              <span className="rounded-full bg-mint-100 px-2.5 py-0.5 text-xs font-extrabold text-mint-700">
+                جاهز ✓
+              </span>
+            )}
+            {started && (
+              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-700">
+                قيد الإعداد
+              </span>
+            )}
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-bold text-ink-400">
+            <span className="inline-flex items-center gap-1">
+              <ListChecks className="size-4" />
+              <span className="font-latin">{total}</span> خطوات
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Clock className="size-4" />
+              حوالي <span className="font-latin">{g.minutes}</span>{" "}
+              دقيقة
+            </span>
+          </div>
+        </div>
+
+        {/* Trailing action — a clear per-device CTA, not a bare arrow. */}
+        {complete ? (
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-mint-400 text-white shadow-soft">
+            <Check className="size-5" strokeWidth={3} />
+          </span>
+        ) : (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-500 px-4 py-2.5 text-sm font-bold text-white shadow-soft transition-colors group-hover:bg-brand-600">
+            {started ? "أكمل" : "أحمي هذا الجهاز"}
+            <ChevronLeft className="size-4" />
+          </span>
+        )}
+      </button>
+    );
   }
 
   if (view === "success") return <SuccessScreen />;
@@ -229,99 +327,32 @@ export function Activation({
               </h2>
               <span className="text-sm font-bold text-ink-400">
                 <span className="font-latin">{devicesDone}</span> /{" "}
-                <span className="font-latin">{guides.length}</span> جاهز
+                <span className="font-latin">{core.length}</span> جاهز
               </span>
             </div>
             <div className="space-y-3">
-              {guides.map((g, i) => {
-                const total = g.steps.length;
-                const count = done[g.device].filter(Boolean).length;
-                const complete = count === total;
-                const started = count > 0 && !complete;
-                return (
-                  <button
-                    key={g.device}
-                    type="button"
-                    onClick={() => openDevice(i)}
-                    className={cn(
-                      "group relative flex w-full items-center gap-4 overflow-hidden rounded-3xl border-2 p-4 text-right shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-lift active:scale-[0.99] sm:gap-5 sm:p-5",
-                      complete
-                        ? "border-mint-300 bg-mint-50/60"
-                        : "border-border bg-white hover:border-brand-300",
-                    )}
-                  >
-                    {/* Status spine on the leading (right) edge. */}
-                    <span
-                      className={cn(
-                        "absolute inset-y-0 right-0 w-1.5 transition-colors",
-                        complete
-                          ? "bg-mint-400"
-                          : started
-                            ? "bg-brand-400"
-                            : "bg-transparent",
-                      )}
-                    />
-
-                    <span
-                      className={cn(
-                        "flex size-12 shrink-0 items-center justify-center rounded-2xl transition-colors sm:size-16",
-                        complete
-                          ? "bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-soft"
-                          : "bg-brand-50 text-brand-600 group-hover:bg-brand-100",
-                      )}
-                    >
-                      {complete ? (
-                        <CheckCheck className="size-6 sm:size-8" />
-                      ) : (
-                        <Icon name={g.icon} className="size-6 sm:size-8" />
-                      )}
-                    </span>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-lg font-extrabold text-brand-800 sm:text-xl">
-                          {g.label}
-                        </span>
-                        {complete && (
-                          <span className="rounded-full bg-mint-100 px-2.5 py-0.5 text-xs font-extrabold text-mint-700">
-                            جاهز ✓
-                          </span>
-                        )}
-                        {started && (
-                          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-700">
-                            قيد الإعداد
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-bold text-ink-400">
-                        <span className="inline-flex items-center gap-1">
-                          <ListChecks className="size-4" />
-                          <span className="font-latin">{total}</span> خطوات
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="size-4" />
-                          حوالي <span className="font-latin">{g.minutes}</span>{" "}
-                          دقيقة
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Trailing action — a clear per-device CTA, not a bare arrow. */}
-                    {complete ? (
-                      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-mint-400 text-white shadow-soft">
-                        <Check className="size-5" strokeWidth={3} />
-                      </span>
-                    ) : (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-500 px-4 py-2.5 text-sm font-bold text-white shadow-soft transition-colors group-hover:bg-brand-600">
-                        {started ? "أكمل" : "أحمي هذا الجهاز"}
-                        <ChevronLeft className="size-4" />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+              {core.map((g) => renderDevice(g))}
             </div>
           </div>
+
+          {/* Everything else we can guide them through — a new laptop, the
+              home router — without having to redo the questionnaire. */}
+          {others.length > 0 && (
+            <div className="mt-8">
+              <div className="mb-3">
+                <h2 className="flex items-center gap-2 text-lg font-extrabold text-brand-800">
+                  <LayoutGrid className="size-5 text-brand-500" />
+                  أجهزة أخرى
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-ink-500">
+                  عندك جهاز آخر؟ نفس الحماية تعمل عليه أيضًا — اختره واتبع الخطوات.
+                </p>
+              </div>
+              <div className="space-y-3">
+                {others.map((g) => renderDevice(g))}
+              </div>
+            </div>
+          )}
 
           {/* Progress + confirmation — moved BELOW the devices. Ticking it (or
               finishing every device) flips the whole card to a success state and
@@ -343,12 +374,12 @@ export function Activation({
               disabled={!anyComplete || allComplete}
               onChange={() => setConfirmed((v) => !v)}
             />
-            <ProgressRing value={devicesDone} total={guides.length} />
+            <ProgressRing value={devicesDone} total={core.length} />
             <div className="min-w-0 flex-1">
               <div className="text-lg font-extrabold text-brand-800 sm:text-xl">
                 {allComplete
                   ? "كل أجهزتك جاهزة 🎉"
-                  : `${devicesDone} من ${guides.length} أجهزة جاهزة`}
+                  : `${devicesDone} من ${core.length} أجهزة جاهزة`}
               </div>
               <p className="mt-1 text-sm leading-6 text-ink-500">
                 {!anyComplete
@@ -570,7 +601,9 @@ function Wizard({
             {guide.troubleshooting.map((t) => (
               <div key={t.q}>
                 <p className="font-bold text-brand-800">{t.q}</p>
-                <p className="mt-1 text-sm leading-7 text-ink-500">{t.a}</p>
+                <p className="mt-1 text-sm leading-7 text-ink-500">
+                  <StepText text={t.a} values={guide.values} />
+                </p>
               </div>
             ))}
             <Link

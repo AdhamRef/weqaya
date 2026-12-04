@@ -1,13 +1,22 @@
 package com.weqaya.protect.ui.home
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.weqaya.protect.data.local.WeqayaStore
 import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProtectionState
 import com.weqaya.protect.domain.repository.AuthRepository
-import com.weqaya.protect.domain.repository.DeviceRepository
 import com.weqaya.protect.domain.repository.ProfileRepository
+import com.weqaya.protect.guard.Guard
+import com.weqaya.protect.vpn.OemPowerManager
 import com.weqaya.protect.vpn.PrivateDnsDetector
 import com.weqaya.protect.vpn.ProtectionController
 import com.weqaya.protect.vpn.WatchdogWorker
@@ -22,152 +31,170 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * What the phone's own Private DNS setting is doing to us.
- *
- * Surfaced in the UI because in [PrivateDnsDetector.Mode.Strict] the platform
- * overrides our resolver and DNS breaks device-wide — a failure the user would
- * otherwise experience as "وقاية broke my internet", with no way to connect the
- * two.
- */
-sealed interface DnsConflict {
-    data object None : DnsConflict
-
-    /** Private DNS points somewhere else; it wins and we're bypassed. */
-    data class Conflicting(val hostname: String) : DnsConflict
-
-    /** Private DNS already points at this profile — protection is on natively. */
-    data object AlreadyProtected : DnsConflict
-}
-
 data class HomeUiState(
     val protection: ProtectionState = ProtectionState.Off,
     val account: Account? = null,
-    val profiles: List<Profile> = emptyList(),
     val selected: Profile? = null,
-    val lastSyncAt: Long? = null,
-    val dnsConflict: DnsConflict = DnsConflict.None,
+    val dnsConflict: Boolean = false,
+    val locked: Boolean = true,
+
+    /* ── Strength checklist ── */
+    val adminActive: Boolean = false,
+    val guardEnabled: Boolean = false,
     val batteryUnrestricted: Boolean = true,
-    val showProfilePicker: Boolean = false,
+    /** The maker's name when its ROM has its own app-killer; null otherwise. */
+    val vendorLabel: String? = null,
+    val vendorDone: Boolean = false,
+    val alwaysOn: Boolean = false,
+    /** Private DNS points at this profile: protection outlives the app. */
+    val nativeDns: Boolean = false,
+    val dialog: HomeDialog? = null,
 ) {
     val hasProfile: Boolean get() = selected != null
     val isOn: Boolean get() = protection is ProtectionState.On
+    val hasFailed: Boolean get() = protection is ProtectionState.Failed
 }
+
+enum class HomeDialog { Guard, AlwaysOn, Dns }
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val controller: ProtectionController,
     private val profileRepo: ProfileRepository,
-    private val deviceRepo: DeviceRepository,
     private val auth: AuthRepository,
     private val privateDns: PrivateDnsDetector,
+    private val oem: OemPowerManager,
+    private val store: WeqayaStore,
+    val guard: Guard,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(HomeUiState())
 
     val state: StateFlow<HomeUiState> = combine(
         controller.state,
-        profileRepo.cachedProfiles,
         profileRepo.selectedProfile,
         auth.account,
-        deviceRepo.lastSyncAt,
-    ) { protection, profiles, selected, account, lastSync ->
-        Quint(protection, profiles, selected, account, lastSync)
-    }.combine(local) { data, ui ->
+        controller.alwaysOn,
+        local,
+    ) { protection, selected, account, alwaysOn, ui ->
         ui.copy(
-            protection = data.protection,
-            profiles = data.profiles,
-            selected = data.selected,
-            account = data.account,
-            lastSyncAt = data.lastSync,
+            protection = protection,
+            selected = selected,
+            account = account,
+            alwaysOn = alwaysOn == true || ui.alwaysOn,
         )
     }.stateIn(
         scope = viewModelScope,
-        // Keep collecting for 5s past the last subscriber so a rotation or a
-        // trip to Settings doesn't tear down and re-run the whole chain.
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = HomeUiState(),
     )
 
-    private data class Quint(
-        val protection: ProtectionState,
-        val profiles: List<Profile>,
-        val selected: Profile?,
-        val account: Account?,
-        val lastSync: Long?,
-    )
-
     init {
         refresh()
-    }
-
-    /**
-     * Re-read the things that can change while we're backgrounded.
-     *
-     * Called on every resume, not just at start: the user may have flipped
-     * Private DNS or the battery exemption in system settings and come straight
-     * back, and a stale warning is worse than none.
-     */
-    fun onResume() {
-        checkEnvironment()
-    }
-
-    private fun checkEnvironment() {
+        viewModelScope.launch { store.locked.collect { v -> local.update { it.copy(locked = v) } } }
+        viewModelScope.launch { store.vendorDone.collect { v -> local.update { it.copy(vendorDone = v) } } }
+        // Before API 29 Always-on can't be read back, so a visit counts.
         viewModelScope.launch {
-            val profile = profileRepo.selectedProfile.first()
-            val conflict = when {
-                profile == null -> DnsConflict.None
-                privateDns.alreadyProtectedBySystem(profile.dnsHostname) -> DnsConflict.AlreadyProtected
-                privateDns.conflictsWith(profile.dnsHostname) ->
-                    DnsConflict.Conflicting(privateDns.strictHostname().orEmpty())
-                else -> DnsConflict.None
-            }
-            local.update {
-                it.copy(
-                    dnsConflict = conflict,
-                    batteryUnrestricted = deviceRepo.isBatteryOptimizationDisabled(),
-                )
+            store.alwaysOnDone.collect { v ->
+                local.update { it.copy(alwaysOn = v && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) }
             }
         }
     }
+
+    /** Re-read everything the user may have changed in system settings. */
+    fun onResume() = checkEnvironment()
 
     fun refresh() {
         checkEnvironment()
         viewModelScope.launch { profileRepo.refresh() }
     }
 
-    /**
-     * Called once consent is in hand — [ProtectionController.start] would fail
-     * without it, so the UI must run the system dialog first.
-     */
-    fun enableProtection(context: android.content.Context) {
-        controller.start()
-        // Arm the watchdog alongside the tunnel, not at app start: there's
-        // nothing to watch until the user has actually asked for protection.
-        WatchdogWorker.schedule(context)
-    }
-
-    fun disableProtection(context: android.content.Context) {
-        controller.stop(userInitiated = true)
-        // Stop the watchdog too, or it would dutifully turn protection back on
-        // within 15 minutes and the user would think the app ignored them.
-        WatchdogWorker.cancel(context)
-    }
-
-    fun showProfilePicker(show: Boolean) = local.update { it.copy(showProfilePicker = show) }
-
-    fun selectProfile(profile: Profile) {
+    private fun checkEnvironment() {
         viewModelScope.launch {
-            profileRepo.select(profile)
-            local.update { it.copy(showProfilePicker = false) }
-            // Switching profiles while protected must rebuild the tunnel: the
-            // DoT hostname is baked into the live connection, so without this the
-            // user would see the new profile named on screen while the old one
-            // was still doing the filtering.
-            if (controller.state.value is ProtectionState.On) {
-                controller.stop(userInitiated = true)
-                controller.start()
+            val profile = profileRepo.selectedProfile.first()
+            local.update {
+                it.copy(
+                    dnsConflict = profile != null && privateDns.conflictsWith(profile.dnsHostname),
+                    nativeDns = profile != null && privateDns.alreadyProtectedBySystem(profile.dnsHostname),
+                    adminActive = guard.isAdminActive(),
+                    guardEnabled = guard.isGuardEnabled(),
+                    batteryUnrestricted = oem.isIgnoringBatteryOptimizations(),
+                    vendorLabel = oem.vendor.label.takeIf { _ -> oem.needsAutoStartHelp },
+                )
             }
         }
     }
+
+    /* ── Protection on / off ── */
+
+    /** Call once VPN consent is in hand. */
+    fun enableProtection(context: Context) {
+        controller.start()
+        WatchdogWorker.schedule(context)
+    }
+
+    /** Only possible once the commitment has been lifted. */
+    fun disableProtection(context: Context) {
+        if (state.value.locked) return
+        controller.stop(userInitiated = true)
+        WatchdogWorker.cancel(context)
+    }
+
+    fun relock() {
+        viewModelScope.launch { guard.relock() }
+    }
+
+    /* ── Strength steps ── */
+
+    fun openAdmin(activity: Context) {
+        guard.allowSetupScreens()
+        runCatching { activity.startActivity(guard.adminIntent()) }
+    }
+
+    fun openGuardSettings(activity: Context) {
+        local.update { it.copy(dialog = null) }
+        guard.allowSetupScreens()
+        runCatching { activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+    }
+
+    fun openAppInfo(activity: Context) {
+        guard.allowSetupScreens()
+        runCatching {
+            activity.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}")),
+            )
+        }
+    }
+
+    fun requestBatteryExemption(activity: Context) {
+        guard.allowSetupScreens()
+        oem.requestIgnoreBatteryOptimizations(activity)
+    }
+
+    fun openVendorSettings(activity: Context) {
+        guard.allowSetupScreens()
+        oem.openAutoStartSettings(activity)
+        viewModelScope.launch { store.setVendorDone() }
+    }
+
+    fun openAlwaysOn(activity: Context) {
+        local.update { it.copy(dialog = null) }
+        guard.allowSetupScreens()
+        runCatching { activity.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
+        viewModelScope.launch { store.setAlwaysOnDone() }
+    }
+
+    /** Copy the profile's name, then take the user to network settings. */
+    fun openPrivateDns(activity: Context) {
+        local.update { it.copy(dialog = null) }
+        val host = state.value.selected?.dnsHostname ?: return
+        runCatching {
+            activity.getSystemService(ClipboardManager::class.java)
+                ?.setPrimaryClip(ClipData.newPlainText("Weekaya", host))
+        }
+        guard.allowSetupScreens()
+        runCatching { activity.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
+    }
+
+    fun showDialog(dialog: HomeDialog?) = local.update { it.copy(dialog = dialog) }
 }

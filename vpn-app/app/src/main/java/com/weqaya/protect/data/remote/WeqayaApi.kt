@@ -1,11 +1,15 @@
 package com.weqaya.protect.data.remote
 
+import com.weqaya.protect.domain.model.ProfileSettings
+import com.weqaya.protect.domain.model.SetupGuide
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.Path
 
 /*
   The Weqaya mobile API.
@@ -25,6 +29,32 @@ data class AccountDto(val id: String, val name: String, val phone: String)
 
 @Serializable
 data class LoginResponse(val token: String, val user: AccountDto)
+
+/**
+ * The full assessment, in the website's own vocabulary — the server validates
+ * every field against the same allow-lists the web questionnaire uses. Optional
+ * fields are omitted rather than sent empty (`encodeDefaults` is off), so an
+ * answer the person never reached never overrides a server default.
+ */
+@Serializable
+data class QuestionnaireAnswers(
+    val audience: String,
+    val block: List<String>,
+    val devices: List<String>,
+    val apps: List<String> = emptyList(),
+    val safeSearch: Boolean = true,
+    val blockBypass: Boolean = true,
+    val denylist: List<String> = emptyList(),
+    val beneficiaryCount: Int? = null,
+)
+
+@Serializable
+data class RegisterRequest(
+    val name: String,
+    val phone: String,
+    val password: String,
+    val answers: QuestionnaireAnswers,
+)
 
 @Serializable
 data class ProfileDto(
@@ -65,6 +95,15 @@ data class ProtectionStoppedRequest(
 )
 
 @Serializable
+data class SettingsResponse(val name: String? = null, val settings: ProfileSettings)
+
+@Serializable
+data class SaveSettingsRequest(val settings: ProfileSettings)
+
+@Serializable
+data class GuidesResponse(val guides: List<SetupGuide> = emptyList())
+
+@Serializable
 data class ApiErrorBody(val error: ApiErrorDetail? = null)
 
 @Serializable
@@ -80,8 +119,23 @@ interface WeqayaApi {
     @POST("api/mobile/login")
     suspend fun login(@Body body: LoginRequest): Response<LoginResponse>
 
+    @POST("api/mobile/register")
+    suspend fun register(@Body body: RegisterRequest): Response<LoginResponse>
+
     @GET("api/mobile/profiles")
     suspend fun profiles(): Response<ProfilesResponse>
+
+    @GET("api/mobile/profiles/{id}/settings")
+    suspend fun settings(@Path("id") id: String): Response<SettingsResponse>
+
+    @PATCH("api/mobile/profiles/{id}/settings")
+    suspend fun saveSettings(
+        @Path("id") id: String,
+        @Body body: SaveSettingsRequest,
+    ): Response<Unit>
+
+    @GET("api/mobile/profiles/{id}/guides")
+    suspend fun guides(@Path("id") id: String): Response<GuidesResponse>
 
     @POST("api/mobile/heartbeat")
     suspend fun heartbeat(@Body body: HeartbeatRequest): Response<HeartbeatResponse>

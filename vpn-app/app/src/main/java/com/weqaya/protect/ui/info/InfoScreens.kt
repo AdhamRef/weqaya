@@ -135,8 +135,6 @@ fun FaqScreen(onBack: () -> Unit) {
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
-        Spacer(Modifier.height(24.dp))
-        TrustCard()
     }
 }
 
@@ -175,7 +173,5 @@ fun AboutScreen(onBack: () -> Unit) {
         ) {
             Text(stringResource(R.string.about_website))
         }
-        Spacer(Modifier.height(24.dp))
-        TrustCard()
     }
 }

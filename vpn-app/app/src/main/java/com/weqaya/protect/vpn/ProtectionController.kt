@@ -3,6 +3,7 @@ package com.weqaya.protect.vpn
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
+import androidx.core.content.ContextCompat
 import com.weqaya.protect.domain.model.ProtectionState
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +37,18 @@ class ProtectionController @Inject constructor(
         _state.value = state
     }
 
+    private val _alwaysOn = MutableStateFlow<Boolean?>(null)
+
+    /**
+     * Whether Android itself keeps the tunnel up ("Always-on VPN"). Null when it
+     * can't be known — before API 29, or while no tunnel is running.
+     */
+    val alwaysOn: StateFlow<Boolean?> = _alwaysOn.asStateFlow()
+
+    internal fun updateAlwaysOn(value: Boolean?) {
+        _alwaysOn.value = value
+    }
+
     /**
      * Whether Android will let us start the tunnel without asking the user.
      *
@@ -46,24 +59,70 @@ class ProtectionController @Inject constructor(
      */
     fun consentIntent(): Intent? = VpnService.prepare(context)
 
-    fun hasConsent(): Boolean = consentIntent() == null
-
-    fun start() {
-        context.startService(
-            Intent(context, WeqayaVpnService::class.java).setAction(WeqayaVpnService.ACTION_START),
-        )
+    /**
+     * Whether the VPN app-op is already held.
+     *
+     * Defaults to **false** if `prepare()` throws — seen on vendor builds with a
+     * stubbed VPN subsystem. False is the only safe default: the foreground
+     * service type we declare is granted only alongside this op, so a wrong
+     * `true` turns into a `ForegroundServiceTypeNotAllowedException` crash a
+     * moment later. False instead sends the user through the consent dialog,
+     * where the platform can say no out loud.
+     */
+    fun hasConsent(): Boolean = try {
+        consentIntent() == null
+    } catch (e: Exception) {
+        VpnLog.e("VpnService.prepare threw; assuming no consent", e)
+        false
     }
+
+    /**
+     * Start the tunnel.
+     *
+     * `startForegroundService`, never `startService`. The difference is not
+     * stylistic and it was the bug behind "the app closes right after I turn
+     * protection on":
+     *
+     *  - From API 26, plain `startService` from a process that isn't foreground
+     *    throws `IllegalStateException`. Both callers that matter most — the
+     *    watchdog and the boot receiver — are background by definition, so the
+     *    recovery paths were throwing on every phone, and the throw surfaced as
+     *    the app disappearing.
+     *  - `startForegroundService` also opens the short grace window in which the
+     *    system expects `startForeground()` and won't reap the process. Plain
+     *    `startService` grants no such window, so a ROM that was mid-cleanup
+     *    could kill us between the two calls.
+     *
+     * The call can still legitimately fail (Android 12+ refuses a background
+     * start without an exemption — see [OemPowerManager]), so it is guarded: a
+     * failed start must leave the UI honest, never crash the process.
+     *
+     * @return true when the service was asked to start.
+     */
+    fun start(): Boolean = dispatch(
+        Intent(context, WeqayaVpnService::class.java).setAction(WeqayaVpnService.ACTION_START),
+    )
 
     /**
      * @param userInitiated separates "the user turned it off" from "it died".
      * Only the latter is an incident worth alerting a parent about, and getting
      * this wrong in either direction destroys trust in the alerts.
      */
-    fun stop(userInitiated: Boolean = true) {
-        context.startService(
-            Intent(context, WeqayaVpnService::class.java)
-                .setAction(WeqayaVpnService.ACTION_STOP)
-                .putExtra(WeqayaVpnService.EXTRA_USER_INITIATED, userInitiated),
-        )
+    fun stop(userInitiated: Boolean = true): Boolean = dispatch(
+        Intent(context, WeqayaVpnService::class.java)
+            .setAction(WeqayaVpnService.ACTION_STOP)
+            .putExtra(WeqayaVpnService.EXTRA_USER_INITIATED, userInitiated),
+    )
+
+    private fun dispatch(intent: Intent): Boolean = try {
+        ContextCompat.startForegroundService(context, intent)
+        true
+    } catch (e: Exception) {
+        // ForegroundServiceStartNotAllowedException (API 31+) when we're in the
+        // background without an exemption, IllegalStateException on older
+        // releases. Either way the tunnel isn't coming up, and the one thing we
+        // must not do is take the app down with it.
+        VpnLog.e("could not start the VPN service: ${e.javaClass.simpleName}", e)
+        false
     }
 }

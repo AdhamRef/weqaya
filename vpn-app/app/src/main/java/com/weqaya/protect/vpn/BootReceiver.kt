@@ -36,7 +36,9 @@ class BootReceiver : BroadcastReceiver() {
             // HTC/Xiaomi and others ship this instead of the standard action on
             // some builds. Harmless to accept both; missing it means no restore
             // at all on those phones.
-            action != "android.intent.action.QUICKBOOT_POWERON"
+            action != "android.intent.action.QUICKBOOT_POWERON" &&
+            // An update replaces the process; protection must survive it.
+            action != Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
             return
         }
@@ -46,13 +48,27 @@ class BootReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                val shouldBeOn = store.protectionSince.first() != null
+                // A locked device must be restored on boot regardless of whether
+                // a start time survived — the commitment outranks the heuristic.
+                val shouldBeOn = store.lockedNow() || store.protectionSince.first() != null
                 if (shouldBeOn && controller.hasConsent()) {
-                    controller.start()
+                    // BOOT_COMPLETED puts us on the platform's temporary
+                    // allowlist, which is what lets a background foreground-service
+                    // start succeed here at all. The window is short and closes
+                    // whether or not goAsync() is still holding, so a failure is
+                    // expected on slow phones — the watchdog is the second line.
+                    if (!controller.start()) {
+                        VpnLog.w("boot restore could not start the service; watchdog will retry")
+                    }
                 }
                 // Re-arm the watchdog: WorkManager's queue survives reboot, but
                 // this costs nothing and covers the case where it didn't.
                 WatchdogWorker.schedule(context)
+            } catch (e: Exception) {
+                // A throw here would be an uncaught exception on a background
+                // thread during boot: the process dies, protection never comes
+                // back, and nothing is logged. Never worth it.
+                VpnLog.e("boot restore failed", e)
             } finally {
                 pending.finish()
             }

@@ -219,8 +219,9 @@ export function enforceLockedSettings<T extends Partial<EditableSettings>>(
     ...s,
     categories,
     security,
+    // Only the LOCKED_CONTROLS are forced. YouTube restricted mode is the
+    // parent's choice — forcing it here silently reverted every "off" save.
     safeSearch: true,
-    youtubeRestrictedMode: true,
     blockBypass: true,
   };
 }

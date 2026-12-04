@@ -2,10 +2,13 @@ package com.weqaya.protect.data.repository
 
 import com.weqaya.protect.data.local.WeqayaStore
 import com.weqaya.protect.data.remote.LoginRequest
+import com.weqaya.protect.data.remote.QuestionnaireAnswers
+import com.weqaya.protect.data.remote.RegisterRequest
 import com.weqaya.protect.data.remote.WeqayaApi
 import com.weqaya.protect.data.remote.apiCall
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Account
+import com.weqaya.protect.domain.model.QuestionnaireResult
 import com.weqaya.protect.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -37,6 +40,41 @@ class AuthRepositoryImpl @Inject constructor(
             // everywhere else. Remap it to something the login screen can show.
             is Outcome.Failure.Auth ->
                 Outcome.Failure.Api("invalid_credentials", "")
+            is Outcome.Failure -> result
+        }
+    }
+
+    override suspend fun register(
+        name: String,
+        phone: String,
+        password: String,
+        answers: QuestionnaireResult,
+    ): Outcome<Account> {
+        val result = apiCall(json) {
+            api.register(
+                RegisterRequest(
+                    name = name,
+                    phone = phone,
+                    password = password,
+                    answers = QuestionnaireAnswers(
+                        audience = answers.audience,
+                        block = answers.block,
+                        devices = answers.devices,
+                        apps = answers.apps,
+                        safeSearch = answers.safeSearch,
+                        blockBypass = answers.blockBypass,
+                        denylist = answers.denylist,
+                        beneficiaryCount = answers.beneficiaryCount,
+                    ),
+                ),
+            )
+        }
+        return when (result) {
+            is Outcome.Ok -> {
+                val account = result.value.user.let { Account(it.id, it.name, it.phone) }
+                store.saveSession(result.value.token, account)
+                Outcome.Ok(account)
+            }
             is Outcome.Failure -> result
         }
     }

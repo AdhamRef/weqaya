@@ -59,8 +59,22 @@ class DotClient(
         val socket: SSLSocket,
         val input: DataInputStream,
         val output: DataOutputStream,
-        val reader: Job,
-    )
+    ) {
+        lateinit var reader: Job
+
+        /**
+         * Cleared by the reader the instant it stops.
+         *
+         * Without this, a connection whose reader had died stayed installed as
+         * the live one. Writes into a half-open socket — the normal state after a
+         * Wi-Fi-to-mobile switch, where no RST ever arrives — succeed and flush
+         * happily, so every query afterwards was sent into a void and timed out.
+         * To the user that is minutes of "no internet" from an app that claims to
+         * be protecting them. A dead reader now means the next query reconnects.
+         */
+        @Volatile
+        var alive: Boolean = true
+    }
 
     private val lock = Mutex()
     private var connection: Connection? = null
@@ -116,9 +130,13 @@ class DotClient(
 
     private suspend fun send(message: ByteArray): Boolean = lock.withLock {
         repeat(2) { attempt ->
+            // Drop a connection whose reader has gone before trying to use it.
+            if (connection?.alive == false) teardown()
+
             val conn = try {
                 connection ?: connect().also { connection = it }
             } catch (e: Exception) {
+                VpnLog.w("DoT connect failed (attempt ${attempt + 1})", e)
                 return@repeat
             }
             try {
@@ -171,12 +189,13 @@ class DotClient(
 
         val input = DataInputStream(ssl.inputStream.buffered())
         val output = DataOutputStream(ssl.outputStream.buffered())
+        val conn = Connection(ssl, input, output)
 
         // One reader per connection, fanning responses back out to their
         // waiters. Responses can arrive in any order — that's the whole point of
         // multiplexing — so a read-after-write per query would deadlock the
         // moment two overlap.
-        val reader = scope.launch(Dispatchers.IO) {
+        conn.reader = scope.launch(Dispatchers.IO) {
             runCatching {
                 while (true) {
                     val length = input.readUnsignedShort()
@@ -188,20 +207,43 @@ class DotClient(
                     pending.remove(id)?.complete(body)
                 }
             }
-            // Whether we broke out or threw, this connection is finished. Waiters
-            // are left to time out rather than being failed individually — they
-            // have a timeout regardless, and this keeps teardown off the hot path.
+            // Whether we broke out or threw, this connection is finished. Flagged
+            // rather than torn down here: `teardown` runs under `lock`, which the
+            // caller still holds while `connect` is on the stack, so taking it
+            // from this coroutine would deadlock on the very first connection.
+            // Waiters are left to their own timeout, which keeps this off the hot
+            // path.
+            conn.alive = false
         }
 
-        return Connection(ssl, input, output, reader)
+        return conn
     }
 
     private fun teardown() {
         connection?.let { conn ->
+            conn.alive = false
             conn.reader.cancel()
             runCatching { conn.socket.close() }
         }
         connection = null
+    }
+
+    /**
+     * Drop the connection because the network underneath it changed.
+     *
+     * A TLS session is bound to the interface it was opened on. After a
+     * Wi-Fi-to-mobile handover the old socket is unusable but often not visibly
+     * closed, so the failure is silent. Called from the service's network
+     * callback, this makes the next query pay one reconnect instead of a string
+     * of five-second timeouts.
+     */
+    suspend fun reconnectOnNetworkChange() {
+        lock.withLock {
+            if (connection != null) {
+                VpnLog.i("network changed — dropping the DoT connection")
+                teardown()
+            }
+        }
     }
 
     /** Close the connection and abandon every in-flight query. */

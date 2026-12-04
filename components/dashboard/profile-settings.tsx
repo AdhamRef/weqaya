@@ -92,7 +92,7 @@ export function ProfileSettings({
   }
 
   function setBool(field: BoolField, value: boolean) {
-    // Locked controls (safe search, youtube restricted, bypass) stay on.
+    // Locked controls (safe search, bypass) stay on.
     if (isLockedControl(field)) return;
     setStatus("idle");
     setS((prev) => ({ ...prev, [field]: value }));

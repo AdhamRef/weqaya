@@ -2,7 +2,7 @@ package com.weqaya.protect.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,17 +22,114 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.weqaya.protect.R
-import com.weqaya.protect.ui.theme.Ink500
+import com.weqaya.protect.ui.theme.Brand500
+import com.weqaya.protect.ui.theme.Brand800
+import com.weqaya.protect.ui.theme.Ink200
+import com.weqaya.protect.ui.theme.Ink400
+import com.weqaya.protect.ui.theme.Ink50
+import com.weqaya.protect.ui.theme.Ink600
 import com.weqaya.protect.ui.theme.Mint300
+import com.weqaya.protect.ui.theme.Surface
 import com.weqaya.protect.ui.theme.Teal400
-import com.weqaya.protect.ui.theme.Teal50
+import com.weqaya.protect.ui.theme.Teal500
+
+/**
+ * The page wash: two very faint, cool clouds high on an otherwise white screen.
+ *
+ * Deliberately restrained. An earlier version leaned on the site's mint, which
+ * read as a *green app* rather than a serious one — and green is the colour this
+ * product reserves for a single meaning ("you are protected"). Spending it on
+ * decoration made the one place it matters say less. So the background is nearly
+ * neutral: enough tint that a sparse screen doesn't look unfinished, not enough
+ * to be noticed.
+ *
+ * Drawn behind the scroll viewport, so it stays put while content moves over it.
+ */
+fun Modifier.auroraBackground(): Modifier = this.drawBehind {
+    drawRect(Surface)
+    drawRect(
+        Brush.radialGradient(
+            colors = listOf(Brand500.copy(alpha = 0.07f), Color.Transparent),
+            center = Offset(size.width * 0.92f, size.height * 0.02f),
+            radius = size.minDimension * 0.95f,
+        ),
+    )
+    drawRect(
+        Brush.radialGradient(
+            colors = listOf(Teal400.copy(alpha = 0.06f), Color.Transparent),
+            center = Offset(size.width * 0.04f, size.height * 0.14f),
+            radius = size.minDimension * 0.8f,
+        ),
+    )
+}
+
+/**
+ * The primary sweep — navy into teal.
+ *
+ * The site's CTA runs on to mint; here it stops at teal. On a phone the button
+ * is a much larger share of the screen, and the third stop tipped it from
+ * confident into loud.
+ */
+val BrandGradient = Brush.horizontalGradient(
+    0f to Brand500,
+    1f to Teal500,
+)
+
+/**
+ * The primary call to action: a restrained navy-to-teal sweep with a soft shadow
+ * in the same family. One of these per screen, and never next to another.
+ */
+@Composable
+fun GradientButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    leadingIcon: (@Composable () -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(58.dp)
+            .shadow(
+                elevation = if (enabled) 10.dp else 0.dp,
+                shape = shape,
+                ambientColor = Brand500,
+                spotColor = Brand500,
+            )
+            .clip(shape)
+            .background(if (enabled) BrandGradient else Brush.horizontalGradient(listOf(Ink200, Ink200)))
+            .clickable(enabled = enabled && !loading, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (loading) {
+            LoadingDots(color = Color.White)
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (leadingIcon != null) {
+                    leadingIcon()
+                    Spacer(Modifier.size(10.dp))
+                }
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (enabled) Color.White else Ink400,
+                )
+            }
+        }
+    }
+}
 
 /**
  * The site's card: generous radius, hairline border, no elevation.
@@ -58,21 +155,21 @@ fun WeqayaCard(
 }
 
 /**
- * The privacy reassurance, shown on every screen that touches protection.
+ * The privacy reassurance, shown on the screens that come before the system's
+ * VPN dialog.
  *
  * This is not decoration and shouldn't be trimmed for space. The app asks a
- * non-technical parent to approve a system dialog that says, in effect, "this
- * app can monitor your traffic" — the scariest sentence Android shows a normal
- * user. If we haven't already answered that fear in our own words, the honest
- * user says no, and the ones who say yes are trusting us blindly, which is
- * worse.
+ * non-technical parent to approve a dialog that says, in effect, "this app can
+ * monitor your traffic" — the scariest sentence Android shows a normal user. If
+ * we haven't already answered that fear in our own words, the honest user says
+ * no, and the ones who say yes are trusting us blindly, which is worse.
  */
 @Composable
 fun TrustCard(modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Teal50),
+        colors = CardDefaults.cardColors(containerColor = Ink50),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(Modifier.padding(20.dp)) {
@@ -81,9 +178,7 @@ fun TrustCard(modifier: Modifier = Modifier) {
                     Modifier
                         .size(36.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            Brush.linearGradient(listOf(Mint300, Teal400)),
-                        ),
+                        .background(Brush.linearGradient(listOf(Teal400, Brand500))),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -97,7 +192,7 @@ fun TrustCard(modifier: Modifier = Modifier) {
                 Text(
                     text = stringResource(R.string.trust_title),
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = Brand800,
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -115,9 +210,7 @@ fun TrustCard(modifier: Modifier = Modifier) {
 @Composable
 private fun TrustLine(text: String) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Box(
@@ -131,31 +224,7 @@ private fun TrustLine(text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-    }
-}
-
-/** A label/value row, as used by the dashboard card. */
-@Composable
-fun DetailRow(label: String, value: String, valueColor: Color = MaterialTheme.colorScheme.onSurface) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = Ink500,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            color = valueColor,
-            textAlign = TextAlign.End,
+            color = Ink600,
         )
     }
 }

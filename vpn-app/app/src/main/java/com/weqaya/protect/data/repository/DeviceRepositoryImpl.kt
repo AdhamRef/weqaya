@@ -30,6 +30,12 @@ class DeviceRepositoryImpl @Inject constructor(
 
     override val lastSyncAt: Flow<Long?> = store.lastSyncAt
 
+    override val locked: Flow<Boolean> = store.locked
+
+    override val onboarded: Flow<Boolean> = store.onboarded
+
+    override suspend fun markOnboarded() = store.setOnboarded()
+
     /**
      * The device facts we report.
      *
