@@ -8,9 +8,11 @@ import { deriveNextDnsEndpoints } from "@/lib/nextdns";
  * works on Wi‑Fi *and* mobile data — unlike manual Wi‑Fi DNS, which is per
  * network.
  *
- * On an ordinary (unsupervised) iPhone the person can still remove the profile
- * from Settings; `PayloadRemovalDisallowed` and `ProhibitDisablement` only take
- * effect on supervised devices, and are set so they apply where they can.
+ * Do NOT add `ProhibitDisablement` or `PayloadRemovalDisallowed`: both are
+ * supervised-only, and an ordinary iPhone rejects the whole profile when they
+ * are present ("the field prohibitDisablement has an invalid value"). On a
+ * normal iPhone the person can remove the profile from Settings (it asks for
+ * the device passcode).
  */
 
 /** A stable UUID per (profile, purpose), so reinstalling replaces, not duplicates. */
@@ -51,8 +53,6 @@ export function buildIosProfile(nextDnsId: string, label: string): string {
         <key>ServerURL</key>
         <string>${esc(doh)}</string>
       </dict>
-      <key>ProhibitDisablement</key>
-      <true/>
       <key>PayloadDisplayName</key>
       <string>Weekaya</string>
       <key>PayloadDescription</key>
@@ -75,8 +75,6 @@ export function buildIosProfile(nextDnsId: string, label: string): string {
   <string>Weekaya</string>
   <key>PayloadIdentifier</key>
   <string>com.weekaya.profile.${nextDnsId}</string>
-  <key>PayloadRemovalDisallowed</key>
-  <true/>
   <key>PayloadType</key>
   <string>Configuration</string>
   <key>PayloadUUID</key>

@@ -17,7 +17,8 @@ export const metadata: Metadata = {
 const STEPS = [
   "اضغط «تثبيت على الآيفون» ثم «سماح».",
   "افتح الإعدادات، واضغط «تم تنزيل ملف التعريف» بالأعلى.",
-  "اضغط «تثبيت» وأدخل رمز الهاتف. انتهى!",
+  "اضغط «تثبيت» وأدخل رمز الهاتف.",
+  "من الإعدادات ← عام ← VPN وإدارة الجهاز ← DNS، تأكّد أن «Weekaya» هو المُختار. انتهى!",
 ];
 
 async function profilesFor(userId: string) {
@@ -101,8 +102,7 @@ export default async function IosPage() {
                 </li>
               ))}
             </ol>
-            <p className="mt-5 text-center text-sm text-ink-400">افتح هذه الصفحة من Safari.</p>
-          </div>
+            <p className="mt-5 text-center text-sm text-ink-400">افتح هذه الصفحة من Safari.</p>          </div>
         </div>
       </main>
       <SiteFooter />
