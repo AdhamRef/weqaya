@@ -9,7 +9,7 @@ import com.weqaya.protect.R
  * Device admin. Holds no policies — its only effect is the one we want: while
  * it is active, Android will not uninstall the app.
  *
- * Deactivating it is itself blocked by [GuardService] while the commitment holds,
+ * Deactivating it is itself blocked by [GuardWatcher] while the commitment holds,
  * and [Guard.finishRelease] removes it once the waiting period has passed.
  */
 class GuardAdminReceiver : DeviceAdminReceiver() {

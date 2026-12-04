@@ -6,14 +6,23 @@
       ─────────────────────────── PERMISSIONS ───────────────────────────
       This list is the whole set, and it is meant to be read by a sceptic.
       There is no CONTACTS, SMS, STORAGE, PHOTOS, LOCATION, QUERY_ALL_PACKAGES,
-      or READ_PHONE_STATE. The accessibility service and device admin declared
-      below are opt-in tamper resistance, used only against the system screens
-      that would stop protection — see guard/GuardService.kt.
+      or READ_PHONE_STATE — and no accessibility service, SMS or notification
+      access, which Play Protect blocks in web-downloaded apps. Tamper
+      resistance (device admin, usage access, display over apps) is opt-in and
+      used only against the system screens that would stop protection — see
+      guard/GuardWatcher.kt.
 
       Note what is NOT needed: running a VpnService requires no uses-permission
       at all. Consent is an app-op the user grants through the system dialog that
       VpnService.prepare() raises.
     -->
+
+    <!-- The guard: which screen is in front (granted by the user in Settings). -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+    <!-- The guard's cover card, and reopening the app when protection is stopped. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Talking to weekaya.com, and to the user's own NextDNS resolver. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -157,27 +166,11 @@
             </intent-filter>
         </receiver>
 
-        <!-- The guard: keeps the screens that would stop protection out of reach. -->
-        <service
-            android:name=".guard.GuardService"
-            android:exported="true"
-            android:label="@string/guard_service_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/guard_accessibility" />
-        </service>
-
-        <activity
-            android:name=".guard.BlockActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:launchMode="singleInstance"
-            android:taskAffinity="com.weqaya.protect.block"
-            android:theme="@style/Theme.Weqaya" />
+        <!--
+          No accessibility service, on purpose: Google Play Protect blocks
+          installing any web-downloaded app that declares one. The guard
+          (guard/GuardWatcher.kt) uses usage access + display-over-apps instead.
+        -->
 
         <!--
           WorkManager's automatic initialiser is removed so the app can supply a

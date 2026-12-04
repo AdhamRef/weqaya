@@ -222,12 +222,6 @@ fun HomeScreen(
         HomeDialog.Guard -> StepsDialog(
             title = stringResource(R.string.guard_help_title),
             steps = stringResource(R.string.guard_help_steps),
-            note = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                stringResource(R.string.guard_help_restricted)
-            } else null,
-            secondary = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                stringResource(R.string.guard_help_app_info) to { viewModel.openAppInfo(context) }
-            } else null,
             onConfirm = { viewModel.openGuardSettings(context) },
             onDismiss = { viewModel.showDialog(null) },
         )

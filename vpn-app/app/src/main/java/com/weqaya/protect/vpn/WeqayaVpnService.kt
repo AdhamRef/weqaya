@@ -107,6 +107,7 @@ class WeqayaVpnService : VpnService() {
     @Inject lateinit var notifications: Notifications
     @Inject lateinit var privateDns: PrivateDnsDetector
     @Inject lateinit var guard: Guard
+    @Inject lateinit var guardWatcher: com.weqaya.protect.guard.GuardWatcher
 
     /**
      * Why a scope needs this, and why its absence was a process-killer.
@@ -131,6 +132,7 @@ class WeqayaVpnService : VpnService() {
     private var dot: DotClient? = null
     private var pump: Job? = null
     private var heartbeat: Job? = null
+    private var guardJob: Job? = null
     private var activeProfile: Profile? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
@@ -231,6 +233,8 @@ class WeqayaVpnService : VpnService() {
             }
 
             heartbeat = scope.launch { heartbeatLoop(profile) }
+            // The guard rides on this always-alive service.
+            guardJob = scope.launch { guardWatcher.run() }
             watchPrivateDns()
         }
     }
@@ -568,6 +572,8 @@ class WeqayaVpnService : VpnService() {
         pump = null
         heartbeat?.cancel()
         heartbeat = null
+        guardJob?.cancel()
+        guardJob = null
 
         // Closing the descriptor is what unblocks the pump's native read().
         // Nulled first so the pump sees the close as deliberate.

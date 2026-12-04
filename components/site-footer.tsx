@@ -6,7 +6,8 @@ const COLUMNS = [
   {
     title: "المنتج",
     links: [
-      { href: SITE.appDownloadUrl, label: "حمّل التطبيق" },
+      { href: SITE.appDownloadUrl, label: "حمّل التطبيق لأندرويد" },
+      { href: "/ios", label: "وقاية للآيفون" },
       { href: "/start", label: "التفعيل من الموقع" },
       { href: "/#protect", label: "ما يمكنك حجبه" },
       { href: "/#faq", label: "الأسئلة الشائعة" },

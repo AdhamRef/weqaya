@@ -26,9 +26,12 @@ import {
 export function AuthForm({
   mode,
   answersToken,
+  next,
 }: {
   mode: "login" | "register";
   answersToken?: string;
+  /** Same-site path to return to after login (validated by the page). */
+  next?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -94,7 +97,7 @@ export function AuthForm({
           }
           router.replace(`/activate?a=${res.token}`);
         } else {
-          router.push("/dashboard");
+          router.push(next ?? "/dashboard");
         }
         router.refresh();
       } else {

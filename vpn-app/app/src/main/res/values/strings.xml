@@ -312,7 +312,7 @@
     <!-- ── Tamper resistance: the guard, the admin, the block screen ── -->
     <string name="guard_service_label">حارس Weekaya</string>
     <string name="guard_service_summary">يمنع إيقاف الحماية أو حذفها.</string>
-    <string name="guard_service_description">يمنع إيقاف حماية Weekaya أو حذفها من إعدادات الهاتف. لا يقرأ رسائلك ولا يرسل أي بيانات.</string>
+    <string name="guard_service_description">يمنع إيقاف حماية Weekaya أو حذفها.</string>
     <string name="admin_label">منع حذف Weekaya</string>
     <string name="admin_explanation">يمنع حذف Weekaya في لحظة ضعف. يمكنك رفعه لاحقًا من داخل التطبيق.</string>
     <string name="admin_disable_warning">حمايتك مقفلة. لإيقافها اطلب ذلك من داخل التطبيق.</string>
@@ -321,6 +321,9 @@
     <string name="block_body">حمايتك مستمرة. لإيقافها اطلب ذلك من داخل التطبيق وانتظر ٣ أيام.</string>
     <string name="block_encourage">لحظة صعبة؟ خذ نفسًا عميقًا… ستمر.</string>
     <string name="block_ok">رجوع</string>
+    <string name="reenable_title">توقفت حمايتك</string>
+    <string name="reenable_body">اضغط الزر لتعود الحماية فورًا.</string>
+    <string name="reenable_action">إعادة تشغيل الحماية</string>
 
     <!-- ── Home: protection strength checklist ── -->
     <string name="strength_title">قوة الحماية</string>
@@ -342,7 +345,7 @@
     <string name="step_action">تفعيل</string>
 
     <string name="guard_help_title">تشغيل حارس الحماية</string>
-    <string name="guard_help_steps">١. اضغط «التطبيقات المثبّتة» أو «الخدمات المنزّلة».\n٢. اختر «حارس Weekaya» وفعّله.\n٣. اضغط «سماح».</string>
+    <string name="guard_help_steps">١. فعّل «الوصول إلى بيانات الاستخدام» لـ Weekaya.\n٢. ارجع واضغط «تفعيل» مرة أخرى.\n٣. فعّل «الظهور فوق التطبيقات».</string>
     <string name="guard_help_restricted">الخيار غير متاح؟ افتح «معلومات التطبيق» ← ⋮ ← «السماح بالإعدادات المقيّدة»، ثم ارجع هنا.</string>
     <string name="guard_help_app_info">معلومات التطبيق</string>
     <string name="always_on_help_title">تشغيل دائم</string>

@@ -1,6 +1,6 @@
-import { ArrowLeft, Download, Gift, ShieldCheck, Wifi } from "lucide-react";
-import { SITE } from "@/lib/seo";
-import { ButtonLink } from "@/components/ui/button";
+import { Apple, ArrowLeft, Download, Gift, ShieldCheck, Smartphone, Wifi } from "lucide-react";
+import { buttonClasses } from "@/components/ui/button";
+import { AppDownloadLink, OtherPlatformLink } from "@/components/app-download-link";
 import { MediaFrame } from "@/components/landing/media-frame";
 
 const CHIPS = [
@@ -39,18 +39,45 @@ export function FinalCta() {
           </p>
 
           <div className="mt-7 flex flex-col items-center gap-3 sm:mt-9">
-            <ButtonLink
-              href={SITE.appDownloadUrl}
-              download={SITE.appFileName}
-              prefetch={false}
-              size="lg"
-              variant="secondary"
-              className="group bg-white text-brand-700 hover:bg-mint-500 hover:text-white"
-            >
-              <Download className="size-5" />
-              حمّل تطبيق وقاية مجانًا
-              <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
-            </ButtonLink>
+            <div className="flex w-full flex-col items-center justify-center gap-3 sm:flex-row">
+              <AppDownloadLink
+                className={buttonClasses({
+                  variant: "secondary",
+                  size: "lg",
+                  className: "group bg-white text-brand-700 hover:bg-mint-500 hover:text-white",
+                })}
+                iosChildren={
+                  <>
+                    <Apple className="size-5" />
+                    ثبّت وقاية على الآيفون
+                    <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
+                  </>
+                }
+              >
+                <Download className="size-5" />
+                حمّل تطبيق وقاية لأندرويد
+                <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
+              </AppDownloadLink>
+              <OtherPlatformLink
+                className={buttonClasses({
+                  variant: "outline",
+                  size: "lg",
+                  className: "border-white/40 bg-white/10 text-white hover:bg-white/20 hover:border-white/60",
+                })}
+                iosLabel={
+                  <>
+                    <Apple className="size-5" />
+                    للآيفون والآيباد
+                  </>
+                }
+                androidLabel={
+                  <>
+                    <Smartphone className="size-5" />
+                    لأندرويد
+                  </>
+                }
+              />
+            </div>
             <a
               href="/start"
               className="text-sm font-bold text-brand-200 underline decoration-brand-400 underline-offset-4 transition-colors hover:text-white"

@@ -1,9 +1,13 @@
 package com.weqaya.protect.guard
 
+import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Process
 import android.provider.Settings
 import com.weqaya.protect.MainActivity
 import com.weqaya.protect.R
@@ -27,10 +31,10 @@ import javax.inject.Singleton
  *
  *  1. **Device admin** ([GuardAdminReceiver]) — while active, Android refuses to
  *     uninstall the app until the admin is deactivated first.
- *  2. **The guard** ([GuardService], an accessibility service) — watches for the
- *     system screens that would end protection (app info / force stop, the
- *     uninstall dialog, VPN disconnect, admin deactivation, disabling the guard
- *     itself, changing Private DNS) and sends the user home instead.
+ *  2. **The guard** ([GuardWatcher]: usage access + display over apps) — covers the
+ *     system screens that would end protection: deactivating the device admin,
+ *     the guard's own permission pages, and the VPN page once Always-on is set.
+ *     A Private DNS change is answered by switching back to the tunnel.
  *  3. **Private DNS** — pointing the phone's own setting at the profile means
  *     filtering continues even if the app is somehow removed.
  *
@@ -42,6 +46,7 @@ import javax.inject.Singleton
 class Guard @Inject constructor(
     @ApplicationContext private val context: Context,
     private val store: WeqayaStore,
+    private val overlay: GuardOverlay,
 ) {
     companion object {
         /** How long a request to stop must wait. Long enough to outlast an urge. */
@@ -106,28 +111,56 @@ class Guard @Inject constructor(
             .onFailure { VpnLog.e("could not remove device admin", it) }
     }
 
-    /* ── The guard (accessibility) ─────────────────── */
+    /* ── The guard (usage access + display over apps) ── */
 
-    fun isGuardEnabled(): Boolean {
-        val enabled = Settings.Secure.getString(
-            context.contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-        ) ?: return false
-        val ours = ComponentName(context, GuardService::class.java)
-        return enabled.split(':').any {
-            ComponentName.unflattenFromString(it) == ours
+    fun hasUsageAccess(): Boolean = runCatching {
+        val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+        } else {
+            @Suppress("DEPRECATION")
+            ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+        }
+        mode == AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
+
+    fun canDrawOverlays(): Boolean = Settings.canDrawOverlays(context)
+
+    fun isGuardEnabled(): Boolean = hasUsageAccess() && canDrawOverlays()
+
+    /** The settings page for whichever guard permission is still missing. */
+    fun guardIntent(): Intent {
+        val pkg = Uri.parse("package:${context.packageName}")
+        return if (!hasUsageAccess()) {
+            // The package Uri jumps straight to our row on Android 10+; older
+            // releases ignore it and show the list.
+            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) data = pkg
+            }
+        } else {
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg)
         }
     }
 
-    /** Bring the app forward so protection can be switched back on. */
+    /**
+     * Protection was switched off while committed. Android no longer lets an app
+     * open itself from the background, so this shows the guard's card, whose
+     * button opens the app and turns protection back on.
+     */
     fun reopenApp() {
-        runCatching {
-            context.startActivity(
-                Intent(context, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                    .putExtra(EXTRA_AUTO_ENABLE, true),
-            )
-        }.onFailure { VpnLog.w("could not reopen the app", it) }
+        if (canDrawOverlays()) {
+            overlay.showReenable()
+        } else {
+            // Without the overlay this only works on older releases; the
+            // "protection stopped" notification is the fallback.
+            runCatching {
+                context.startActivity(
+                    Intent(context, MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        .putExtra(EXTRA_AUTO_ENABLE, true),
+                )
+            }.onFailure { VpnLog.w("could not reopen the app", it) }
+        }
     }
 
     /* ── Leaving: the only way out ─────────────────── */

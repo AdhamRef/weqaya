@@ -1,5 +1,5 @@
-import { ButtonLink } from "@/components/ui/button";
-import { SITE } from "@/lib/seo";
+import { buttonClasses } from "@/components/ui/button";
+import { AppDownloadLink, OtherPlatformLink } from "@/components/app-download-link";
 import {
   ArrowLeft,
   Download,
@@ -12,6 +12,7 @@ import {
   Router,
   Monitor,
   Smartphone,
+  Apple,
 } from "lucide-react";
 
 const TRUST_CHIPS = [
@@ -55,19 +56,43 @@ export function Hero() {
           </p>
 
           <div className="mt-6 flex flex-col items-center gap-3 sm:mt-8 lg:items-start">
-            <ButtonLink
-              href={SITE.appDownloadUrl}
-              download={SITE.appFileName}
-              prefetch={false}
-              size="lg"
-              className="group w-full sm:w-auto cursor-pointer relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[linear-gradient(120deg,var(--color-brand-500),var(--color-teal-400)_55%,var(--color-mint-400))] bg-size-[200%_auto] px-7 py-3 text-base font-semibold text-white shadow-[0_12px_34px_-10px_rgba(76,160,168,0.8)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_18px_42px_-10px_rgba(76,160,168,0.95)] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-40 disabled:shadow-none"
-            >
-              {/* Shine sweep on hover */}
-              <span className="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
-              <Download className="size-5" />
-              حمّل تطبيق وقاية مجانًا
-              <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
-            </ButtonLink>
+            <div className="flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
+              <AppDownloadLink
+                className={buttonClasses({
+                  size: "lg",
+                  className:
+                    "group w-full sm:w-auto cursor-pointer relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[linear-gradient(120deg,var(--color-brand-500),var(--color-teal-400)_55%,var(--color-mint-400))] bg-size-[200%_auto] px-7 py-3 text-base font-semibold text-white shadow-[0_12px_34px_-10px_rgba(76,160,168,0.8)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_18px_42px_-10px_rgba(76,160,168,0.95)] active:translate-y-0 active:scale-[0.98]",
+                })}
+                iosChildren={
+                  <>
+                    <Apple className="size-5" />
+                    ثبّت وقاية على الآيفون
+                    <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
+                  </>
+                }
+              >
+                {/* Shine sweep on hover */}
+                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
+                <Download className="size-5" />
+                حمّل تطبيق وقاية لأندرويد
+                <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
+              </AppDownloadLink>
+              <OtherPlatformLink
+                className={buttonClasses({ variant: "outline", size: "lg", className: "w-full sm:w-auto" })}
+                iosLabel={
+                  <>
+                    <Apple className="size-5" />
+                    للآيفون والآيباد
+                  </>
+                }
+                androidLabel={
+                  <>
+                    <Smartphone className="size-5" />
+                    لأندرويد
+                  </>
+                }
+              />
+            </div>
             <a
               href="/start"
               className="text-sm font-bold text-ink-500 underline decoration-ink-200 underline-offset-4 transition-colors hover:text-brand-600 hover:decoration-brand-300"

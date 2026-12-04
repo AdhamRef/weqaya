@@ -154,7 +154,7 @@ class HomeViewModel @Inject constructor(
     fun openGuardSettings(activity: Context) {
         local.update { it.copy(dialog = null) }
         guard.allowSetupScreens()
-        runCatching { activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        runCatching { activity.startActivity(guard.guardIntent()) }
     }
 
     fun openAppInfo(activity: Context) {
