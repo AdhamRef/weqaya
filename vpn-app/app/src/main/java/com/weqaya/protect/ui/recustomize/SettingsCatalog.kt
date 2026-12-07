@@ -79,7 +79,7 @@ data class ControlOption(val key: String, val label: String, val description: St
 
 val CONTROLS: List<ControlOption> = listOf(
     ControlOption("safeSearch", "تفعيل البحث الآمن", "يخفي النتائج غير اللائقة تلقائيًا في بحث جوجل وبينج ويوتيوب."),
-    ControlOption("youtubeRestrictedMode", "وضع يوتيوب المقيّد", "يخفي المقاطع الحسّاسة وغير المناسبة على يوتيوب."),
+    ControlOption("youtubeRestrictedMode", "وضع يوتيوب المقيّد", "أشد صرامة: يخفي المقاطع الحسّاسة، لكنه يخفي أيضًا كل التعليقات."),
     ControlOption("blockBypass", "منع وسائل التحايل", "يمنع تطبيقات VPN والبروكسي التي تُستخدم للالتفاف على الحجب."),
 )
 

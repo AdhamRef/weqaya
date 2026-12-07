@@ -18,7 +18,8 @@ data class ProfileSettings(
     val categories: List<String> = emptyList(),
     val services: List<String> = emptyList(),
     val safeSearch: Boolean = true,
-    val youtubeRestrictedMode: Boolean = true,
+    // Off unless asked for: it hides every YouTube comment section.
+    val youtubeRestrictedMode: Boolean = false,
     val blockBypass: Boolean = true,
     val security: Map<String, Boolean> = emptyMap(),
     val blocklists: List<String> = emptyList(),

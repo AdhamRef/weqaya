@@ -2,6 +2,7 @@ package com.weqaya.protect.ui.home
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
@@ -30,7 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Settings
@@ -85,6 +86,9 @@ import com.weqaya.protect.ui.theme.Surface
 import com.weqaya.protect.util.formatDuration
 import com.weqaya.protect.util.rememberOnResume
 import kotlinx.coroutines.delay
+
+/** The web dashboard: blocked counts and activity for every protection. */
+private const val REPORTS_URL = "https://weekaya.com/dashboard"
 
 /**
  * Home: am I protected, and how hard is it to switch off?
@@ -207,22 +211,32 @@ fun HomeScreen(
                 modifier = Modifier.weight(1f),
                 onClick = { state.selected?.let { onRecustomize(it.profileId) } },
             )
+            // Other devices live in Settings; what a parent opens most is
+            // proof that the protection is actually working.
             QuickAction(
-                icon = Icons.Filled.Devices,
-                label = stringResource(R.string.home_other_devices),
-                sub = stringResource(R.string.home_other_devices_sub),
-                enabled = state.hasProfile,
+                icon = Icons.Filled.Insights,
+                label = stringResource(R.string.home_reports),
+                sub = stringResource(R.string.home_reports_sub),
                 modifier = Modifier.weight(1f),
-                onClick = onOpenSetup,
+                onClick = {
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPORTS_URL)))
+                    }
+                },
             )
         }
+
+        Spacer(Modifier.height(20.dp))
+        ShareCard()
     }
 
     when (state.dialog) {
-        HomeDialog.Guard -> StepsDialog(
-            title = stringResource(R.string.guard_help_title),
-            steps = stringResource(R.string.guard_help_steps),
-            onConfirm = { viewModel.openGuardSettings(context) },
+        HomeDialog.Guard -> GuardDialog(
+            step = state.guardStep,
+            restricted = state.guardRestricted,
+            onAction = { viewModel.openGuardStep(context) },
+            onSwitchWorks = { viewModel.openUsageAccess(context) },
+            onAppInfo = { viewModel.openAppInfo(context) },
             onDismiss = { viewModel.showDialog(null) },
         )
         HomeDialog.AlwaysOn -> StepsDialog(

@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.lifecycle.ViewModel
@@ -41,6 +40,10 @@ data class HomeUiState(
     /* ── Strength checklist ── */
     val adminActive: Boolean = false,
     val guardEnabled: Boolean = false,
+    /** Where the guided guard setup stands: the next thing to do. */
+    val guardStep: GuardStep = GuardStep.UsageAccess,
+    /** Whether this phone needs the "restricted settings" detour at all. */
+    val guardRestricted: Boolean = false,
     val batteryUnrestricted: Boolean = true,
     /** The maker's name when its ROM has its own app-killer; null otherwise. */
     val vendorLabel: String? = null,
@@ -57,6 +60,21 @@ data class HomeUiState(
 
 enum class HomeDialog { Guard, AlwaysOn, Dns }
 
+/**
+ * The guard's setup, in the only order that works on Android 13+ for an app
+ * installed from a file:
+ *
+ *  1. [TrySwitch] — tap the usage-access switch once. It's greyed out, but the
+ *     attempt is what makes Android offer the way to unlock it.
+ *  2. [AllowRestricted] — App info → ⋮ → "Allow restricted settings".
+ *  3. [UsageAccess] — now the switch works: turn it on.
+ *  4. [Overlay] — "display over other apps".
+ *
+ * Phones without the restriction skip straight to 3. Once 3 and 4 are on, the
+ * guard covers both pages, so they stay on — locked enabled, not disabled.
+ */
+enum class GuardStep { TrySwitch, AllowRestricted, UsageAccess, Overlay, Done }
+
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val controller: ProtectionController,
@@ -69,6 +87,12 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val local = MutableStateFlow(HomeUiState())
+
+    /** True while the user is out in Settings doing a guard step. */
+    private var guardFlow = false
+
+    /** Sticky for the session: once the detour was needed, keep showing it ticked. */
+    private var guardRestrictedSeen = false
 
     val state: StateFlow<HomeUiState> = combine(
         controller.state,
@@ -102,18 +126,22 @@ class HomeViewModel @Inject constructor(
     }
 
     /** Re-read everything the user may have changed in system settings. */
-    fun onResume() = checkEnvironment()
+    fun onResume() = checkEnvironment(resumingGuard = guardFlow)
 
     fun refresh() {
         checkEnvironment()
         viewModelScope.launch { profileRepo.refresh() }
     }
 
-    private fun checkEnvironment() {
+    private fun checkEnvironment(resumingGuard: Boolean = false) {
         viewModelScope.launch {
             val profile = profileRepo.selectedProfile.first()
+            val step = guardStep()
+            if (step == GuardStep.TrySwitch || step == GuardStep.AllowRestricted) guardRestrictedSeen = true
             local.update {
                 it.copy(
+                    guardStep = step,
+                    guardRestricted = guardRestrictedSeen,
                     dnsConflict = profile != null && privateDns.conflictsWith(profile.dnsHostname),
                     nativeDns = profile != null && privateDns.alreadyProtectedBySystem(profile.dnsHostname),
                     adminActive = guard.isAdminActive(),
@@ -122,6 +150,34 @@ class HomeViewModel @Inject constructor(
                     vendorLabel = oem.vendor.label.takeIf { _ -> oem.needsAutoStartHelp },
                 )
             }
+            // Back from a guard step: show the next one straight away, so the
+            // user is walked through without hunting for the button again.
+            if (resumingGuard) {
+                if (step == GuardStep.Done) {
+                    guardFlow = false
+                    local.update { it.copy(dialog = null) }
+                } else {
+                    local.update { it.copy(dialog = HomeDialog.Guard) }
+                }
+            }
+        }
+    }
+
+    private fun guardStep(): GuardStep {
+        val usage = guard.hasUsageAccess()
+        val overlay = guard.canDrawOverlays()
+        val blocked = guard.restrictedSettingsBlocked()
+        val tried = guard.triedRestrictedSwitch
+        return when {
+            usage && overlay -> GuardStep.Done
+            usage -> GuardStep.Overlay
+            blocked == true && !tried -> GuardStep.TrySwitch
+            blocked == true -> GuardStep.AllowRestricted
+            // Can't read the restriction here: if a try didn't turn it on, the
+            // switch was most likely greyed out.
+            blocked == null && tried && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                GuardStep.AllowRestricted
+            else -> GuardStep.UsageAccess
         }
     }
 
@@ -151,19 +207,32 @@ class HomeViewModel @Inject constructor(
         runCatching { activity.startActivity(guard.adminIntent()) }
     }
 
-    fun openGuardSettings(activity: Context) {
-        local.update { it.copy(dialog = null) }
-        guard.allowSetupScreens()
-        runCatching { activity.startActivity(guard.guardIntent()) }
+    /** Do the guard step the user is on. */
+    fun openGuardStep(activity: Context) {
+        val intent = when (state.value.guardStep) {
+            GuardStep.TrySwitch, GuardStep.UsageAccess -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) guard.triedRestrictedSwitch = true
+                guard.usageAccessIntent()
+            }
+            GuardStep.AllowRestricted -> guard.appInfoIntent()
+            GuardStep.Overlay -> guard.overlayIntent()
+            GuardStep.Done -> return showDialog(null)
+        }
+        launchGuard(activity, intent)
     }
 
-    fun openAppInfo(activity: Context) {
+    /** "The switch works for me" — skip the detour and open usage access. */
+    fun openUsageAccess(activity: Context) = launchGuard(activity, guard.usageAccessIntent())
+
+    /** The way out of a greyed-out switch, offered from any step. */
+    fun openAppInfo(activity: Context) = launchGuard(activity, guard.appInfoIntent())
+
+    private fun launchGuard(activity: Context, intent: Intent) {
+        local.update { it.copy(dialog = null) }
+        guardFlow = true
         guard.allowSetupScreens()
-        runCatching {
-            activity.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}")),
-            )
-        }
+        runCatching { activity.startActivity(intent) }
+            .onFailure { runCatching { activity.startActivity(guard.appInfoIntent()) } }
     }
 
     fun requestBatteryExemption(activity: Context) {

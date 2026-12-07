@@ -615,7 +615,10 @@ export async function createProfile(
         active: true,
       })),
       safeSearch: config.safeSearch,
-      youtubeRestrictedMode: config.safeSearch,
+      // OFF: YouTube Restricted Mode hides every comment section. Safe search
+      // and the porn category already do the filtering; parents who want the
+      // stricter mode can switch it on in the dashboard.
+      youtubeRestrictedMode: false,
       blockBypass: config.blockBypass,
     },
     // Logs must be ON: the dashboard's protection heartbeat (last-query time,

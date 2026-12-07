@@ -128,19 +128,49 @@ class Guard @Inject constructor(
 
     fun isGuardEnabled(): Boolean = hasUsageAccess() && canDrawOverlays()
 
-    /** The settings page for whichever guard permission is still missing. */
-    fun guardIntent(): Intent {
-        val pkg = Uri.parse("package:${context.packageName}")
-        return if (!hasUsageAccess()) {
-            // The package Uri jumps straight to our row on Android 10+; older
-            // releases ignore it and show the list.
-            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) data = pkg
-            }
-        } else {
-            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg)
-        }
+    /**
+     * Android 13+ greys out sensitive switches ("controlled by restricted
+     * setting") for apps installed from a file rather than a store, until the
+     * user allows it from App info → ⋮ → "Allow restricted settings".
+     *
+     * Read from the app-op Settings itself consults. true = still blocked,
+     * false = allowed (or never restricted), null = can't tell on this ROM.
+     */
+    fun restrictedSettingsBlocked(): Boolean? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        return runCatching {
+            val ops = context.getSystemService(AppOpsManager::class.java) ?: return null
+            val mode = ops.unsafeCheckOpNoThrow(
+                "android:access_restricted_settings",
+                Process.myUid(),
+                context.packageName,
+            )
+            mode != AppOpsManager.MODE_ALLOWED && mode != AppOpsManager.MODE_DEFAULT
+        }.getOrNull()
     }
+
+    /**
+     * Set once the user has tried the usage-access switch. On Android 13 the
+     * "Allow restricted settings" menu item only appears after that attempt,
+     * so the guide sends them there first.
+     */
+    @Volatile var triedRestrictedSwitch = false
+
+    fun usageAccessIntent(): Intent =
+        // The package Uri jumps straight to our row on Android 10+; older
+        // releases ignore it and show the list.
+        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) data = Uri.parse("package:${context.packageName}")
+        }
+
+    fun overlayIntent(): Intent =
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+
+    fun appInfoIntent(): Intent =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+
+    /** The settings page for whichever guard permission is still missing. */
+    fun guardIntent(): Intent = if (!hasUsageAccess()) usageAccessIntent() else overlayIntent()
 
     /**
      * Protection was switched off while committed. Android no longer lets an app

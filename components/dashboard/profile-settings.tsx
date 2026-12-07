@@ -279,7 +279,7 @@ export function ProfileSettings({
           />
           <SwitchRow
             title="وضع يوتيوب المقيّد"
-            desc="يخفي المقاطع الحسّاسة وغير المناسبة على يوتيوب."
+            desc="أشد صرامة: يخفي المقاطع الحسّاسة، لكنه يخفي أيضًا كل التعليقات على يوتيوب."
             checked={s.youtubeRestrictedMode}
             onChange={(v) => setBool("youtubeRestrictedMode", v)}
             locked={isLockedControl("youtubeRestrictedMode")}

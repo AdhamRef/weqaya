@@ -345,9 +345,22 @@
     <string name="step_action">تفعيل</string>
 
     <string name="guard_help_title">تشغيل حارس الحماية</string>
-    <string name="guard_help_steps">١. فعّل «الوصول إلى بيانات الاستخدام» لـ Weekaya.\n٢. ارجع واضغط «تفعيل» مرة أخرى.\n٣. فعّل «الظهور فوق التطبيقات».</string>
-    <string name="guard_help_restricted">الخيار غير متاح؟ افتح «معلومات التطبيق» ← ⋮ ← «السماح بالإعدادات المقيّدة»، ثم ارجع هنا.</string>
-    <string name="guard_help_app_info">معلومات التطبيق</string>
+    <!-- The guard's guided setup. Order matters on Android 13+: the greyed-out
+         switch must be tapped once before "Allow restricted settings" appears. -->
+    <string name="guard_intro">خطوات بسيطة بالترتيب. بعد كل خطوة ارجع هنا وسنريك التالية.</string>
+    <string name="guard_step_try">افتح «الوصول إلى بيانات الاستخدام» واضغط على Weekaya. ستظهر رسالة «إعداد مقيّد»، اضغط «حسنًا» وارجع.</string>
+    <string name="guard_step_allow">افتح «معلومات التطبيق»، اضغط ⋮ أعلى الشاشة، ثم «السماح بالإعدادات المقيّدة» وأكّد.</string>
+    <string name="guard_step_allow_hint">لا ترى «السماح بالإعدادات المقيّدة»؟ حاول تفعيل المفتاح مرة أولًا، ثم ارجع لهذه الخطوة.</string>
+    <string name="guard_step_usage">فعّل «الوصول إلى بيانات الاستخدام» لـ Weekaya.</string>
+    <string name="guard_step_overlay">فعّل «الظهور فوق التطبيقات» لـ Weekaya.</string>
+    <string name="guard_btn_try">افتح الإعداد</string>
+    <string name="guard_btn_allow">افتح معلومات التطبيق</string>
+    <string name="guard_btn_usage">تفعيل بيانات الاستخدام</string>
+    <string name="guard_btn_overlay">تفعيل الظهور فوق التطبيقات</string>
+    <string name="guard_switch_works">المفتاح يعمل عندي</string>
+    <string name="guard_greyed">الخيار رمادي ولا يمكن تفعيله؟</string>
+    <string name="guard_locked_note">بعد التفعيل يبقى الحارس شغّالًا ومقفلًا، ولا يمكن إيقافه من الإعدادات.</string>
+    <string name="guard_done">تم تشغيل حارس الحماية ✓</string>
     <string name="always_on_help_title">تشغيل دائم</string>
     <string name="always_on_help_steps">١. اضغط ⚙ بجانب Weekaya.\n٢. فعّل «VPN دائم التشغيل».</string>
     <string name="dns_help_title">حماية حتى لو حُذف التطبيق</string>
@@ -359,8 +372,24 @@
     <string name="home_unlocked_title">الحماية غير مقفلة</string>
     <string name="home_unlocked_body">يمكن إيقافها بضغطة. اقفلها لتبقى ثابتة.</string>
     <string name="home_unlocked_action">قفل الحماية</string>
-    <string name="home_other_devices">أجهزة أخرى</string>
-    <string name="home_other_devices_sub">كمبيوتر، آيفون، راوتر</string>
+    <string name="home_reports">تقارير الحماية</string>
+    <string name="home_reports_sub">كم مرة حمتك الحماية</string>
+
+    <!-- ── Share: a gentle, faith-rooted invitation to pass the protection on ── -->
+    <string name="share_badge">صدقة جارية بضغطة</string>
+    <string name="share_ayah">﴿يَا أَيُّهَا الَّذِينَ آمَنُوا قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا﴾</string>
+    <string name="share_ayah_ref">سورة التحريم: ٦</string>
+    <string name="share_hadith_1">«مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ»</string>
+    <string name="share_hadith_1_ref">رواه مسلم</string>
+    <string name="share_hadith_2">«مَنْ دَعَا إِلَى هُدًى كَانَ لَهُ مِنَ الأَجْرِ مِثْلُ أُجُورِ مَنْ تَبِعَهُ، لَا يَنْقُصُ ذَلِكَ مِنْ أُجُورِهِمْ شَيْئًا»</string>
+    <string name="share_hadith_2_ref">رواه مسلم</string>
+    <string name="share_hadith_3">«كُلُّكُمْ رَاعٍ، وَكُلُّكُمْ مَسْئُولٌ عَنْ رَعِيَّتِهِ»</string>
+    <string name="share_hadith_3_ref">متفق عليه</string>
+    <string name="share_body">تخيّل: كل بيت يتحصّن بسببك، وكل نظرة يحفظها الله بها، وكل طفل ينشأ نقيًّا… لك مثل أجره.</string>
+    <string name="share_action">شارك وقاية مع من تحب</string>
+    <string name="share_whatsapp">واتساب</string>
+    <string name="share_footer">ابدأ بأقرب الناس: أخ، صديق، أو أب يخاف على أولاده.</string>
+    <string name="share_message">«مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ» ﷺ\n\nأنصحك بتطبيق «وقاية» 🛡️\nيحجب الإباحية والمحتوى الضار على هاتفك وأجهزة بيتك، مجاني بالكامل، ولا يرى ما تتصفّحه.\n\n﴿قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا﴾\nاحمِ نفسك وأولادك من هنا 👇\nhttps://weekaya.com</string>
     <string name="dash_duration_dh">%1$d يوم %2$d س</string>
 
     <!-- ── Leaving: the waiting period ── -->
