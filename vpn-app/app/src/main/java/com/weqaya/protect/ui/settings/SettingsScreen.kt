@@ -25,6 +25,8 @@ import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
@@ -273,6 +275,32 @@ fun SettingsScreen(
             )
         }
 
+        // Always reachable, locked or not (Google Play requires it). It runs on
+        // the same waiting period as stopping, so it's never a faster way out.
+        val deletion = state.deletion
+        if (deletion == null) {
+            SettingsRow(
+                icon = Icons.Filled.DeleteForever,
+                title = stringResource(R.string.delete_account),
+                tint = Alert500,
+                onClick = { viewModel.showDeleteConfirm(true) },
+            )
+        } else {
+            NoteRow(
+                stringResource(
+                    R.string.delete_pending,
+                    formatDuration((deletion.dueAt - System.currentTimeMillis()).coerceAtLeast(0)),
+                ),
+                color = Alert500,
+            )
+            SettingsRow(
+                icon = Icons.Filled.Restore,
+                title = stringResource(R.string.delete_cancel),
+                onClick = { if (!state.deleteBusy) viewModel.cancelDeletion() },
+            )
+        }
+        state.deleteMessage?.let { NoteRow(stringResource(it), color = Alert500) }
+
         Spacer(Modifier.height(24.dp))
 
         Text(
@@ -348,6 +376,25 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.showStopDialog(null) }) {
+                    Text(stringResource(R.string.settings_cancel))
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+        )
+    }
+
+    if (state.showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { viewModel.showDeleteConfirm(false) },
+            title = { Text(stringResource(R.string.delete_confirm_title)) },
+            text = { Text(stringResource(R.string.delete_confirm_body)) },
+            confirmButton = {
+                TextButton(enabled = !state.deleteBusy, onClick = viewModel::requestDeletion) {
+                    Text(stringResource(R.string.delete_confirm_action), color = Alert500)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.showDeleteConfirm(false) }) {
                     Text(stringResource(R.string.settings_cancel))
                 }
             },

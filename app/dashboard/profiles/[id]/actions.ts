@@ -43,6 +43,8 @@ export async function getNextDnsSettings(nextDnsId: unknown): Promise<{
   settings?: EditableSettings;
   name?: string;
   reason?: LoadFailReason;
+  /** Allowlist entries still waiting to go live. */
+  pendingAllowlist?: string[];
 }> {
   if (typeof nextDnsId !== "string") return { ok: false, reason: "unauthorized" };
 
@@ -65,7 +67,12 @@ export async function getNextDnsSettings(nextDnsId: unknown): Promise<{
     console.error(`getNextDnsSettings: NextDNS GET /profiles/${nextDnsId} failed.`);
     return { ok: false, reason: "load-failed" };
   }
-  return { ok: true, settings: loaded.settings, name: loaded.name };
+  return {
+    ok: true,
+    settings: loaded.settings,
+    name: loaded.name,
+    pendingAllowlist: loaded.pendingAllowlist?.map((p) => p.domain) ?? [],
+  };
 }
 
 /**

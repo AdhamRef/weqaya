@@ -74,6 +74,18 @@ fun GuardDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.guard_intro), style = MaterialTheme.typography.bodyMedium, color = Ink500)
+                Spacer(Modifier.height(10.dp))
+                // What the permissions are used for, before they're granted.
+                Text(
+                    stringResource(R.string.guard_disclosure),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Brand800,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Brand50)
+                        .padding(10.dp),
+                )
                 Spacer(Modifier.height(14.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     steps.forEachIndexed { i, (s, text) ->

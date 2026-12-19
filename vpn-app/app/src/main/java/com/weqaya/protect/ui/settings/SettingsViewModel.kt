@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.weqaya.protect.domain.model.Account
+import com.weqaya.protect.domain.model.AccountDeletion
+import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProtectionState
 import com.weqaya.protect.domain.repository.AuthRepository
@@ -53,6 +55,12 @@ data class SettingsUiState(
     val stopBusy: Boolean = false,
     /** A short message after a stop attempt (string resource id). */
     val stopMessage: Int? = null,
+
+    /* ── Account deletion (Google Play requirement) ── */
+    val deletion: AccountDeletion? = null,
+    val showDeleteConfirm: Boolean = false,
+    val deleteBusy: Boolean = false,
+    val deleteMessage: Int? = null,
 ) {
     /** Display only — the real check runs on the server's clock. */
     val releaseRemainingMs: Long?
@@ -79,6 +87,46 @@ class SettingsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             guard.releaseRequestedAt.collect { at -> local.update { it.copy(releaseRequestedAt = at) } }
+        }
+        loadDeletion()
+    }
+
+    /* ── Account deletion ── */
+
+    private fun loadDeletion() {
+        viewModelScope.launch {
+            (auth.deletionStatus() as? Outcome.Ok)?.let { ok -> local.update { it.copy(deletion = ok.value) } }
+        }
+    }
+
+    fun showDeleteConfirm(show: Boolean) = local.update { it.copy(showDeleteConfirm = show, deleteMessage = null) }
+
+    fun requestDeletion() {
+        viewModelScope.launch {
+            local.update { it.copy(deleteBusy = true) }
+            val result = auth.requestDeletion()
+            local.update {
+                it.copy(
+                    deleteBusy = false,
+                    showDeleteConfirm = false,
+                    deletion = (result as? Outcome.Ok)?.value ?: it.deletion,
+                    deleteMessage = if (result is Outcome.Ok) null else R.string.error_network,
+                )
+            }
+        }
+    }
+
+    fun cancelDeletion() {
+        viewModelScope.launch {
+            local.update { it.copy(deleteBusy = true) }
+            val result = auth.cancelDeletion()
+            local.update {
+                it.copy(
+                    deleteBusy = false,
+                    deletion = if (result is Outcome.Ok) null else it.deletion,
+                    deleteMessage = if (result is Outcome.Ok) null else R.string.error_network,
+                )
+            }
         }
     }
 

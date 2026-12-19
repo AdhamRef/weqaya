@@ -45,6 +45,15 @@ class ProtectionController @Inject constructor(
      */
     val alwaysOn: StateFlow<Boolean?> = _alwaysOn.asStateFlow()
 
+    private val _otherVpn = MutableStateFlow(false)
+
+    /** Another app holds the VPN slot (usually set as Always-on), so ours can't start. */
+    val otherVpn: StateFlow<Boolean> = _otherVpn.asStateFlow()
+
+    internal fun updateOtherVpn(value: Boolean) {
+        _otherVpn.value = value
+    }
+
     internal fun updateAlwaysOn(value: Boolean?) {
         _alwaysOn.value = value
     }
@@ -99,9 +108,18 @@ class ProtectionController @Inject constructor(
      *
      * @return true when the service was asked to start.
      */
-    fun start(): Boolean = dispatch(
-        Intent(context, WeqayaVpnService::class.java).setAction(WeqayaVpnService.ACTION_START),
-    )
+    fun start(): Boolean {
+        // Without consent the service can't promote itself, and a service
+        // started with startForegroundService that never does is killed by
+        // Android a few seconds later — taking the app with it.
+        if (!hasConsent()) {
+            VpnLog.w("start skipped: no VPN consent")
+            return false
+        }
+        return dispatch(
+            Intent(context, WeqayaVpnService::class.java).setAction(WeqayaVpnService.ACTION_START),
+        )
+    }
 
     /**
      * @param userInitiated separates "the user turned it off" from "it died".

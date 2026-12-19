@@ -18,10 +18,10 @@
          about VPNs, exactly like the thing they were warned about. Said in full
          on the screens before that dialog, and in one quiet line afterwards. -->
     <string name="trust_title">خصوصيتك محفوظة</string>
-    <string name="trust_no_browsing">لا نرى ما تتصفّحه.</string>
+    <string name="trust_no_browsing">لا نبيع بياناتك ولا نشاركها.</string>
     <string name="trust_no_servers">إنترنتك لا يمر من عندنا.</string>
     <string name="trust_local_vpn">كل شيء يحدث داخل هاتفك.</string>
-    <string name="trust_short">لا نرى ما تتصفّحه، وإنترنتك لا يمر من عندنا.</string>
+    <string name="trust_short">إنترنتك لا يمر من عندنا، ولا نبيع بياناتك.</string>
 
     <!-- ── First run: sorts new users from returning ones. -->
     <string name="onboarding_title">أهلًا بك في Weekaya</string>
@@ -162,7 +162,7 @@
     <string name="recustomize_denylist">مواقع تحجبها دائمًا</string>
     <string name="recustomize_denylist_desc">اكتب اسم الموقع، مثل: example.com</string>
     <string name="recustomize_allowlist">مواقع تسمح بها دائمًا</string>
-    <string name="recustomize_allowlist_desc">مواقع تثق بها تبقى مفتوحة.</string>
+    <string name="recustomize_allowlist_desc">مواقع تثق بها تبقى مفتوحة. الموقع الجديد يُفعَّل بعد ٢٤ ساعة.</string>
     <string name="recustomize_add">إضافة</string>
     <string name="recustomize_recommended">موصى به</string>
 
@@ -178,6 +178,10 @@
     <string name="consent_body">سيطلب هاتفك إذنًا. اضغط «موافق».</string>
     <string name="consent_action">فهمت، متابعة</string>
     <string name="consent_denied">لن تعمل الحماية بدون هذا الإذن.</string>
+    <string name="enable_failed">تعذّر تشغيل الحماية. أعد فتح التطبيق وحاول مرة أخرى.</string>
+    <string name="other_vpn_title">تطبيق VPN آخر يمنع الحماية</string>
+    <string name="other_vpn_body">في هاتفك تطبيق VPN آخر مضبوط ليعمل دائمًا. افتح إعدادات VPN، أوقف «VPN دائم التشغيل» للتطبيق الآخر، ثم ارجع واضغط «تفعيل الحماية».</string>
+    <string name="other_vpn_action">فتح إعدادات VPN</string>
 
     <string name="notif_permission_title">تنبيهات الحماية</string>
     <string name="notif_permission_body">لنخبرك إذا توقفت الحماية.</string>
@@ -219,10 +223,17 @@
     <string name="settings_about">عن Weekaya</string>
     <string name="settings_version">الإصدار %1$s</string>
 
+    <!-- ── Account deletion (Google Play requirement) ── -->
+    <string name="delete_account">حذف الحساب</string>
+    <string name="delete_confirm_title">حذف حسابك؟</string>
+    <string name="delete_confirm_body">يُحذف حسابك وملفات حمايتك وسجلّها وأجهزتك نهائيًا بعد ٣ أيام، وتتوقف الحماية. يمكنك إلغاء الطلب خلال هذه المدة.</string>
+    <string name="delete_confirm_action">اطلب الحذف</string>
+    <string name="delete_pending">سيُحذف حسابك بعد %1$s.</string>
+    <string name="delete_cancel">إلغاء الحذف والإبقاء على حسابي</string>
     <!-- ── About ── -->
     <string name="about_body">Weekaya يحجب المحتوى الإباحي والضار على هاتفك.</string>
     <string name="about_how_title">خصوصيتك</string>
-    <string name="about_how_body">لا نرى ما تتصفّحه، وإنترنتك لا يمر من عندنا.</string>
+    <string name="about_how_body">إنترنتك لا يمر من عندنا. أسماء المواقع تُسجَّل لدى مزوّد الحماية لتظهر لصاحب الحساب في التقارير، ولا نبيعها ولا نشاركها.</string>
     <string name="about_website">زيارة weekaya.com</string>
 
     <!-- ── FAQ ── -->
@@ -232,8 +243,8 @@
     <string name="faq_a2">لتبقى محميًا في لحظات الضعف. اطلب الإيقاف من الإعدادات أولًا.</string>
     <string name="faq_q3">توقفت الحماية. ماذا أفعل؟</string>
     <string name="faq_a3">افتح التطبيق واضغط «تفعيل الحماية»، ثم أكمل خطوات «قوة الحماية».</string>
-    <string name="faq_q4">هل ترون ما أتصفّحه؟</string>
-    <string name="faq_a4">لا. إنترنتك لا يمر من عندنا.</string>
+    <string name="faq_q4">ماذا يُسجَّل من تصفّحي؟</string>
+    <string name="faq_a4">إنترنتك لا يمر من عندنا. تُسجَّل أسماء المواقع فقط (لا محتواها) لدى مزوّد الحماية، لتظهر لصاحب الحساب في تقارير الحماية.</string>
     <string name="faq_q5">هل يبطئ هاتفي أو يستهلك البطارية؟</string>
     <string name="faq_a5">لا. أثره ضئيل جدًا.</string>
 
@@ -321,6 +332,10 @@
     <string name="block_body">حمايتك مستمرة. لإيقافها اطلب ذلك من داخل التطبيق وانتظر ٣ أيام.</string>
     <string name="block_encourage">لحظة صعبة؟ خذ نفسًا عميقًا… ستمر.</string>
     <string name="block_ok">رجوع</string>
+    <string name="bypass_title">هذا التطبيق يتجاوز الحماية</string>
+    <string name="bypass_body">يُستخدم للالتفاف على الحجب، لذلك يبقى مغلقًا ما دامت حمايتك مقفلة.</string>
+    <!-- Prominent disclosure for usage access + overlay (Play User Data policy). -->
+    <string name="guard_disclosure">للتوضيح: يعرف Weekaya اسم التطبيق أو الشاشة المفتوحة فقط ليغطّي صفحات إيقاف الحماية وتطبيقات تجاوز الحجب. لا يُحفظ شيء ولا يُرسل خارج هاتفك.</string>
     <string name="reenable_title">توقفت حمايتك</string>
     <string name="reenable_body">اضغط الزر لتعود الحماية فورًا.</string>
     <string name="reenable_action">إعادة تشغيل الحماية</string>

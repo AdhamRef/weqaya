@@ -88,6 +88,11 @@ class WeqayaVpnService : VpnService() {
         private const val TUN_DNS = "10.111.222.2"
 
         private const val DNS_PORT = 53
+
+        /** Taking the VPN slot back after a revoke: wait, then try — at most so often. */
+        private const val RETAKE_DELAY_MS = 1_500L
+        private const val RETAKE_WINDOW_MS = 10 * 60_000L
+        private const val RETAKE_MAX = 6
         private const val MTU = 1500
         /** Comfortably over the 1500 MTU, so a read is never truncated. */
         private const val READ_BUFFER = 32_767
@@ -471,7 +476,12 @@ class WeqayaVpnService : VpnService() {
             // longer the prepared VPN — a race with another VPN app taking the
             // slot. Worth its own line in the log: it looks identical to a crash
             // from the outside, and the fix is completely different.
-            .also { if (it == null) VpnLog.e("establish() returned null — VPN slot lost") }
+            .also {
+                if (it == null) VpnLog.e("establish() returned null — VPN slot lost")
+                // Null here almost always means another app holds the VPN as
+                // "Always-on": tell the user, or the button seems to do nothing.
+                controller.updateOtherVpn(it == null)
+            }
     } catch (e: Exception) {
         // Builder throws IllegalArgumentException on a bad address/route, and
         // IllegalStateException when consent evaporated between our check and
@@ -534,11 +544,52 @@ class WeqayaVpnService : VpnService() {
      */
     override fun onRevoke() {
         VpnLog.w("onRevoke: consent withdrawn or another VPN took over")
+        val profile = activeProfile
+        if (guard.locked && profile != null && !nativeMode && mayRetake()) {
+            retake(profile)
+            return
+        }
         shutdown(StopReason.Revoked)
         super.onRevoke()
         // Committed: bring the app straight back so protection is switched on
         // again, rather than leaving the phone open until someone notices.
         if (guard.locked) guard.reopenApp()
+    }
+
+    /** When recent revocations happened — to stop a tug-of-war with another VPN app. */
+    private val revokeTimes = ArrayDeque<Long>()
+
+    private fun mayRetake(): Boolean {
+        val now = System.currentTimeMillis()
+        while (revokeTimes.isNotEmpty() && now - revokeTimes.first() > RETAKE_WINDOW_MS) revokeTimes.removeFirst()
+        if (revokeTimes.size >= RETAKE_MAX) return false
+        revokeTimes.addLast(now)
+        return true
+    }
+
+    /**
+     * Committed, and the tunnel was taken away — by "Disconnect" in the system
+     * VPN dialog, or another VPN app claiming the slot. Both leave our consent
+     * in place, so the slot can be claimed straight back without a prompt and
+     * without the service ever stopping: the guard and heartbeat keep running
+     * throughout. Only if consent itself is gone ("Forget VPN") does it fall
+     * back to stopping and asking the user to turn protection on again.
+     */
+    private fun retake(profile: Profile) {
+        tearDownTunnel()
+        controller.update(ProtectionState.Connecting)
+        scope.launch {
+            kotlinx.coroutines.delay(RETAKE_DELAY_MS)
+            val consented = runCatching { prepare(this@WeqayaVpnService) == null }.getOrDefault(false)
+            val back = consented && modeLock.withLock { running && bringUp(profile) }
+            if (back) {
+                VpnLog.i("revoked while committed — protection taken back")
+                return@launch
+            }
+            VpnLog.w("could not take the VPN slot back — asking the user")
+            shutdown(StopReason.Revoked)
+            guard.reopenApp()
+        }
     }
 
     /**

@@ -49,8 +49,11 @@ class DotClient(
 ) {
     private companion object {
         const val PORT = 853
-        const val QUERY_TIMEOUT_MS = 5_000L
-        const val CONNECT_TIMEOUT_MS = 8_000
+        const val QUERY_TIMEOUT_MS = 4_000L
+        const val CONNECT_TIMEOUT_MS = 5_000
+        const val DOT_FAILURES_BEFORE_DOH = 3
+        /** How long to stay on DoH before giving DoT another chance. */
+        const val DOH_PERIOD_MS = 15 * 60_000L
         /** DNS-over-TCP/TLS messages are at most 65535 bytes by the 2-byte prefix. */
         const val MAX_MESSAGE = 65_535
     }
@@ -93,6 +96,38 @@ class DotClient(
      */
     suspend fun query(query: ByteArray): ByteArray? {
         if (query.size < 2 || query.size > MAX_MESSAGE) return null
+
+        // Port 853 blocked or broken on this network: go straight to DoH.
+        if (System.currentTimeMillis() < dohUntil) return doh.query(query)
+
+        val answer = queryDot(query)
+        if (answer != null) {
+            dotFailures.set(0)
+            return answer
+        }
+        // DoT failed for this query. Answer it over DoH so the page still
+        // loads, and after a few failures in a row stop trying DoT for a while
+        // rather than making every lookup wait out a timeout first.
+        if (dotFailures.incrementAndGet() >= DOT_FAILURES_BEFORE_DOH) {
+            if (dohUntil < System.currentTimeMillis()) VpnLog.w("DoT keeps failing on this network — using DoH")
+            dohUntil = System.currentTimeMillis() + DOH_PERIOD_MS
+            dotFailures.set(0)
+        }
+        return doh.query(query)
+    }
+
+    /**
+     * Some networks block or tamper with port 853 (DoT) — certain ISPs, hotel
+     * and campus Wi-Fi, carriers that force their own DNS. There, every lookup
+     * failed and "normal sites don't open" while the same app worked fine on
+     * another network. DNS-over-HTTPS to the same profile on port 443 looks like
+     * any other HTTPS traffic and gets through.
+     */
+    private val doh = DohClient(hostname)
+    private val dotFailures = AtomicInteger(0)
+    @Volatile private var dohUntil = 0L
+
+    private suspend fun queryDot(query: ByteArray): ByteArray? {
 
         // The transaction id is chosen by whichever app asked, so two apps can
         // easily pick the same one at the same moment. Multiplexing them onto
@@ -238,6 +273,9 @@ class DotClient(
      * of five-second timeouts.
      */
     suspend fun reconnectOnNetworkChange() {
+        // A new network may well allow DoT again.
+        dohUntil = 0L
+        dotFailures.set(0)
         lock.withLock {
             if (connection != null) {
                 VpnLog.i("network changed — dropping the DoT connection")

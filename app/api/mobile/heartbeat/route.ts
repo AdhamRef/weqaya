@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/prisma";
 import { getMobileUser, UNAUTHORIZED, NO_DB, apiError, readJson } from "@/lib/mobile-auth";
 import { claimDevice, HEARTBEAT_STALE_MS, type DeviceReport } from "@/lib/devices";
+import { applyDueAllowlist } from "@/lib/nextdns-profile";
 
 /*
   POST /api/mobile/heartbeat  →  { ok, nextHeartbeatMs }
@@ -39,6 +40,10 @@ export async function POST(req: Request) {
         ? apiError("device_conflict", "هذا الجهاز مسجّل على حساب آخر.", 409)
         : apiError("invalid_device", "معرّف الجهاز غير صالح.", 400);
     }
+
+    // Allowlist entries whose waiting period is over go live here too, so
+    // they don't depend on someone opening the dashboard.
+    if (report.nextDnsId) await applyDueAllowlist(report.nextDnsId).catch(() => null);
 
     // The server owns the cadence, so it can be tuned without an app release.
     // Must stay well under HEARTBEAT_STALE_MS or live devices look dead.

@@ -39,9 +39,12 @@ type DomainField = "denylist" | "allowlist";
 export function ProfileSettings({
   nextDnsId,
   initial,
+  waitingAllowlist = [],
 }: {
   nextDnsId: string;
   initial: EditableSettings;
+  /** Allowlist entries still in their waiting period (not live yet). */
+  waitingAllowlist?: string[];
 }) {
   // Seed with locked protections forced on, so the mandatory toggles show as
   // active immediately (and a first save persists them).
@@ -435,12 +438,13 @@ export function ProfileSettings({
 
       <Section
         title="مواقع تسمح بها دائمًا"
-        desc="أضف مواقع تثق بها لتبقى متاحة دائمًا، حتى لو كانت ضمن فئة محجوبة."
+        desc="أضف مواقع تثق بها لتبقى متاحة دائمًا، حتى لو كانت ضمن فئة محجوبة. لحمايتك من لحظة ضعف، يُفعَّل كل موقع جديد هنا بعد ٢٤ ساعة."
       >
         <DomainList
           items={s.allowlist}
           onAdd={(d) => addDomain("allowlist", d)}
           onRemove={(d) => removeDomain("allowlist", d)}
+          waiting={[...waitingAllowlist, ...s.allowlist.filter((d) => !initial.allowlist.includes(d))]}
         />
       </Section>
 
@@ -610,10 +614,12 @@ function DomainList({
   items,
   onAdd,
   onRemove,
+  waiting = [],
 }: {
   items: string[];
   onAdd: (d: string) => void;
   onRemove: (d: string) => void;
+  waiting?: string[];
 }) {
   const [value, setValue] = useState("");
 
@@ -658,6 +664,11 @@ function DomainList({
               className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3 py-1.5 font-latin text-sm font-semibold text-brand-700"
             >
               {d}
+              {waiting.includes(d) && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 font-sans text-[11px] font-bold text-amber-700">
+                  يُفعَّل خلال ٢٤ ساعة
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => onRemove(d)}

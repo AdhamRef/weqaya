@@ -54,6 +54,16 @@ class GuardOverlay @Inject constructor(
         launch(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
     }
 
+    /** An app built to get around filtering was opened: cover it, send them home. */
+    fun showBypassApp() = show(
+        title = R.string.bypass_title,
+        body = R.string.bypass_body,
+        extra = R.string.block_encourage,
+        button = R.string.block_ok,
+    ) {
+        launch(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
+    }
+
     /** Protection was switched off while committed: one tap brings it back. */
     fun showReenable() = show(
         title = R.string.reenable_title,

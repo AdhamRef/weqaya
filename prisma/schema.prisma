@@ -19,6 +19,9 @@ model User {
   name         String
   passwordHash String
   role         String   @default("user") // user | admin
+  /// Set when the person asked to delete their account. The deletion runs
+  /// after a waiting period (lib/account-deletion.ts) and can be cancelled.
+  deletionRequestedAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -166,4 +169,19 @@ model GuidedRequest {
   updatedAt DateTime @updatedAt
 
   @@map("guided_requests")
+}
+
+/// A domain someone asked to always allow on a profile, waiting to take effect.
+/// The allowlist overrides every block — including the locked porn category —
+/// so a new entry only goes live after a delay (lib/nextdns-profile.ts): long
+/// enough to outlast a moment of weakness, short enough for a genuine mistake.
+model AllowlistRequest {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  nextDnsId String
+  domain    String
+  dueAt     DateTime
+  createdAt DateTime @default(now())
+
+  @@index([nextDnsId])
+  @@map("allowlist_requests")
 }

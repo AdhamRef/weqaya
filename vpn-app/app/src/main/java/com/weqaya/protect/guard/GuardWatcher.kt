@@ -55,7 +55,7 @@ class GuardWatcher @Inject constructor(
     }
 
     private fun tick() {
-        if (!guard.locked || guard.setupAllowed() || overlay.isShowing) return
+        if (!guard.locked || overlay.isShowing) return
         if (context.getSystemService(PowerManager::class.java)?.isInteractive != true) return
         if (!guard.isGuardEnabled()) return
 
@@ -75,22 +75,67 @@ class GuardWatcher @Inject constructor(
         }
         if (pkg == null || cls == null || pkg == context.packageName) return
 
-        if (shouldBlock(cls.lowercase())) {
+        if (pkg in Bypass.BYPASS_APPS) {
+            VpnLog.i("guard: covered bypass app $pkg")
+            overlay.showBypassApp()
+            return
+        }
+        if (shouldBlock(pkg.lowercase(), cls.lowercase())) {
             VpnLog.i("guard: covered $cls")
             overlay.showBlock()
         }
     }
 
-    private fun shouldBlock(cls: String): Boolean {
+    private fun shouldBlock(pkg: String, cls: String): Boolean {
+        val settings = pkg.contains("settings")
+
         // Deactivating the device admin is the step before uninstalling.
         if (cls.contains("deviceadminadd") && guard.isAdminActive()) return true
+
         // The guard's own switches: usage access and display-over-apps.
-        if (cls.contains("usageaccess") || cls.contains("overlaysettings") ||
-            cls.contains("drawoverlay") || cls.contains("manageoverlay")
+        if ((cls.contains("usageaccess") || cls.contains("overlaysettings") ||
+                cls.contains("drawoverlay") || cls.contains("manageoverlay")) &&
+            !guard.setupAllowed(Guard.SetupScreen.Guard)
         ) return true
-        // Once Android keeps the tunnel on by itself, the VPN page only offers
-        // ways to undo that.
-        if (cls.contains("vpnsettings") && controller.alwaysOn.value == true) return true
+
+        // The system VPN dialogs. "Manage" is the one with the Disconnect
+        // button — never needed. "Confirm" is the consent prompt: our own (only
+        // while re-enabling, which opens an allowance) or ANOTHER app's, which
+        // would take the VPN slot and switch filtering off.
+        if (pkg == "com.android.vpndialogs") {
+            if (cls.contains("manage")) return true
+            if (cls.contains("confirm") && !guard.setupAllowed(Guard.SetupScreen.VpnConsent)) return true
+        }
+
+        // Any VPN page in Settings (AOSP, Samsung, Xiaomi… all name it so):
+        // disconnect, forget, or switch off Always-on all live there. Only the
+        // Always-on setup step opens it, briefly.
+        if (settings && cls.contains("vpn") && !guard.setupAllowed(Guard.SetupScreen.Vpn)) return true
+
+        // A guest or second user on the phone runs without the app's tunnel.
+        if (settings && (cls.contains("usersettings") || cls.contains("userdetails"))) return true
+
         return false
+    }
+
+    private object Bypass {
+        /**
+         * Apps whose whole purpose — or a built-in switch — routes browsing
+         * around the phone's filtering: Tor, censorship circumventers, and
+         * browsers with a built-in VPN or cloud rendering (Opera, Aloha, Puffin).
+         * Blocking them at the DNS level is impossible because they don't ask
+         * the phone's resolver, so the guard covers them instead.
+         */
+        val BYPASS_APPS = setOf(
+            "org.torproject.torbrowser", "org.torproject.torbrowser_alpha",
+            "org.torproject.android", "info.guardianproject.orfox",
+            "com.psiphon3", "com.psiphon3.subscription",
+            "org.getlantern.lantern",
+            "com.opera.mini.native", "com.opera.mini.native.beta",
+            "com.opera.browser", "com.opera.browser.beta", "com.opera.gx",
+            "com.aloha.browser",
+            "com.cloudmosa.puffin", "com.cloudmosa.puffinFree", "com.cloudmosa.puffinTV",
+            "com.tenta.android",
+        )
     }
 }

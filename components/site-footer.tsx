@@ -70,6 +70,9 @@ export function SiteFooter() {
             <a href="/terms" className="transition-colors hover:text-brand-600">
               شروط الاستخدام
             </a>
+            <a href="/account/delete" className="transition-colors hover:text-brand-600">
+              حذف الحساب
+            </a>
           </div>
           <p className="inline-flex items-center gap-1.5">
             صُنع بعناية لحماية من تحب

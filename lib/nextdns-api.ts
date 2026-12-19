@@ -604,9 +604,12 @@ export async function createProfile(
       // browsing. Users who want it can still enable it in the dashboard editor.
       nrd: false,
     },
+    // Ad/tracker blocking is OFF by default: it breaks ordinary sites that load
+    // through tag managers and analytics scripts, and Google Play forbids VPN
+    // apps from blocking ads. It stays available as an opt-in in the dashboard.
     privacy: {
-      blocklists: [{ id: "nextdns-recommended" }],
-      disguisedTrackers: true,
+      blocklists: [],
+      disguisedTrackers: false,
     },
     parentalControl: {
       services: apps.map((id) => ({ id, active: true })),

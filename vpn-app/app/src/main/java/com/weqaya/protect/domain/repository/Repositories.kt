@@ -2,6 +2,7 @@ package com.weqaya.protect.domain.repository
 
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Account
+import com.weqaya.protect.domain.model.AccountDeletion
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProfileSettings
 import com.weqaya.protect.domain.model.QuestionnaireResult
@@ -41,6 +42,15 @@ interface AuthRepository {
      * stateless, so there is no server call to make and no failure mode.
      */
     suspend fun signOut()
+
+    /** The pending account deletion, or null when none was requested. */
+    suspend fun deletionStatus(): Outcome<AccountDeletion?>
+
+    /** Ask to delete the account; it runs after a waiting period. */
+    suspend fun requestDeletion(): Outcome<AccountDeletion?>
+
+    /** Keep the account: cancel a pending deletion. */
+    suspend fun cancelDeletion(): Outcome<Unit>
 }
 
 interface ProfileRepository {

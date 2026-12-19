@@ -44,7 +44,11 @@ export default async function ProfileSettingsPage({
 
       {res.ok && res.settings ? (
         <>
-          <ProfileSettings nextDnsId={id} initial={res.settings} />
+          <ProfileSettings
+            nextDnsId={id}
+            initial={res.settings}
+            waitingAllowlist={res.pendingAllowlist}
+          />
 
           <div className="mt-6 flex items-center gap-2 rounded-2xl border border-border bg-surface-muted px-4 py-3 text-xs text-ink-400">
             <Info className="size-4 shrink-0" />

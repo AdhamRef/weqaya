@@ -88,3 +88,6 @@ enum class StopReason(val wire: String) {
 
     Error("error"),
 }
+
+/** A requested account deletion; it runs at [dueAt] (epoch ms) unless cancelled. */
+data class AccountDeletion(val dueAt: Long, val due: Boolean)

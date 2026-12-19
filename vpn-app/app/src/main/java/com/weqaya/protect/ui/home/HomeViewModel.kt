@@ -35,6 +35,8 @@ data class HomeUiState(
     val account: Account? = null,
     val selected: Profile? = null,
     val dnsConflict: Boolean = false,
+    /** Another VPN app is holding the slot, so protection can't start. */
+    val otherVpn: Boolean = false,
     val locked: Boolean = true,
 
     /* ── Strength checklist ── */
@@ -117,6 +119,7 @@ class HomeViewModel @Inject constructor(
         refresh()
         viewModelScope.launch { store.locked.collect { v -> local.update { it.copy(locked = v) } } }
         viewModelScope.launch { store.vendorDone.collect { v -> local.update { it.copy(vendorDone = v) } } }
+        viewModelScope.launch { controller.otherVpn.collect { v -> local.update { it.copy(otherVpn = v) } } }
         // Before API 29 Always-on can't be read back, so a visit counts.
         viewModelScope.launch {
             store.alwaysOnDone.collect { v ->
@@ -184,10 +187,13 @@ class HomeViewModel @Inject constructor(
     /* ── Protection on / off ── */
 
     /** Call once VPN consent is in hand. */
-    fun enableProtection(context: Context) {
-        controller.start()
+    /** @return false when Android refused to start the service at all. */
+    fun enableProtection(context: Context): Boolean {
         WatchdogWorker.schedule(context)
+        return controller.start()
     }
+
+    fun hasVpnConsent(): Boolean = controller.hasConsent()
 
     /** Only possible once the commitment has been lifted. */
     fun disableProtection(context: Context) {
@@ -203,7 +209,7 @@ class HomeViewModel @Inject constructor(
     /* ── Strength steps ── */
 
     fun openAdmin(activity: Context) {
-        guard.allowSetupScreens()
+        guard.allowSetupScreens(Guard.SetupScreen.Admin)
         runCatching { activity.startActivity(guard.adminIntent()) }
     }
 
@@ -230,25 +236,23 @@ class HomeViewModel @Inject constructor(
     private fun launchGuard(activity: Context, intent: Intent) {
         local.update { it.copy(dialog = null) }
         guardFlow = true
-        guard.allowSetupScreens()
+        guard.allowSetupScreens(Guard.SetupScreen.Guard)
         runCatching { activity.startActivity(intent) }
             .onFailure { runCatching { activity.startActivity(guard.appInfoIntent()) } }
     }
 
     fun requestBatteryExemption(activity: Context) {
-        guard.allowSetupScreens()
         oem.requestIgnoreBatteryOptimizations(activity)
     }
 
     fun openVendorSettings(activity: Context) {
-        guard.allowSetupScreens()
         oem.openAutoStartSettings(activity)
         viewModelScope.launch { store.setVendorDone() }
     }
 
     fun openAlwaysOn(activity: Context) {
         local.update { it.copy(dialog = null) }
-        guard.allowSetupScreens()
+        guard.allowSetupScreens(Guard.SetupScreen.Vpn)
         runCatching { activity.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
         viewModelScope.launch { store.setAlwaysOnDone() }
     }
@@ -261,7 +265,6 @@ class HomeViewModel @Inject constructor(
             activity.getSystemService(ClipboardManager::class.java)
                 ?.setPrimaryClip(ClipData.newPlainText("Weekaya", host))
         }
-        guard.allowSetupScreens()
         runCatching { activity.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
     }
 

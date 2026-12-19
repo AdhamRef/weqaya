@@ -114,7 +114,14 @@ fun HomeScreen(
     val consentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) viewModel.enableProtection(context)
+        // Trust the permission itself, not the result code: several ROMs report
+        // RESULT_CANCELED even after the user tapped OK, and the tap then
+        // looked like it did nothing at all.
+        if (result.resultCode == Activity.RESULT_OK || viewModel.hasVpnConsent()) {
+            viewModel.enableProtection(context)
+        } else {
+            Toast.makeText(context, R.string.consent_denied, Toast.LENGTH_LONG).show()
+        }
     }
 
     val notificationLauncher = rememberLauncherForActivityResult(
@@ -129,9 +136,20 @@ fun HomeScreen(
 
     val onEnable: () -> Unit = {
         // prepare() returns an Intent the first time and null once consent is held.
-        val intent = runCatching { android.net.VpnService.prepare(context) }.getOrNull()
-        if (intent != null) runCatching { consentLauncher.launch(intent) }
-        else viewModel.enableProtection(context)
+        val prepared = runCatching { android.net.VpnService.prepare(context) }
+        val intent = prepared.getOrNull()
+        when {
+            // A ROM whose VPN system is broken: say so instead of doing nothing.
+            prepared.isFailure -> Toast.makeText(context, R.string.enable_failed, Toast.LENGTH_LONG).show()
+            intent != null -> {
+                // Our own consent prompt; the guard covers anyone else's.
+                viewModel.guard.allowSetupScreens(com.weqaya.protect.guard.Guard.SetupScreen.VpnConsent)
+                runCatching { consentLauncher.launch(intent) }
+                    .onFailure { Toast.makeText(context, R.string.enable_failed, Toast.LENGTH_LONG).show() }
+            }
+            !viewModel.enableProtection(context) ->
+                Toast.makeText(context, R.string.enable_failed, Toast.LENGTH_LONG).show()
+        }
     }
 
     // Committed and down — killed, revoked, or another VPN took over: bring it
@@ -165,6 +183,21 @@ fun HomeScreen(
                 action = stringResource(R.string.dns_conflict_action),
                 onAction = {
                     runCatching { context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
+                },
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+
+        if (state.otherVpn && !state.isOn) {
+            WarningCard(
+                title = stringResource(R.string.other_vpn_title),
+                body = stringResource(R.string.other_vpn_body),
+                action = stringResource(R.string.other_vpn_action),
+                onAction = {
+                    // Not running, so the guard isn't either — but open the
+                    // allowance anyway in case it comes up meanwhile.
+                    viewModel.guard.allowSetupScreens(com.weqaya.protect.guard.Guard.SetupScreen.Vpn)
+                    runCatching { context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
                 },
             )
             Spacer(Modifier.height(16.dp))

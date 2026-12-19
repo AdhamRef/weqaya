@@ -11,6 +11,7 @@
  */
 
 import { nextdns } from "@/lib/nextdns-api";
+import { getDb } from "@/lib/prisma";
 import { APP_SERVICES } from "@/lib/nextdns";
 import {
   parseProfile,
@@ -50,18 +51,136 @@ function cleanDomains(arr: unknown): string[] {
   return [...out];
 }
 
+/* ── Delayed allowlist ─────────────────────────────────
+   The allowlist beats every block at NextDNS — the locked porn category
+   included — so an instant allowlist would be a one-tap way around the whole
+   commitment. New entries therefore wait ALLOWLIST_DELAY_MS before going live.
+   Removing entries (stricter) is instant. Pending entries are applied whenever
+   the profile is read or saved, and by the device heartbeat. */
+
+export const ALLOWLIST_DELAY_MS = 24 * 60 * 60 * 1000;
+
+export interface PendingAllow {
+  domain: string;
+  dueAt: string;
+}
+
+function activeAllowlist(data: unknown): string[] {
+  const list = Array.isArray(data) ? data : [];
+  return list
+    .filter(
+      (x): x is { id: string; active?: boolean } =>
+        Boolean(x) && typeof (x as { id?: unknown }).id === "string" &&
+        (x as { active?: unknown }).active !== false,
+    )
+    .map((x) => x.id);
+}
+
+/**
+ * Bring a profile's allowlist up to date: every pending entry whose wait is
+ * over goes live. Returns the entries still waiting. Safe to call often.
+ */
+export async function applyDueAllowlist(
+  nextDnsId: string,
+  current?: string[],
+): Promise<{ active: string[]; pending: PendingAllow[] } | null> {
+  const db = getDb();
+  if (!db) return null;
+  const rows = await db.allowlistRequest.findMany({ where: { nextDnsId } });
+  // Nothing waiting: nothing to do, and no call to NextDNS (the heartbeat
+  // runs this every few minutes per device).
+  if (rows.length === 0 && !current) return { active: [], pending: [] };
+  let active = current;
+  if (!active) {
+    const res = await nextdns("GET", `/profiles/${nextDnsId}/allowlist`);
+    if (!res.ok) return null;
+    active = activeAllowlist(res.data);
+  }
+  if (rows.length === 0) return { active, pending: [] };
+
+  const now = Date.now();
+  const due = rows.filter((r) => r.dueAt.getTime() <= now);
+  if (due.length > 0) {
+    const next = [...new Set([...active, ...due.map((r) => r.domain)])];
+    const put = await nextdns(
+      "PUT",
+      `/profiles/${nextDnsId}/allowlist`,
+      next.map((id) => ({ id, active: true })),
+    );
+    if (put.ok) {
+      await db.allowlistRequest.deleteMany({ where: { id: { in: due.map((r) => r.id) } } });
+      active = next;
+    }
+  }
+  const pending = rows
+    .filter((r) => !active!.includes(r.domain))
+    .map((r) => ({ domain: r.domain, dueAt: r.dueAt.toISOString() }));
+  return { active, pending };
+}
+
 /** Read + parse a profile's current settings (and its name). No auth. */
 export async function loadProfileSettings(
   nextDnsId: string,
-): Promise<{ ok: boolean; settings?: EditableSettings; name?: string }> {
+): Promise<{
+  ok: boolean;
+  settings?: EditableSettings;
+  name?: string;
+  pendingAllowlist?: PendingAllow[];
+}> {
   const res = await nextdns("GET", `/profiles/${nextDnsId}`);
   if (!res.ok || !res.data) return { ok: false };
   const rawName = (res.data as { name?: unknown }).name;
+  const settings = parseProfile(res.data);
+
+  // Waiting entries are listed with the live ones, so a client that sends the
+  // whole list back on save keeps them waiting instead of cancelling them.
+  const state = await applyDueAllowlist(nextDnsId, settings.allowlist).catch(() => null);
+  const pending = state?.pending ?? [];
+  if (state) settings.allowlist = [...new Set([...state.active, ...pending.map((p) => p.domain)])];
+
   return {
     ok: true,
-    settings: parseProfile(res.data),
+    settings,
     name: typeof rawName === "string" ? rawName : undefined,
+    pendingAllowlist: pending,
   };
+}
+
+/**
+ * Decide what the allowlist may be right now: entries already live stay,
+ * removals happen at once, and anything new is queued for later. Returns
+ * null when it can't be decided safely (no DB, NextDNS unreadable) — the
+ * allowlist is then left untouched rather than opened up.
+ */
+async function allowlistToWrite(nextDnsId: string, requested: string[]): Promise<string[] | null> {
+  const db = getDb();
+  if (!db) return null;
+  const res = await nextdns("GET", `/profiles/${nextDnsId}/allowlist`);
+  if (!res.ok) return null;
+  const live = new Set(activeAllowlist(res.data));
+  const rows = await db.allowlistRequest.findMany({ where: { nextDnsId } });
+  const now = Date.now();
+
+  const write: string[] = [];
+  for (const domain of requested) {
+    if (live.has(domain)) {
+      write.push(domain);
+      continue;
+    }
+    const row = rows.find((r) => r.domain === domain);
+    if (row && row.dueAt.getTime() <= now) {
+      write.push(domain);
+      await db.allowlistRequest.delete({ where: { id: row.id } });
+    } else if (!row) {
+      await db.allowlistRequest.create({
+        data: { nextDnsId, domain, dueAt: new Date(now + ALLOWLIST_DELAY_MS) },
+      });
+    }
+  }
+  // Waiting entries the person took off the list are cancelled.
+  const cancelled = rows.filter((r) => !requested.includes(r.domain)).map((r) => r.id);
+  if (cancelled.length > 0) await db.allowlistRequest.deleteMany({ where: { id: { in: cancelled } } });
+  return write;
 }
 
 /**
@@ -78,6 +197,7 @@ export async function saveProfileSettings(
 ): Promise<{ ok: boolean }> {
   const s = enforceLockedSettings((settings ?? {}) as Partial<EditableSettings>);
   const base = `/profiles/${nextDnsId}`;
+  const allowlist = await allowlistToWrite(nextDnsId, cleanDomains(s.allowlist)).catch(() => null);
 
   const results = await Promise.all([
     nextdns(
@@ -115,11 +235,13 @@ export async function saveProfileSettings(
       `${base}/denylist`,
       cleanDomains(s.denylist).map((id) => ({ id, active: true })),
     ),
-    nextdns(
-      "PUT",
-      `${base}/allowlist`,
-      cleanDomains(s.allowlist).map((id) => ({ id, active: true })),
-    ),
+    allowlist === null
+      ? Promise.resolve({ ok: true })
+      : nextdns(
+          "PUT",
+          `${base}/allowlist`,
+          allowlist.map((id) => ({ id, active: true })),
+        ),
   ]);
 
   return { ok: results.every((r) => r.ok) };

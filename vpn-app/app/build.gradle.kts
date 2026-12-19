@@ -27,9 +27,11 @@ android {
         // vendor ROMs this app exists for (Infinix/Tecno/Redmi/Oppo) actually
         // start. It also gives us TLS 1.3 and a modern SSLEngine.
         minSdk = 24
-        targetSdk = 35
-        versionCode = 4
-        versionName = "1.3.0"
+        // 36: required by Google Play for new apps and updates since 31 Aug 2026.
+        // compileSdk stays 35 until the AGP upgrade; Play checks only the target.
+        targetSdk = 36
+        versionCode = 6
+        versionName = "1.4.1"
 
         // Arabic is the product's first language, not a translation, so the
         // default (unqualified) resources are Arabic and there is no fallback

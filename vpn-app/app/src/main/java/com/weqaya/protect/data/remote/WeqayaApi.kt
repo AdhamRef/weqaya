@@ -103,6 +103,16 @@ data class SaveSettingsRequest(val settings: ProfileSettings)
 @Serializable
 data class GuidesResponse(val guides: List<SetupGuide> = emptyList())
 
+/** A pending account deletion: requested, and when it will run. */
+@Serializable
+data class DeletionDto(val dueAtMs: Long, val due: Boolean = false)
+
+@Serializable
+data class AccountStatusResponse(val deletion: DeletionDto? = null)
+
+@Serializable
+data class AccountActionRequest(val action: String)
+
 @Serializable
 data class ApiErrorBody(val error: ApiErrorDetail? = null)
 
@@ -139,6 +149,13 @@ interface WeqayaApi {
 
     @POST("api/mobile/heartbeat")
     suspend fun heartbeat(@Body body: HeartbeatRequest): Response<HeartbeatResponse>
+
+    @GET("api/mobile/account")
+    suspend fun accountStatus(): Response<AccountStatusResponse>
+
+    /** action: "delete" starts the waiting period, "cancel" keeps the account. */
+    @POST("api/mobile/account")
+    suspend fun accountAction(@Body body: AccountActionRequest): Response<AccountStatusResponse>
 
     @POST("api/mobile/protection-stopped")
     suspend fun protectionStopped(@Body body: ProtectionStoppedRequest): Response<Unit>

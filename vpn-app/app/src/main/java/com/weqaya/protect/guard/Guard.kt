@@ -68,7 +68,14 @@ class Guard @Inject constructor(
     @Volatile var hostname: String? = null
         private set
 
-    @Volatile private var allowUntil = 0L
+    /**
+     * Which guarded screens the app's own setup may open, and until when.
+     * Scoped per screen: a setup button for one step must never open a window
+     * onto another (e.g. the battery step must not unlock the VPN page).
+     */
+    enum class SetupScreen { Guard, Admin, Vpn, VpnConsent }
+
+    private val allowUntil = java.util.concurrent.ConcurrentHashMap<SetupScreen, Long>()
 
     /** Set when the app was reopened because protection was switched off. */
     val autoEnableRequest = MutableStateFlow(false)
@@ -87,11 +94,12 @@ class Guard @Inject constructor(
      * Only granted for a step that isn't done yet, so it can't be used to undo
      * one that is.
      */
-    fun allowSetupScreens() {
-        allowUntil = System.currentTimeMillis() + SETUP_ALLOWANCE_MS
+    fun allowSetupScreens(screen: SetupScreen) {
+        allowUntil[screen] = System.currentTimeMillis() + SETUP_ALLOWANCE_MS
     }
 
-    fun setupAllowed(): Boolean = System.currentTimeMillis() < allowUntil
+    fun setupAllowed(screen: SetupScreen): Boolean =
+        System.currentTimeMillis() < (allowUntil[screen] ?: 0L)
 
     /* ── Device admin ──────────────────────────────── */
 
