@@ -30,7 +30,7 @@ export default function Home() {
         <Audience />
         <WhyUs />
 
-        {/* ── FAQ ────────────────────────────────────── */}
+        {/* ── FAQ ──────────────────────────────────── */}
         <section id="faq" className="scroll-mt-20 bg-surface-muted py-12 sm:py-20">
           <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
             <div className="lg:sticky lg:top-24">
