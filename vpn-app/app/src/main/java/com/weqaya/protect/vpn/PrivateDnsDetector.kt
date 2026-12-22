@@ -38,6 +38,24 @@ import javax.inject.Singleton
 class PrivateDnsDetector @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
+    companion object {
+        private const val NEXTDNS = ".dns.nextdns.io"
+
+        /** `My-Phone-abc123.dns.nextdns.io.` → `my-phone-abc123.dns.nextdns.io`. */
+        private fun clean(host: String) = host.trim().trimEnd('.').lowercase()
+
+        /**
+         * Whether a Private DNS name reaches this profile. NextDNS lets a device
+         * name come before the id (`name-abc123.dns.nextdns.io`), and keyboards
+         * leave stray spaces and capitals: all of them filter exactly the same.
+         */
+        fun sameProfile(specifier: String, dnsHostname: String): Boolean {
+            val set = clean(specifier)
+            val own = clean(dnsHostname)
+            return set == own || (own.endsWith(NEXTDNS) && set.endsWith("-$own"))
+        }
+    }
+
     enum class Mode { Off, Opportunistic, Strict }
 
     /**
@@ -74,10 +92,10 @@ class PrivateDnsDetector @Inject constructor(
      */
     fun conflictsWith(dnsHostname: String): Boolean {
         val specifier = strictHostname() ?: return false
-        return !specifier.equals(dnsHostname, ignoreCase = true)
+        return !sameProfile(specifier, dnsHostname)
     }
 
     /** True when Private DNS is already doing our job, correctly, on its own. */
     fun alreadyProtectedBySystem(dnsHostname: String): Boolean =
-        strictHostname()?.equals(dnsHostname, ignoreCase = true) == true
+        strictHostname()?.let { sameProfile(it, dnsHostname) } == true
 }

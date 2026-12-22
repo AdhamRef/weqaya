@@ -33,12 +33,14 @@ import com.weqaya.protect.ui.components.ConfirmContent
 import com.weqaya.protect.ui.components.SheetBody
 import com.weqaya.protect.ui.components.Tab
 import com.weqaya.protect.ui.home.ConsentContent
-import com.weqaya.protect.ui.home.GuardContent
 import com.weqaya.protect.ui.home.GuardStep
 import com.weqaya.protect.ui.home.HomeActions
 import com.weqaya.protect.ui.home.HomeContent
 import com.weqaya.protect.ui.home.HomeUiState
-import com.weqaya.protect.ui.home.StepsContent
+import com.weqaya.protect.ui.home.SetupActions
+import com.weqaya.protect.ui.home.SetupFlow
+import com.weqaya.protect.ui.home.SetupFlowScreen
+import com.weqaya.protect.ui.home.StepId
 import com.weqaya.protect.ui.info.AboutScreen
 import com.weqaya.protect.ui.info.FaqScreen
 import com.weqaya.protect.ui.login.LoginContent
@@ -60,6 +62,7 @@ import com.weqaya.protect.ui.setup.SetupGuideContent
 import com.weqaya.protect.ui.setup.SetupGuideUiState
 import com.weqaya.protect.ui.theme.Surface
 import com.weqaya.protect.ui.theme.WeqayaTheme
+import com.weqaya.protect.vpn.OemPowerManager
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -138,7 +141,7 @@ class ScreenshotTest {
 
     private val profile = Profile("abc123", "abc123.dns.nextdns.io", "حمايتي")
     private val account = Account("1", "أحمد محمود", "+201001234567")
-    private val off = HomeUiState(account = account, selected = profile, vendorLabel = "Infinix", batteryUnrestricted = false)
+    private val off = HomeUiState(account = account, selected = profile, vendor = OemPowerManager.Vendor.SAMSUNG, batteryUnrestricted = false)
     private val on = off.copy(
         protection = ProtectionState.On(profile, System.currentTimeMillis() - 3 * 86_400_000L - 4 * 3_600_000L),
         batteryUnrestricted = true,
@@ -213,18 +216,55 @@ class ScreenshotTest {
         WithNav(Tab.Home) { HomeContent(done, HomeActions()) }
     }
 
-    @Test @Config(qualifiers = "+h1050dp")
-    fun guard() = shot("15-guard") { Sheet { GuardContent(GuardStep.AllowRestricted, true, {}, {}, {}) } }
+    private fun flow(name: String, step: StepId?, state: HomeUiState = on, flow: SetupFlow = SetupFlow(step)) =
+        shot(name) { SetupFlowScreen(state, flow, SetupActions(), confirmAlwaysOn = true) }
 
-    @Test fun steps() = shot("16-steps") {
-        Sheet {
-            StepsContent(
-                androidx.compose.ui.res.stringResource(com.weqaya.protect.R.string.dns_help_title),
-                androidx.compose.ui.res.stringResource(com.weqaya.protect.R.string.dns_help_steps),
-                {},
-                profile.dnsHostname,
-            )
-        }
+    private val restricted = on.copy(guardRestricted = true, canBeRestricted = true, batteryUnrestricted = true, adminActive = true)
+
+    @Test fun flowBattery() = flow("15-flow-battery", StepId.Battery, on.copy(batteryUnrestricted = false))
+
+    @Test fun flowAdmin() = flow("15-flow-admin", StepId.Admin)
+
+    @Test fun flowGuardTry() = flow("16-guard-1-try", StepId.Guard, restricted.copy(guardStep = GuardStep.TrySwitch))
+
+    @Test fun flowGuardAllow() = flow("16-guard-2-allow", StepId.Guard, restricted.copy(guardStep = GuardStep.AllowRestricted))
+
+    @Test @Config(qualifiers = "+h1050dp")
+    fun flowGuardUsage() = flow(
+        "16-guard-3-usage", StepId.Guard, restricted.copy(guardStep = GuardStep.UsageAccess),
+        SetupFlow(StepId.Guard, opened = true, missed = true),
+    )
+
+    @Test fun flowGuardOverlay() = flow("16-guard-4-overlay", StepId.Guard, on.copy(guardStep = GuardStep.Overlay))
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h1300dp")
+    fun flowGuardLargeFont() = flow("16-guard-large-font", StepId.Guard, restricted.copy(guardStep = GuardStep.AllowRestricted))
+
+    @Test fun flowSamsung() = flow("15-flow-samsung", StepId.Vendor, on.copy(vendor = OemPowerManager.Vendor.SAMSUNG))
+
+    @Test fun flowHuawei() = flow("15-flow-huawei", StepId.Vendor, on.copy(vendor = OemPowerManager.Vendor.HUAWEI))
+
+    @Test fun flowVendorAsk() = flow(
+        "15-flow-vendor-ask", StepId.Vendor, on.copy(vendor = OemPowerManager.Vendor.TRANSSION),
+        SetupFlow(StepId.Vendor, opened = true, missed = true),
+    )
+
+    @Test fun flowAlwaysOn() = flow("15-flow-always-on", StepId.AlwaysOn)
+
+    @Test fun flowDns() = flow("15-flow-dns", StepId.Dns)
+
+    @Test fun flowStepDone() = flow("15-flow-done", StepId.Admin, on.copy(adminActive = true))
+
+    @Test fun flowFinish() = flow(
+        "15-flow-finish", null,
+        on.copy(vendorDone = true, adminActive = true, guardEnabled = true, nativeDns = true),
+    )
+
+    @Test fun flowPartial() = flow("15-flow-partial", null, on.copy(adminActive = true))
+
+    @Test @Config(qualifiers = "+h1000dp")
+    fun homeBypass() = shot("14-home-bypass") {
+        WithNav(Tab.Home) { HomeContent(on.copy(dnsBypass = "dns.adguard.com"), HomeActions()) }
     }
 
     @Test @Config(qualifiers = "+h950dp")
@@ -234,17 +274,6 @@ class ScreenshotTest {
     fun blockingApps() = shot("18-blocking-apps") {
         val edited = blocking.copy(settings = settings.withService("facebook", true))
         WithNav(Tab.Blocking) { BlockingContent(edited, BlockingActions(), BlockingPage.Apps) }
-    }
-
-    @Test fun vendorSteps() = shot("16-vendor-steps") {
-        Sheet {
-            StepsContent(
-                androidx.compose.ui.res.stringResource(com.weqaya.protect.R.string.step_vendor),
-                androidx.compose.ui.res.stringResource(com.weqaya.protect.R.string.vendor_steps),
-                {},
-                onDone = {},
-            )
-        }
     }
 
     @Test fun blockingSitesLocked() = shot("19-blocking-sites-locked") {

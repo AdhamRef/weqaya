@@ -56,3 +56,14 @@ can be rendered without a phone:
 ```
 
 Images land in `app/build/screens`.
+
+## Keeping protection on: the walk-through
+
+`SetupFlow.kt` (pages) and `StepGuides.kt` (what each page shows).
+
+- One system screen per page: why, a drawing of the screen about to open, the taps, one button.
+- Gold ring + number = "touch here, in this order". Nothing else in the drawing is gold.
+- Coming back is detected. Done → tick, then the next step by itself. Not done → a gentle nudge. Settings no app can read are asked about, never assumed.
+- Every step can be skipped; the closing page says honestly what is still open.
+- What the guard sees, and that stopping it takes 3 days, stays above the button on the pages that grant it.
+- The "another DNS" alert needs evidence (`FilterEvidence`), not just an odd setting.

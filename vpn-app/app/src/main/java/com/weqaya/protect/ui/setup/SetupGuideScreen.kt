@@ -479,7 +479,12 @@ private fun Troubleshooting(guide: SetupGuide) {
 
 /* ── Step text: inline [[icons]] and {{tap-to-copy}} values ────────── */
 
-private val TOKEN = Regex("""\[\[([^\]]+)]]|\{\{([^}]+)}}""")
+/**
+ * Every brace is escaped on purpose: Android's regex engine rejects a bare `}`
+ * that the JVM accepts, and a pattern that fails here takes the whole app — and
+ * the tunnel with it — down. RegexSafetyTest holds every pattern to this.
+ */
+private val TOKEN = Regex("""\[\[([^\]]+)\]\]|\{\{([^\}]+)\}\}""")
 
 /** Keys/literals in `{{…}}` within a text, in order, de-duplicated. */
 private fun copyTokens(text: String): List<String> =

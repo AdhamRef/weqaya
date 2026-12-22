@@ -30,11 +30,13 @@ import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -59,7 +61,7 @@ import com.weqaya.protect.ui.theme.Brand800
 import com.weqaya.protect.ui.theme.Canvas
 import com.weqaya.protect.ui.theme.Ink600
 import com.weqaya.protect.util.rememberOnResume
-import com.weqaya.protect.vpn.OemPowerManager
+import kotlinx.coroutines.delay
 
 /** The web dashboard: blocked counts and activity for every protection. */
 private const val REPORTS_URL = "https://weekaya.com/dashboard"
@@ -88,6 +90,8 @@ data class HomeActions(
 fun HomeScreen(
     onOpenFaq: () -> Unit,
     onOpenDevices: () -> Unit,
+    /** The walk-through is open: it has its own buttons at the bottom. */
+    onFlow: (Boolean) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -154,23 +158,52 @@ fun HomeScreen(
         }
     }
 
+    // Straight from "it's on" into keeping it on, while the reason is fresh. Only
+    // the first time, and one tap closes it.
+    var justEnabled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.isOn, justEnabled) {
+        if (state.isOn && justEnabled) {
+            justEnabled = false
+            delay(1_800)
+            val done = state.steps().toMap()
+            if (done[StepId.Admin] == false && done[StepId.Guard] == false) viewModel.startFlow()
+        }
+    }
+
+    val flowOpen = state.flow != null
+    DisposableEffect(flowOpen) {
+        onFlow(flowOpen)
+        onDispose { onFlow(false) }
+    }
+    state.flow?.let { flow ->
+        SetupFlowScreen(
+            state,
+            flow,
+            SetupActions(
+                onOpen = { viewModel.openStep(context) },
+                onConfirm = viewModel::confirmStep,
+                onNext = viewModel::nextStep,
+                onClose = viewModel::closeFlow,
+                onRestart = { viewModel.startFlow() },
+                onGreyed = viewModel::reportGreyed,
+                onTrySwitch = { viewModel.openUsageAccess(context) },
+            ),
+            confirmAlwaysOn = !viewModel.alwaysOnReadable,
+        )
+        return
+    }
+
     HomeContent(
         state = state,
         actions = HomeActions(
-            onEnable = { enable(explain = true) },
+            onEnable = {
+                justEnabled = true
+                enable(explain = true)
+            },
             onDisable = { viewModel.disableProtection(context) },
             onRefresh = viewModel::refresh,
             onRelock = viewModel::relock,
-            onStep = { step ->
-                when (step) {
-                    StepId.Battery -> viewModel.requestBatteryExemption(context)
-                    StepId.Vendor -> viewModel.showDialog(HomeDialog.Vendor)
-                    StepId.AlwaysOn -> viewModel.showDialog(HomeDialog.AlwaysOn)
-                    StepId.Admin -> viewModel.openAdmin(context)
-                    StepId.Guard -> viewModel.showDialog(HomeDialog.Guard)
-                    StepId.Dns -> viewModel.showDialog(HomeDialog.Dns)
-                }
-            },
+            onStep = viewModel::startFlow,
             onFixDns = { runCatching { context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) } },
             onFixVpn = {
                 // Not running, so the guard isn't either — but open the
@@ -197,47 +230,6 @@ fun HomeScreen(
             )
         }
     }
-
-    state.dialog?.let { dialog ->
-        AppSheet(onDismiss = { viewModel.showDialog(null) }) {
-            when (dialog) {
-                HomeDialog.Guard -> GuardContent(
-                    step = state.guardStep,
-                    restricted = state.guardRestricted,
-                    onAction = { viewModel.openGuardStep(context) },
-                    onSwitchWorks = { viewModel.openUsageAccess(context) },
-                    onAppInfo = { viewModel.openAppInfo(context) },
-                )
-                HomeDialog.Vendor -> StepsContent(
-                    title = stringResource(R.string.step_vendor),
-                    steps = stringResource(
-                        if (state.vendorLabel == OemPowerManager.Vendor.SAMSUNG.label) R.string.vendor_steps_samsung
-                        else R.string.vendor_steps,
-                    ),
-                    onConfirm = { viewModel.openVendorSettings(context) },
-                    onDone = viewModel::confirmVendor,
-                )
-                HomeDialog.AlwaysOn -> StepsContent(
-                    title = stringResource(R.string.always_on_help_title),
-                    steps = stringResource(R.string.always_on_help_steps),
-                    onConfirm = { viewModel.openAlwaysOn(context) },
-                    onDone = (viewModel::confirmAlwaysOn).takeIf { !viewModel.alwaysOnReadable },
-                )
-                HomeDialog.Dns -> {
-                    val copied = stringResource(R.string.dns_help_copied)
-                    StepsContent(
-                        title = stringResource(R.string.dns_help_title),
-                        steps = stringResource(R.string.dns_help_steps),
-                        code = state.selected?.dnsHostname,
-                        onConfirm = {
-                            viewModel.openPrivateDns(context)
-                            Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
-                        },
-                    )
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -252,12 +244,14 @@ fun HomeContent(state: HomeUiState, actions: HomeActions) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Anything broken comes first: nothing below works until it's fixed.
-            if (state.dnsConflict) {
+            if (state.dnsBypass != null) {
+                val ours = state.dnsBypassProfile
                 Notice(
-                    title = stringResource(R.string.dns_conflict_title),
-                    text = stringResource(R.string.dns_conflict_body),
+                    title = stringResource(if (ours != null) R.string.dns_ours_title else R.string.dns_conflict_title),
+                    text = if (ours != null) stringResource(R.string.dns_ours_body, ours)
+                    else stringResource(R.string.dns_conflict_body, state.dnsBypass),
                     icon = Icons.Rounded.ErrorOutline,
-                    tone = NoticeTone.Bad,
+                    tone = if (ours != null) NoticeTone.Info else NoticeTone.Bad,
                 ) { SecondaryButton(stringResource(R.string.dns_conflict_action), actions.onFixDns) }
             }
             if (state.otherVpn && !state.isOn) {

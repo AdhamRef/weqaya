@@ -54,6 +54,27 @@ class ProtectionController @Inject constructor(
         _otherVpn.value = value
     }
 
+    private val _dnsBypass = MutableStateFlow<String?>(null)
+
+    /**
+     * The Private DNS name that is really answering instead of us, or null. Set
+     * only from evidence ([FilterEvidence]), never from the setting alone: plenty
+     * of phones carry an old value there while protection works perfectly.
+     */
+    val dnsBypass: StateFlow<String?> = _dnsBypass.asStateFlow()
+
+    internal fun updateDnsBypass(host: String?) {
+        _dnsBypass.value = host
+    }
+
+    /** Installed by the service while a tunnel is up; nobody else can ask Android. */
+    @Volatile internal var alwaysOnProbe: (() -> Unit)? = null
+
+    /** Android doesn't announce the switch, so ask again when the user comes back. */
+    fun refreshAlwaysOn() {
+        alwaysOnProbe?.invoke()
+    }
+
     internal fun updateAlwaysOn(value: Boolean?) {
         _alwaysOn.value = value
     }

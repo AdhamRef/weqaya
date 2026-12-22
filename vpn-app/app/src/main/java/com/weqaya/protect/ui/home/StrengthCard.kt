@@ -62,6 +62,7 @@ import com.weqaya.protect.ui.theme.Ink600
 import com.weqaya.protect.ui.theme.Ink700
 import com.weqaya.protect.ui.theme.Mint600
 import com.weqaya.protect.ui.theme.Mint700
+import com.weqaya.protect.vpn.OemPowerManager
 
 /**
  * The layers that keep protection on, easiest first: a one-tap system prompt
@@ -79,13 +80,13 @@ enum class StepId(val title: Int, val sub: Int, val icon: ImageVector) {
 /** The steps this phone has, each with whether it's done. */
 fun HomeUiState.steps(sdk: Int = Build.VERSION.SDK_INT): List<Pair<StepId, Boolean>> = buildList {
     add(StepId.Battery to batteryUnrestricted)
-    if (vendorLabel != null) add(StepId.Vendor to vendorDone)
+    add(StepId.Admin to adminActive)
+    if (vendor != OemPowerManager.Vendor.OTHER) add(StepId.Vendor to vendorDone)
     // With Private DNS doing the work there's no tunnel to keep on.
     if (!nativeDns) add(StepId.AlwaysOn to alwaysOn)
-    add(StepId.Admin to adminActive)
     add(StepId.Guard to guardEnabled)
     // Only offered when the phone has the setting free to use.
-    if (sdk >= Build.VERSION_CODES.P && !dnsConflict) add(StepId.Dns to nativeDns)
+    if (sdk >= Build.VERSION_CODES.P && dnsBypass == null) add(StepId.Dns to nativeDns)
 }
 
 /**
@@ -142,7 +143,7 @@ fun StrengthCard(state: HomeUiState, onStep: (StepId) -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(next.sub), style = MaterialTheme.typography.bodyMedium, color = Ink700)
                 Spacer(Modifier.height(12.dp))
-                GradientButton(stringResource(R.string.step_action), { onStep(next) })
+                GradientButton(stringResource(if (steps.any { it.second }) R.string.strength_continue else R.string.strength_start), { onStep(next) })
             }
             Spacer(Modifier.height(6.dp))
         }

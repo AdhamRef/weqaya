@@ -103,6 +103,8 @@ class WeqayaVpnService : VpnService() {
          * also a radio wake-up, so it must not be tightened casually.
          */
         private const val DEFAULT_HEARTBEAT_MS = 5 * 60_000L
+
+        private const val BYPASS_CHECK_MS = 15_000L
     }
 
     @Inject lateinit var controller: ProtectionController
@@ -279,6 +281,9 @@ class WeqayaVpnService : VpnService() {
 
         controller.update(ProtectionState.On(profile, since))
         publishAlwaysOn()
+        controller.alwaysOnProbe = ::publishAlwaysOn
+        evidence.reset()
+        watchForBypass(profile)
 
         pump = scope.launch { pump(descriptor, client) }
         watchNetwork(client)
@@ -288,6 +293,7 @@ class WeqayaVpnService : VpnService() {
     /** Close the tunnel without ending the service — used when switching modes. */
     private fun tearDownTunnel() {
         unwatchNetwork()
+        stopBypassWatch()
         pump?.cancel()
         pump = null
         val descriptor = tunnel
@@ -297,6 +303,36 @@ class WeqayaVpnService : VpnService() {
         val client = dot
         dot = null
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { client?.close() } }
+    }
+
+    private val evidence = FilterEvidence()
+    private var bypassWatch: Job? = null
+    private var judgedHost: String? = null
+
+    /**
+     * Another Private DNS name is set. Does it matter? Only if the phone's lookups
+     * have stopped reaching the tunnel, so watch for them and say something only
+     * when none arrive.
+     */
+    private fun watchForBypass(profile: Profile) {
+        bypassWatch?.cancel()
+        controller.updateDnsBypass(null)
+        judgedHost = privateDns.strictHostname()
+        val host = judgedHost?.takeIf { privateDns.conflictsWith(profile.dnsHostname) } ?: return
+        bypassWatch = scope.launch {
+            while (isActive && !evidence.filtering) {
+                kotlinx.coroutines.delay(BYPASS_CHECK_MS)
+                controller.updateDnsBypass(host.takeIf { evidence.bypassed() })
+            }
+            controller.updateDnsBypass(null)
+        }
+    }
+
+    private fun stopBypassWatch() {
+        controller.alwaysOnProbe = null
+        bypassWatch?.cancel()
+        bypassWatch = null
+        controller.updateDnsBypass(null)
     }
 
     private fun publishAlwaysOn() {
@@ -330,7 +366,14 @@ class WeqayaVpnService : VpnService() {
         val profile = activeProfile ?: return@withLock
         if (!running) return@withLock
         val wantNative = privateDns.alreadyProtectedBySystem(profile.dnsHostname)
-        if (wantNative == nativeMode) return@withLock
+        if (wantNative == nativeMode) {
+            // Still the tunnel, but the name may have changed: judge it afresh.
+            if (!nativeMode && privateDns.strictHostname() != judgedHost) {
+                evidence.reset()
+                watchForBypass(profile)
+            }
+            return@withLock
+        }
         VpnLog.i("Private DNS changed — switching to ${if (wantNative) "native" else "tunnel"}")
         tearDownTunnel()
         if (!bringUp(profile)) shutdown(StopReason.Error)
@@ -520,6 +563,7 @@ class WeqayaVpnService : VpnService() {
                 // as "this app broke my internet".
                 scope.launch {
                     val answer = client.query(datagram.payload) ?: return@launch
+                    evidence.answered(datagram.payload)
                     val packet = IpPacket.buildUdpResponse(datagram, answer)
                     writeLock.withLock {
                         runCatching { output.write(packet) }
@@ -618,6 +662,7 @@ class WeqayaVpnService : VpnService() {
         nativeMode = false
         unwatchNetwork()
         unwatchPrivateDns()
+        stopBypassWatch()
         controller.updateAlwaysOn(null)
         pump?.cancel()
         pump = null

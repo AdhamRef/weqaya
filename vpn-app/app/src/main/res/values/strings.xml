@@ -194,8 +194,8 @@
          The one state where the app genuinely cannot work. Names the setting the
          user will actually see on their screen, so support resolves it in one
          message, and never blames the user or the phone. -->
-    <string name="dns_conflict_title">إعداد في موبايلك يوقف الحماية</string>
-    <string name="dns_conflict_body">إعداد «DNS خاص» مضبوط على شيء آخر. أوقفه أو اضبطه على حمايتك.</string>
+    <string name="dns_conflict_title">موبايلك لا يستخدم حماية Weekaya</string>
+    <string name="dns_conflict_body">إعداد «DNS الخاص» مضبوط على %1$s، فلا يصل الحجب إلى التطبيقات. اختر «تلقائي» بدلًا منه.</string>
     <string name="dns_conflict_action">فتح إعدادات الشبكة</string>
 
     <!-- ── Notifications ── -->
@@ -253,7 +253,7 @@
     <string name="bypass_title">هذا التطبيق يتجاوز الحماية</string>
     <string name="bypass_body">يُستخدم للالتفاف على الحجب، لذلك يبقى مغلقًا ما دامت حمايتك مقفلة.</string>
     <!-- Prominent disclosure for usage access + overlay (Play User Data policy). -->
-    <string name="guard_disclosure">للتوضيح: يعرف Weekaya اسم التطبيق أو الشاشة المفتوحة فقط ليغطّي صفحات إيقاف الحماية وتطبيقات تجاوز الحجب. لا يُحفظ شيء ولا يُرسل خارج موبايلك.</string>
+    <string name="guard_disclosure">يرى الحارس اسم الشاشة المفتوحة فقط، ليغطّي صفحات إيقاف الحماية وتطبيقات التجاوز. لا يحفظ شيئًا ولا يرسله. إيقافه بعد ذلك يحتاج انتظار ٣ أيام.</string>
     <string name="reenable_title">توقفت حمايتك</string>
     <string name="reenable_body">اضغط الزر لتعود الحماية فورًا.</string>
     <string name="reenable_action">إعادة تشغيل الحماية</string>
@@ -264,7 +264,7 @@
     <string name="strength_full">حمايتك في أقوى حالاتها</string>
     <string name="step_on">تشغيل الحماية</string>
     <string name="step_admin">امنع حذف التطبيق</string>
-    <string name="step_admin_sub">فلا يُحذف في لحظة ضعف.</string>
+    <string name="step_admin_sub">يمنع حذف Weekaya في لحظة ضعف.</string>
     <string name="step_guard">شغّل حارس الحماية</string>
     <string name="step_guard_sub">يمنع إيقاف الحماية من الإعدادات.</string>
     <string name="step_battery">اسمح لها بالعمل في الخلفية</string>
@@ -275,29 +275,10 @@
     <string name="step_always_on_sub">تعود الحماية وحدها لو توقفت.</string>
     <string name="step_dns">حماية حتى لو حُذف التطبيق</string>
     <string name="step_dns_sub">إعداد واحد في الموبايل، ننسخه لك.</string>
-    <string name="step_action">ابدأ الخطوة</string>
 
-    <string name="guard_help_title">شغّل حارس الحماية</string>
     <!-- The guard's guided setup. Order matters on Android 13+: the greyed-out
          switch must be tapped once before "Allow restricted settings" appears. -->
-    <string name="guard_intro">خطوات بسيطة بالترتيب. بعد كل خطوة ارجع هنا وسنريك التالية.</string>
-    <string name="guard_step_try">افتح «الوصول إلى بيانات الاستخدام» واضغط على Weekaya. ستظهر رسالة «إعداد مقيّد»، اضغط «حسنًا» وارجع.</string>
-    <string name="guard_step_allow">افتح «معلومات التطبيق»، اضغط ⋮ أعلى الشاشة، ثم «السماح بالإعدادات المقيّدة» وأكّد.</string>
-    <string name="guard_step_allow_hint">لا ترى «السماح بالإعدادات المقيّدة»؟ حاول تفعيل المفتاح مرة أولًا، ثم ارجع لهذه الخطوة.</string>
-    <string name="guard_step_usage">فعّل «الوصول إلى بيانات الاستخدام» لـ Weekaya.</string>
-    <string name="guard_step_overlay">فعّل «الظهور فوق التطبيقات» لـ Weekaya.</string>
-    <string name="guard_btn_try">افتح الإعداد</string>
-    <string name="guard_btn_allow">افتح معلومات التطبيق</string>
-    <string name="guard_btn_usage">تفعيل بيانات الاستخدام</string>
-    <string name="guard_btn_overlay">تفعيل الظهور فوق التطبيقات</string>
-    <string name="guard_switch_works">المفتاح يعمل عندي</string>
-    <string name="guard_greyed">المفتاح رمادي ولا يعمل؟</string>
-    <string name="guard_locked_note">بعد التفعيل يبقى الحارس شغّالًا ومقفلًا، ولا يمكن إيقافه من الإعدادات.</string>
-    <string name="always_on_help_title">اجعل الحماية تعمل دائمًا</string>
-    <string name="always_on_help_steps">١. اضغط ⚙ بجانب Weekaya.\n٢. فعّل «VPN دائم التشغيل».</string>
-    <string name="dns_help_title">حماية حتى لو حُذف التطبيق</string>
-    <string name="dns_help_steps">١. نسخنا لك اسم حمايتك.\n٢. في الإعدادات ابحث عن «DNS خاص».\n٣. اختر «اسم المضيف»، الصق الاسم، ثم «حفظ».</string>
-    <string name="dns_help_copied">تم نسخ اسم حمايتك</string>
+    <string name="guard_greyed">المفتاح رمادي؟</string>
     <string name="action_open_settings">فتح الإعدادات</string>
 
     <string name="home_unlocked_title">الحماية غير مقفلة</string>
@@ -447,10 +428,6 @@
     <string name="q_apps_covered">بعض التطبيقات محجوبة بالفعل ضمن اختيارك في الخطوة السابقة.</string>
     <string name="recustomize_apps_covered">بعض التطبيقات محجوبة ضمن اختياراتك في صفحة «المحتوى».</string>
     <string name="recustomize_allowlist_locked">إضافة مواقع مسموحة مقفلة ما دامت الحماية مقفلة. موقع مفيد محجوب بالخطأ؟ راسلنا.</string>
-    <string name="vendor_steps">١. ابحث عن Weekaya في القائمة.\n٢. شغّل المفتاح بجانبه.\n٣. ارجع إلى هنا.</string>
-    <string name="vendor_steps_samsung">١. افتح «حدود الاستخدام في الخلفية».\n٢. تأكد أن Weekaya ليس ضمن التطبيقات النائمة.\n٣. ارجع إلى هنا.</string>
-    <string name="step_confirm_yes">نعم، تم</string>
-    <string name="step_confirm_again">ليس بعد، افتح الإعدادات</string>
     <string name="strength_done">أكملت %1$d من %2$d</string>
     <string name="strength_full_unlocked">خطوات التثبيت مكتملة</string>
     <string name="settings_locked_note_pending">تسجيل الخروج متاح بعد انتهاء مدة الانتظار وإيقاف الحماية.</string>
@@ -501,4 +478,97 @@
     <string name="off_tile_waiting">قيد الانتظار</string>
     <string name="off_tile_ready">انتهت المدة</string>
     <string name="off_save_note">بعد الحفظ، إيقاف أي حجب يحتاج انتظار ٣ أيام.</string>
+
+    <!-- The walk-through that keeps protection on (SetupFlow, StepGuides). -->
+    <string name="dns_ours_title">موبايلك يعمل بحماية أخرى من حسابك</string>
+    <string name="dns_ours_body">إعداد «DNS الخاص» مضبوط على حماية «%1$s». ما تغيّره هنا لن يظهر حتى تختار «تلقائي» من ذلك الإعداد.</string>
+    <string name="guard_no_option">لا أجد الخيار</string>
+    <string name="strength_start">ابدأ التثبيت</string>
+    <string name="strength_continue">كمّل التثبيت</string>
+    <string name="flow_count">%1$s من %2$s</string>
+    <string name="flow_missed">لم يكتمل بعد. افتح الإعداد مرة أخرى واضغط الأماكن المحدّدة بالأصفر.</string>
+    <string name="flow_confirm">نعم، شغّلته</string>
+    <string name="flow_reopen">ليس بعد، افتح الإعداد</string>
+    <string name="flow_skip">تخطّي الآن</string>
+    <string name="flow_done">تم</string>
+    <string name="finish_title">حمايتك ثابتة الآن</string>
+    <string name="finish_partial_title">باقي خطوات لم تكتمل</string>
+    <string name="finish_partial_body">يمكنك إكمال الباقي في أي وقت من الصفحة الرئيسية.</string>
+    <string name="finish_action">رجوع للرئيسية</string>
+    <string name="result_stays">تبقى الحماية تعمل</string>
+    <string name="result_no_delete">لا يُحذف التطبيق بسهولة</string>
+    <string name="result_no_stop">لا تتوقف من الإعدادات</string>
+    <string name="guard_part">حارس الحماية: الجزء %1$s من %2$s</string>
+    <string name="guard_try_title">اضغط المفتاح الرمادي</string>
+    <string name="guard_try_why">لن يعمل من أول مرة، وهذا طبيعي. الضغطة تُظهر لك خيار فتحه.</string>
+    <string name="guard_allow_title">افتح القفل</string>
+    <string name="guard_allow_why">أندرويد يقفل هذا المفتاح لأي تطبيق من خارج المتجر. افتحه مرة واحدة فقط.</string>
+    <string name="guard_usage_title">شغّل المفتاح الأول</string>
+    <string name="guard_usage_why">ليعرف الحارس متى تُفتح صفحة إيقاف الحماية.</string>
+    <string name="guard_overlay_title">شغّل المفتاح الأخير</string>
+    <string name="guard_overlay_why">ليغطّي الحارس صفحة إيقاف الحماية.</string>
+    <string name="vendor_title_samsung">أبعد Weekaya عن وضع السكون</string>
+    <string name="vendor_why_samsung">موبايلات Samsung توقف التطبيقات التي لا تفتحها كثيرًا.</string>
+    <string name="vendor_note">الأسماء قد تختلف قليلًا في موبايلك. لو فتحت لك «معلومات التطبيق»، ادخل «البطارية» واختر «بلا قيود».</string>
+    <string name="always_on_lockdown">مهم: اترك «حظر الاتصالات بدون VPN» مغلقًا، وإلا توقف الإنترنت.</string>
+    <string name="tap_battery">اضغط «سماح»</string>
+    <string name="tap_admin">انزل لآخر الصفحة واضغط «تفعيل»</string>
+    <string name="tap_samsung_1">ادخل «حدود الاستخدام في الخلفية»</string>
+    <string name="tap_samsung_2">افتح قائمة التطبيقات التي لا تنام أبدًا</string>
+    <string name="tap_samsung_3">اضغط + وأضف Weekaya</string>
+    <string name="tap_huawei_1">أغلق المفتاح بجانب Weekaya</string>
+    <string name="tap_huawei_2">اترك المفاتيح الثلاثة مفتوحة واضغط «موافق»</string>
+    <string name="tap_always_1">اضغط ⚙ بجانب Weekaya</string>
+    <string name="tap_always_2">شغّل «VPN دائم التشغيل»</string>
+    <string name="tap_try_1">اضغط المفتاح بجانب Weekaya</string>
+    <string name="tap_try_2">ستظهر رسالة. اضغط «حسنًا» وارجع هنا</string>
+    <string name="tap_allow_1">اضغط النقاط الثلاث ⋮ أعلى الصفحة</string>
+    <string name="tap_allow_2">اختر «السماح بالإعدادات المقيّدة»</string>
+    <string name="tap_pick_app">لو ظهرت قائمة، اختر Weekaya</string>
+    <string name="tap_switch_on">شغّل المفتاح، ثم ارجع هنا</string>
+    <string name="tap_dns_1">ابحث عن «DNS الخاص» وافتحه</string>
+    <string name="tap_dns_2">اختر «اسم مضيف موفّر DNS الخاص»</string>
+    <string name="tap_dns_3">الصق الاسم (نسخناه لك) واضغط «حفظ»</string>
+    <string name="open_battery">افتح رسالة السماح</string>
+    <string name="open_admin">افتح صفحة التفعيل</string>
+    <string name="open_vendor">افتح الإعداد</string>
+    <string name="open_always_on">افتح إعدادات VPN</string>
+    <string name="open_usage">افتح الإعداد</string>
+    <string name="open_app_info">افتح معلومات التطبيق</string>
+    <string name="open_overlay">افتح الإعداد</string>
+    <string name="open_dns">انسخ الاسم وافتح الإعدادات</string>
+    <string name="mock_battery_title">السماح بالعمل في الخلفية دائمًا؟</string>
+    <string name="mock_battery_body">سيعمل Weekaya في الخلفية.</string>
+    <string name="mock_allow">سماح</string>
+    <string name="mock_deny">رفض</string>
+    <string name="mock_ok">حسنًا</string>
+    <string name="mock_save">حفظ</string>
+    <string name="mock_activate">تفعيل</string>
+    <string name="mock_admin_title">تفعيل مشرف الجهاز</string>
+    <string name="mock_battery">البطارية</string>
+    <string name="mock_samsung_limits">حدود الاستخدام في الخلفية</string>
+    <string name="mock_samsung_never">تطبيقات لا تنام أبدًا</string>
+    <string name="mock_huawei">تشغيل التطبيقات</string>
+    <string name="mock_huawei_manual">إدارة يدوية</string>
+    <string name="mock_huawei_three">تشغيل تلقائي · تشغيل ثانوي · تشغيل في الخلفية</string>
+    <string name="mock_autostart">التشغيل التلقائي</string>
+    <string name="mock_vpn">VPN</string>
+    <string name="mock_always_on">VPN دائم التشغيل</string>
+    <string name="mock_lockdown">حظر الاتصالات بدون VPN</string>
+    <string name="mock_usage">الوصول إلى بيانات الاستخدام</string>
+    <string name="mock_usage_switch">السماح بالوصول إلى بيانات الاستخدام</string>
+    <string name="mock_restricted">إعداد مقيّد</string>
+    <string name="mock_app_info">معلومات التطبيق</string>
+    <string name="mock_allow_restricted">السماح بالإعدادات المقيّدة</string>
+    <string name="mock_overlay">الظهور فوق التطبيقات</string>
+    <string name="mock_overlay_switch">السماح بالظهور فوق التطبيقات</string>
+    <string name="mock_network">الشبكة والإنترنت</string>
+    <string name="mock_private_dns">DNS الخاص</string>
+    <string name="mock_hostname">اسم مضيف موفّر DNS الخاص</string>
+    <string name="finish_partial_action">كمّل الباقي</string>
+    <string name="admin_way_out">لحذفه لاحقًا: اطلب إيقاف الحماية من الإعدادات داخل التطبيق وانتظر ٣ أيام.</string>
+    <string name="tap_autostart">ابحث عن Weekaya وشغّل المفتاح بجانبه</string>
+    <string name="mock_agree">موافق</string>
+    <string name="home_status_bypassed">الحجب لا يعمل الآن</string>
+    <string name="home_hint_bypassed">إعداد آخر في موبايلك يتجاوزه. الحل بالأسفل.</string>
 </resources>

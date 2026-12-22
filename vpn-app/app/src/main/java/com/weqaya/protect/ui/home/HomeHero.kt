@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.weqaya.protect.R
 import com.weqaya.protect.domain.model.ProtectionState
+import com.weqaya.protect.domain.model.StopReason
 import com.weqaya.protect.ui.components.ButtonTone
 import com.weqaya.protect.ui.components.GradientButton
 import com.weqaya.protect.ui.components.Mascot
@@ -95,7 +96,9 @@ fun HomeHero(state: HomeUiState, actions: HomeActions) {
     ) {
         TopLine(state.account?.name.orEmpty(), actions.onHelp)
         Spacer(Modifier.height(6.dp))
-        HaloMascot(state.protection)
+        // On, but another setting is answering instead: the face must not say "safe".
+        val bypassed = state.isOn && state.dnsBypass != null && state.dnsBypassProfile == null
+        HaloMascot(if (bypassed) ProtectionState.Failed(StopReason.Error) else state.protection)
         Spacer(Modifier.height(10.dp))
 
         Column(
@@ -106,7 +109,7 @@ fun HomeHero(state: HomeUiState, actions: HomeActions) {
         ) {
             Text(
                 stringResource(
-                    when (state.protection) {
+                    if (bypassed) R.string.home_status_bypassed else when (state.protection) {
                         is ProtectionState.On -> R.string.home_status_on
                         is ProtectionState.Connecting -> R.string.home_status_connecting
                         is ProtectionState.Failed -> R.string.home_status_failed
@@ -120,7 +123,7 @@ fun HomeHero(state: HomeUiState, actions: HomeActions) {
             )
             Text(
                 stringResource(
-                    when (state.protection) {
+                    if (bypassed) R.string.home_hint_bypassed else when (state.protection) {
                         is ProtectionState.On -> R.string.home_hint_on
                         is ProtectionState.Connecting -> R.string.home_hint_connecting
                         is ProtectionState.Failed -> R.string.home_hint_failed
@@ -133,7 +136,7 @@ fun HomeHero(state: HomeUiState, actions: HomeActions) {
             )
         }
 
-        (state.protection as? ProtectionState.On)?.let {
+        (state.protection as? ProtectionState.On)?.takeIf { !bypassed }?.let {
             Spacer(Modifier.height(14.dp))
             Facts(since = it.since, locked = state.locked)
         }

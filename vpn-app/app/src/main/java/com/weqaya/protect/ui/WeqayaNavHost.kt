@@ -88,10 +88,10 @@ fun WeqayaNavHost(
     val entry by navController.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: startRoute
     val tab = TAB_ROUTES[route]
-    // The device wizard has its own bottom bar; two stacked would bury the steps.
+    // The wizards have their own bottom bar; two stacked would bury the steps.
     var wizardOpen by remember { mutableStateOf(false) }
 
-    StatusBarIcons(light = route == Routes.HOME || route == Routes.ONBOARDING)
+    StatusBarIcons(light = (route == Routes.HOME && !wizardOpen) || route == Routes.ONBOARDING)
 
     /** Replace everything: used where nothing behind is worth returning to. */
     fun switchTo(target: String) {
@@ -150,6 +150,7 @@ fun WeqayaNavHost(
                 HomeScreen(
                     onOpenFaq = { navController.navigate(Routes.FAQ) },
                     onOpenDevices = { openTab(Tab.Devices) },
+                    onFlow = { wizardOpen = it },
                 )
             }
 

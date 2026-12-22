@@ -34,7 +34,10 @@ data class HomeUiState(
     val protection: ProtectionState = ProtectionState.Off,
     val account: Account? = null,
     val selected: Profile? = null,
-    val dnsConflict: Boolean = false,
+    /** The other Private DNS that is really answering instead of us, if any. */
+    val dnsBypass: String? = null,
+    /** …and the protection of this account it belongs to, when it's one of ours. */
+    val dnsBypassProfile: String? = null,
     /** Another VPN app is holding the slot, so protection can't start. */
     val otherVpn: Boolean = false,
     val locked: Boolean = true,
@@ -47,20 +50,21 @@ data class HomeUiState(
     /** Whether this phone needs the "restricted settings" detour at all. */
     val guardRestricted: Boolean = false,
     val batteryUnrestricted: Boolean = true,
-    /** The maker's name when its ROM has its own app-killer; null otherwise. */
-    val vendorLabel: String? = null,
+    /** Android 13+: a switch can turn out grey for an app installed from a file. */
+    val canBeRestricted: Boolean = false,
+    /** The maker, when its ROM has its own app-killer; OTHER otherwise. */
+    val vendor: OemPowerManager.Vendor = OemPowerManager.Vendor.OTHER,
     val vendorDone: Boolean = false,
     val alwaysOn: Boolean = false,
     /** Private DNS points at this profile: protection outlives the app. */
     val nativeDns: Boolean = false,
-    val dialog: HomeDialog? = null,
+    /** The walk-through, while it's open. */
+    val flow: SetupFlow? = null,
 ) {
     val hasProfile: Boolean get() = selected != null
     val isOn: Boolean get() = protection is ProtectionState.On
     val hasFailed: Boolean get() = protection is ProtectionState.Failed
 }
-
-enum class HomeDialog { Guard, Vendor, AlwaysOn, Dns }
 
 /**
  * The guard's setup, in the only order that works on Android 13+ for an app
@@ -90,8 +94,14 @@ class HomeViewModel @Inject constructor(
 
     private val local = MutableStateFlow(HomeUiState())
 
-    /** True while the user is out in Settings doing a guard step. */
-    private var guardFlow = false
+    /** The step the user left for Settings to do, to tell if they came back with it done. */
+    private var left: Pair<StepId, GuardStep>? = null
+
+    /** They said the switch is grey: show how to unlock it. */
+    private var greyed = false
+
+    /** They've been to App info, where the unlock lives. */
+    private var visitedAppInfo = false
 
     /** Sticky for the session: once the detour was needed, keep showing it ticked. */
     private var guardRestrictedSeen = false
@@ -119,6 +129,11 @@ class HomeViewModel @Inject constructor(
         refresh()
         viewModelScope.launch { store.locked.collect { v -> local.update { it.copy(locked = v) } } }
         viewModelScope.launch { store.vendorDone.collect { v -> local.update { it.copy(vendorDone = v) } } }
+        viewModelScope.launch {
+            combine(controller.dnsBypass, profileRepo.cachedProfiles) { host, mine ->
+                host to mine.firstOrNull { host != null && PrivateDnsDetector.sameProfile(host, it.dnsHostname) }?.displayName
+            }.collect { (host, name) -> local.update { it.copy(dnsBypass = host, dnsBypassProfile = name) } }
+        }
         viewModelScope.launch { controller.otherVpn.collect { v -> local.update { it.copy(otherVpn = v) } } }
         // Before API 29 Always-on can't be read back, so the user's word counts.
         viewModelScope.launch {
@@ -129,14 +144,17 @@ class HomeViewModel @Inject constructor(
     }
 
     /** Re-read everything the user may have changed in system settings. */
-    fun onResume() = checkEnvironment(resumingGuard = guardFlow)
+    fun onResume() {
+        controller.refreshAlwaysOn()
+        checkEnvironment(resuming = true)
+    }
 
     fun refresh() {
         checkEnvironment()
         viewModelScope.launch { profileRepo.refresh() }
     }
 
-    private fun checkEnvironment(resumingGuard: Boolean = false) {
+    private fun checkEnvironment(resuming: Boolean = false) {
         viewModelScope.launch {
             val profile = profileRepo.selectedProfile.first()
             val step = guardStep()
@@ -145,22 +163,21 @@ class HomeViewModel @Inject constructor(
                 it.copy(
                     guardStep = step,
                     guardRestricted = guardRestrictedSeen,
-                    dnsConflict = profile != null && privateDns.conflictsWith(profile.dnsHostname),
                     nativeDns = profile != null && privateDns.alreadyProtectedBySystem(profile.dnsHostname),
                     adminActive = guard.isAdminActive(),
                     guardEnabled = guard.isGuardEnabled(),
                     batteryUnrestricted = oem.isIgnoringBatteryOptimizations(),
-                    vendorLabel = oem.vendor.label.takeIf { _ -> oem.needsAutoStartHelp },
+                    vendor = oem.vendor,
+                    canBeRestricted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                 )
             }
-            // Back from a guard step: show the next one straight away, so the
-            // user is walked through without hunting for the button again.
-            if (resumingGuard) {
-                if (step == GuardStep.Done) {
-                    guardFlow = false
-                    local.update { it.copy(dialog = null) }
-                } else {
-                    local.update { it.copy(dialog = HomeDialog.Guard) }
+            // Back from Settings with the same step still open: say so kindly.
+            val was = left
+            if (resuming && was != null) {
+                left = null
+                local.update { ui ->
+                    val missed = ui.flow?.step == was.first && (was.first != StepId.Guard || step == was.second)
+                    ui.copy(flow = ui.flow?.copy(missed = missed))
                 }
             }
         }
@@ -173,13 +190,14 @@ class HomeViewModel @Inject constructor(
         val tried = guard.triedRestrictedSwitch
         return when {
             usage && overlay -> GuardStep.Done
+            greyed -> GuardStep.AllowRestricted
             usage -> GuardStep.Overlay
             blocked == true && !tried -> GuardStep.TrySwitch
             blocked == true -> GuardStep.AllowRestricted
             // Can't read the restriction here: if a try didn't turn it on, the
-            // switch was most likely greyed out.
-            blocked == null && tried && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
-                GuardStep.AllowRestricted
+            // switch was most likely grey — until they've been to unlock it.
+            blocked == null && tried && !visitedAppInfo &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> GuardStep.AllowRestricted
             else -> GuardStep.UsageAccess
         }
     }
@@ -206,72 +224,99 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { guard.relock() }
     }
 
-    /* ── Strength steps ── */
+    /* ── The walk-through ── */
 
-    fun openAdmin(activity: Context) {
-        guard.allowSetupScreens(Guard.SetupScreen.Admin)
-        runCatching { activity.startActivity(guard.adminIntent()) }
+    /** Open it at [step], or at the first thing still to do. */
+    fun startFlow(step: StepId? = null) {
+        val target = step ?: state.value.steps().firstOrNull { !it.second }?.first ?: return
+        local.update { it.copy(flow = SetupFlow(target)) }
     }
 
-    /** Do the guard step the user is on. */
-    fun openGuardStep(activity: Context) {
-        val intent = when (state.value.guardStep) {
-            GuardStep.TrySwitch, GuardStep.UsageAccess -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) guard.triedRestrictedSwitch = true
-                guard.usageAccessIntent()
+    fun closeFlow() {
+        left = null
+        local.update { it.copy(flow = null) }
+    }
+
+    /** The next step still open after this one; the closing page when there's none. */
+    fun nextStep() {
+        val steps = state.value.steps()
+        val at = steps.indexOfFirst { it.first == state.value.flow?.step }
+        local.update { it.copy(flow = SetupFlow(steps.drop(at + 1).firstOrNull { s -> !s.second }?.first)) }
+    }
+
+    /** Open the system screen for the step on show. */
+    fun openStep(activity: Context) {
+        val step = state.value.flow?.step ?: return
+        val part = state.value.guardStep
+        left = step to part
+        local.update { it.copy(flow = SetupFlow(step, opened = true)) }
+        when (step) {
+            StepId.Battery -> oem.requestIgnoreBatteryOptimizations(activity)
+            StepId.Vendor -> oem.openAutoStartSettings(activity)
+            StepId.Admin -> {
+                guard.allowSetupScreens(Guard.SetupScreen.Admin)
+                runCatching { activity.startActivity(guard.adminIntent()) }
             }
-            GuardStep.AllowRestricted -> guard.appInfoIntent()
-            GuardStep.Overlay -> guard.overlayIntent()
-            GuardStep.Done -> return showDialog(null)
+            StepId.AlwaysOn -> {
+                guard.allowSetupScreens(Guard.SetupScreen.Vpn)
+                runCatching { activity.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
+            }
+            StepId.Guard -> openGuardStep(activity, part)
+            StepId.Dns -> openPrivateDns(activity)
         }
-        launchGuard(activity, intent)
     }
 
-    /** "The switch works for me" — skip the detour and open usage access. */
-    fun openUsageAccess(activity: Context) = launchGuard(activity, guard.usageAccessIntent())
+    private fun openGuardStep(activity: Context, step: GuardStep) {
+        when (step) {
+            GuardStep.TrySwitch, GuardStep.UsageAccess -> openUsageAccess(activity)
+            GuardStep.AllowRestricted -> {
+                visitedAppInfo = true
+                greyed = false
+                launchGuard(activity, guard.appInfoIntent())
+            }
+            GuardStep.Overlay -> launchGuard(activity, guard.overlayIntent())
+            GuardStep.Done -> Unit
+        }
+    }
 
-    /** The way out of a greyed-out switch, offered from any step. */
-    fun openAppInfo(activity: Context) = launchGuard(activity, guard.appInfoIntent())
+    /**
+     * The usage-access switch. Tapping it once, even grey, is also what makes
+     * "Allow restricted settings" appear in App info.
+     */
+    fun openUsageAccess(activity: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) guard.triedRestrictedSwitch = true
+        launchGuard(activity, guard.usageAccessIntent())
+    }
+
+    /** "The switch is grey": show the page that unlocks it. */
+    fun reportGreyed() {
+        greyed = true
+        local.update { it.copy(flow = it.flow?.copy(missed = false)) }
+        checkEnvironment()
+    }
 
     private fun launchGuard(activity: Context, intent: Intent) {
-        local.update { it.copy(dialog = null) }
-        guardFlow = true
         guard.allowSetupScreens(Guard.SetupScreen.Guard)
         runCatching { activity.startActivity(intent) }
             .onFailure { runCatching { activity.startActivity(guard.appInfoIntent()) } }
     }
 
-    fun requestBatteryExemption(activity: Context) {
-        oem.requestIgnoreBatteryOptimizations(activity)
-    }
-
-    fun openVendorSettings(activity: Context) {
-        oem.openAutoStartSettings(activity)
-    }
-
-    /** No phone lets us read this setting back, so the user's word is what counts. */
-    fun confirmVendor() {
-        local.update { it.copy(dialog = null) }
-        viewModelScope.launch { store.setVendorDone() }
-    }
-
-    fun openAlwaysOn(activity: Context) {
-        if (alwaysOnReadable) local.update { it.copy(dialog = null) }
-        guard.allowSetupScreens(Guard.SetupScreen.Vpn)
-        runCatching { activity.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
-    }
-
-    fun confirmAlwaysOn() {
-        local.update { it.copy(dialog = null) }
-        viewModelScope.launch { store.setAlwaysOnDone() }
+    /** No phone lets us read these back, so the user's word is what counts. */
+    fun confirmStep() {
+        viewModelScope.launch {
+            when (state.value.flow?.step) {
+                StepId.Vendor -> store.setVendorDone()
+                StepId.AlwaysOn -> store.setAlwaysOnDone()
+                else -> Unit
+            }
+        }
     }
 
     /** Before API 29 Always-on can't be read back, so we ask. */
     val alwaysOnReadable: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
     /** Copy the profile's name, then take the user to network settings. */
-    fun openPrivateDns(activity: Context) {
-        local.update { it.copy(dialog = null) }
+    private fun openPrivateDns(activity: Context) {
         val host = state.value.selected?.dnsHostname ?: return
         runCatching {
             activity.getSystemService(ClipboardManager::class.java)
@@ -279,6 +324,4 @@ class HomeViewModel @Inject constructor(
         }
         runCatching { activity.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
     }
-
-    fun showDialog(dialog: HomeDialog?) = local.update { it.copy(dialog = dialog) }
 }
