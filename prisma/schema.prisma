@@ -185,3 +185,17 @@ model AllowlistRequest {
   @@index([nextDnsId])
   @@map("allowlist_requests")
 }
+
+/// A request from the website to switch a saved block off. The block stays on
+/// until the wait (lib/block-wait.ts) is over and the person confirms. The app
+/// keeps its own requests on the phone.
+model BlockRequest {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  nextDnsId   String
+  /// `kind:id`, e.g. "app:tiktok".
+  block       String
+  requestedAt DateTime @default(now())
+
+  @@index([nextDnsId])
+  @@map("block_requests")
+}

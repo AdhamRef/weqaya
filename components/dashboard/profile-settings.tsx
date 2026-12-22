@@ -23,7 +23,16 @@ import {
   isLockedControl,
   type EditableSettings,
 } from "@/lib/nextdns-settings";
-import { saveNextDnsSettings } from "@/app/dashboard/profiles/[id]/actions";
+import {
+  blockKeys,
+  formatWait,
+  withoutBlock,
+  type BlockKey,
+  type BlockStep,
+  type BlockWait,
+} from "@/lib/block-wait";
+import { BlockOffDialog } from "@/components/dashboard/block-off-dialog";
+import { changeBlock, saveNextDnsSettings } from "@/app/dashboard/profiles/[id]/actions";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
@@ -36,21 +45,44 @@ type BoolField =
   | "allowAffiliate";
 type DomainField = "denylist" | "allowlist";
 
+const CONTROL_LABELS: Record<string, string> = {
+  youtubeRestrictedMode: "وضع يوتيوب المقيّد",
+};
+
+function labelOf(block: BlockKey): string {
+  const [kind, ...rest] = block.split(":");
+  const id = rest.join(":");
+  const from = { category: PARENTAL_CATEGORIES, app: APP_SERVICES, security: SECURITY_OPTIONS }[kind];
+  return from?.find((o) => o.id === id)?.label ?? CONTROL_LABELS[id] ?? id;
+}
+
 export function ProfileSettings({
   nextDnsId,
   initial,
   waitingAllowlist = [],
+  blocksLocked = false,
+  initialWaits = [],
 }: {
   nextDnsId: string;
   initial: EditableSettings;
   /** Allowlist entries still in their waiting period (not live yet). */
   waitingAllowlist?: string[];
+  /** Switching a saved block off has to wait. */
+  blocksLocked?: boolean;
+  /** Requests already made to switch a block off. */
+  initialWaits?: BlockWait[];
 }) {
   // Seed with locked protections forced on, so the mandatory toggles show as
   // active immediately (and a first save persists them).
   const [s, setS] = useState<EditableSettings>(() =>
     enforceLockedSettings(initial),
   );
+  // What the server has: a block in here can't just be switched off.
+  const [saved, setSaved] = useState(s);
+  const savedBlocks = useMemo(() => blockKeys(saved), [saved]);
+  const [waits, setWaits] = useState(initialWaits);
+  const [asking, setAsking] = useState<BlockKey | null>(null);
+  const [askError, setAskError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle");
   const [showAdvancedSecurity, setShowAdvancedSecurity] = useState(false);
@@ -79,9 +111,49 @@ export function ProfileSettings({
     };
   }, [showAllApps, s.services]);
 
+  /** True when switching this off opens the wait instead of editing. */
+  function mustWait(block: BlockKey): boolean {
+    if (!blocksLocked || !savedBlocks.has(block)) return false;
+    setAskError(null);
+    setAsking(block);
+    return true;
+  }
+
+  /** What a control says while a request to switch it off is standing. */
+  function waitNote(block: BlockKey): string | undefined {
+    const wait = waits.find((w) => w.block === block);
+    if (!wait) return undefined;
+    return wait.leftMs > 0 ? `باقي ${formatWait(wait.leftMs)}` : "انتهت المدة، يمكنك إيقافه";
+  }
+
+  function answerAsk(step: BlockStep) {
+    if (!asking) return;
+    const block = asking;
+    startTransition(async () => {
+      const res = await changeBlock(nextDnsId, block, step).catch(
+        () => ({ ok: false, reason: "failed" }) as const,
+      );
+      if (!res.ok) {
+        setAskError(res.reason === "too-early" ? "لم تنتهِ المدة بعد." : "تعذّر تنفيذ الطلب، حاول مجددًا.");
+        return;
+      }
+      setWaits(res.waits);
+      setAsking(null);
+      if (res.off) {
+        setSaved((prev) => withoutBlock(prev, block));
+        setS((prev) => withoutBlock(prev, block));
+        toast(`تم إيقاف «${labelOf(block)}»`);
+      }
+    });
+  }
+
   function toggleArray(field: ArrayField, id: string) {
     // Locked categories (e.g. porn) can never be removed.
     if (field === "categories" && isLockedCategory(id)) return;
+    if (s[field].includes(id)) {
+      if (field === "categories" && mustWait(`category:${id}`)) return;
+      if (field === "services" && mustWait(`app:${id}`)) return;
+    }
     setStatus("idle");
     setS((prev) => {
       const arr = prev[field];
@@ -97,6 +169,7 @@ export function ProfileSettings({
   function setBool(field: BoolField, value: boolean) {
     // Locked controls (safe search, bypass) stay on.
     if (isLockedControl(field)) return;
+    if (!value && mustWait(`control:${field}`)) return;
     setStatus("idle");
     setS((prev) => ({ ...prev, [field]: value }));
   }
@@ -104,6 +177,7 @@ export function ProfileSettings({
   function toggleSecurity(id: string) {
     // Locked security protections (e.g. csam) can never be turned off.
     if (isLockedSecurity(id)) return;
+    if (s.security[id] && mustWait(`security:${id}`)) return;
     setStatus("idle");
     setS((prev) => ({
       ...prev,
@@ -123,6 +197,7 @@ export function ProfileSettings({
   }
 
   function removeDomain(field: DomainField, domain: string) {
+    if (field === "denylist" && mustWait(`site:${domain}`)) return;
     setStatus("idle");
     setS((prev) => ({
       ...prev,
@@ -136,7 +211,14 @@ export function ProfileSettings({
         const res = await saveNextDnsSettings(nextDnsId, s);
         setStatus(res.ok ? "saved" : "error");
         if (res.ok) {
-          toast("تم حفظ التغييرات — طُبّقت على أجهزتك فورًا");
+          setSaved(res.settings ?? s);
+          if (res.settings) {
+            // The server put back blocks this page no longer had on.
+            setS(res.settings);
+            toast("تم الحفظ، وبقي ما كان محجوبًا كما هو");
+          } else {
+            toast("تم حفظ التغييرات — طُبّقت على أجهزتك فورًا");
+          }
         } else {
           toast("تعذّر حفظ بعض الإعدادات، حاول مجددًا", "error");
         }
@@ -199,10 +281,14 @@ export function ProfileSettings({
         <div className="text-sm leading-7 text-ink-600">
           <p className="font-extrabold text-brand-800">حماية أساسية دائمة</p>
           <p className="mt-1">
-            حجب المحتوى الإباحي والبحث الآمن ووضع يوتيوب المقيّد مفعّلة دائمًا ولا
+            حجب المحتوى الإباحي والبحث الآمن ومنع وسائل التحايل مفعّلة دائمًا ولا
             يمكن إيقافها — لأمان أطفالك. الخيارات المقفلة تظهر بعلامة{" "}
-            <Lock className="inline size-3.5 align-text-bottom text-brand-500" />. أي
-            تغيير آخر يمكنك التراجع عنه في أي وقت.
+            <Lock className="inline size-3.5 align-text-bottom text-brand-500" />.
+          </p>
+          <p className="mt-1">
+            {blocksLocked
+              ? "إضافة أي حجب تُطبَّق فور الحفظ. أما إيقافه فيحتاج انتظار ٣ أيام، حتى لا تتوقف حمايتك في لحظة ضعف."
+              : "بعد تفعيل الحماية على أول جهاز، إيقاف أي حجب محفوظ يحتاج انتظار ٣ أيام."}
           </p>
         </div>
       </div>
@@ -219,6 +305,7 @@ export function ProfileSettings({
               onClick={() => toggleArray("categories", o.id)}
               title={o.description}
               locked={isLockedCategory(o.id)}
+              note={waitNote(`category:${o.id}`)}
             >
               {o.label}
             </Chip>
@@ -236,6 +323,7 @@ export function ProfileSettings({
               key={o.id}
               active={s.services.includes(o.id)}
               onClick={() => toggleArray("services", o.id)}
+              note={waitNote(`app:${o.id}`)}
             >
               <img
                 src={o.img}
@@ -286,6 +374,7 @@ export function ProfileSettings({
             checked={s.youtubeRestrictedMode}
             onChange={(v) => setBool("youtubeRestrictedMode", v)}
             locked={isLockedControl("youtubeRestrictedMode")}
+            note={waitNote("control:youtubeRestrictedMode")}
           />
           <SwitchRow
             title="منع وسائل التحايل"
@@ -311,6 +400,7 @@ export function ProfileSettings({
               checked={Boolean(s.security[o.id])}
               onChange={() => toggleSecurity(o.id)}
               locked={isLockedSecurity(o.id)}
+              note={waitNote(`security:${o.id}`)}
             />
           ))}
         </div>
@@ -339,6 +429,7 @@ export function ProfileSettings({
                 desc={o.description}
                 checked={Boolean(s.security[o.id])}
                 onChange={() => toggleSecurity(o.id)}
+                note={waitNote(`security:${o.id}`)}
               />
             ))}
           </div>
@@ -433,6 +524,7 @@ export function ProfileSettings({
           items={s.denylist}
           onAdd={(d) => addDomain("denylist", d)}
           onRemove={(d) => removeDomain("denylist", d)}
+          note={(d) => waitNote(`site:${d}`)}
         />
       </Section>
 
@@ -444,9 +536,23 @@ export function ProfileSettings({
           items={s.allowlist}
           onAdd={(d) => addDomain("allowlist", d)}
           onRemove={(d) => removeDomain("allowlist", d)}
-          waiting={[...waitingAllowlist, ...s.allowlist.filter((d) => !initial.allowlist.includes(d))]}
+          note={(d) =>
+            waitingAllowlist.includes(d) || !initial.allowlist.includes(d) ? "يُفعَّل خلال ٢٤ ساعة" : undefined
+          }
         />
       </Section>
+
+      {asking && (
+        <BlockOffDialog
+          key={asking}
+          name={labelOf(asking)}
+          leftMs={waits.find((w) => w.block === asking)?.leftMs ?? null}
+          pending={pending}
+          error={askError}
+          onStep={answerAsk}
+          onClose={() => setAsking(null)}
+        />
+      )}
 
       {/* Sticky save bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/40 glass">
@@ -457,14 +563,16 @@ export function ProfileSettings({
             ) : status === "error" ? (
               <span className="text-red-600">تعذّر حفظ بعض الإعدادات، حاول مجددًا</span>
             ) : (
-              <span className="text-ink-500">اضغط للحفظ — تُطبّق على أجهزتك فورًا</span>
+              <span className="text-ink-500">
+                {blocksLocked ? "بعد الحفظ، إيقاف أي حجب يحتاج ٣ أيام" : "اضغط للحفظ — تُطبّق على أجهزتك فورًا"}
+              </span>
             )}
           </span>
           <button
             type="button"
             onClick={save}
             disabled={pending}
-            className="inline-flex items-center gap-2 rounded-full bg-brand-500 px-7 py-2.5 font-bold text-white shadow-soft transition-all hover:bg-brand-600 active:scale-[0.98] disabled:opacity-60"
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-brand-500 px-7 py-2.5 font-bold text-white shadow-soft transition-all hover:bg-brand-600 active:scale-[0.98] disabled:opacity-60"
           >
             {pending ? (
               <Loader2 className="size-5 animate-spin" />
@@ -509,12 +617,14 @@ function Chip({
   children,
   title,
   locked,
+  note,
 }: {
   active: boolean;
   onClick: () => void;
   children: React.ReactNode;
   title?: string;
   locked?: boolean;
+  note?: string;
 }) {
   return (
     <button
@@ -537,7 +647,17 @@ function Chip({
         active && <Check className="size-4" strokeWidth={3} />
       )}
       {children}
+      {note && <WaitBadge>{note}</WaitBadge>}
     </button>
+  );
+}
+
+/** Something about this item is waiting to take effect. */
+function WaitBadge({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="rounded-full bg-amber-100 px-2 py-0.5 font-sans text-[11px] font-bold text-amber-800">
+      {children}
+    </span>
   );
 }
 
@@ -548,6 +668,7 @@ function SwitchRow({
   onChange,
   recommended,
   locked,
+  note,
 }: {
   title: string;
   desc?: string;
@@ -555,6 +676,7 @@ function SwitchRow({
   onChange: (v: boolean) => void;
   recommended?: boolean;
   locked?: boolean;
+  note?: string;
 }) {
   return (
     <button
@@ -584,6 +706,7 @@ function SwitchRow({
               </span>
             )
           )}
+          {note && <WaitBadge>{note}</WaitBadge>}
         </span>
         {desc && <span className="mt-0.5 block text-sm text-ink-500">{desc}</span>}
       </span>
@@ -614,12 +737,13 @@ function DomainList({
   items,
   onAdd,
   onRemove,
-  waiting = [],
+  note,
 }: {
   items: string[];
   onAdd: (d: string) => void;
   onRemove: (d: string) => void;
-  waiting?: string[];
+  /** What an entry is waiting for, if anything. */
+  note?: (d: string) => string | undefined;
 }) {
   const [value, setValue] = useState("");
 
@@ -664,11 +788,7 @@ function DomainList({
               className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3 py-1.5 font-latin text-sm font-semibold text-brand-700"
             >
               {d}
-              {waiting.includes(d) && (
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 font-sans text-[11px] font-bold text-amber-700">
-                  يُفعَّل خلال ٢٤ ساعة
-                </span>
-              )}
+              {note?.(d) && <WaitBadge>{note(d)}</WaitBadge>}
               <button
                 type="button"
                 onClick={() => onRemove(d)}

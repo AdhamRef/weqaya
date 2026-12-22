@@ -37,7 +37,7 @@ export default async function ProfileSettingsPage({
         <div>
           <h1 className="text-2xl font-extrabold text-brand-800">إعدادات الحماية</h1>
           <p className="text-sm text-ink-500">
-            تحكّم بما يُسمح به وما يُحجب على أجهزتك — يُطبَّق فورًا.
+            تحكّم بما يُسمح به وما يُحجب على أجهزتك.
           </p>
         </div>
       </div>
@@ -48,6 +48,8 @@ export default async function ProfileSettingsPage({
             nextDnsId={id}
             initial={res.settings}
             waitingAllowlist={res.pendingAllowlist}
+            blocksLocked={res.blocksLocked}
+            initialWaits={res.blockWaits}
           />
 
           <div className="mt-6 flex items-center gap-2 rounded-2xl border border-border bg-surface-muted px-4 py-3 text-xs text-ink-400">

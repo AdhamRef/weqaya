@@ -5,6 +5,14 @@ import { getDb } from "@/lib/prisma";
 import { profileExists, isNextDnsConfigured } from "@/lib/nextdns-api";
 import { type EditableSettings } from "@/lib/nextdns-settings";
 import { loadProfileSettings, saveProfileSettings } from "@/lib/nextdns-profile";
+import {
+  blockStep,
+  isCommitted,
+  listBlockWaits,
+  saveKeepingBlocks,
+  type BlockStepResult,
+} from "@/lib/block-requests";
+import type { BlockKey, BlockStep, BlockWait } from "@/lib/block-wait";
 
 /** May the signed-in person manage this NextDNS profile? Admins (the NextDNS
  *  account owner) can manage every profile in the account; a regular user can
@@ -45,6 +53,10 @@ export async function getNextDnsSettings(nextDnsId: unknown): Promise<{
   reason?: LoadFailReason;
   /** Allowlist entries still waiting to go live. */
   pendingAllowlist?: string[];
+  /** Switching a saved block off has to wait. */
+  blocksLocked?: boolean;
+  /** Requests to switch a block off. */
+  blockWaits?: BlockWait[];
 }> {
   if (typeof nextDnsId !== "string") return { ok: false, reason: "unauthorized" };
 
@@ -67,8 +79,16 @@ export async function getNextDnsSettings(nextDnsId: unknown): Promise<{
     console.error(`getNextDnsSettings: NextDNS GET /profiles/${nextDnsId} failed.`);
     return { ok: false, reason: "load-failed" };
   }
+  // Admins are support: they fix mistaken blocks, so nothing waits for them.
+  const blocksLocked = user.role !== "admin" && (await isCommitted(nextDnsId));
+  const blockWaits =
+    blocksLocked && loaded.settings
+      ? await listBlockWaits(nextDnsId, loaded.settings).catch(() => [])
+      : [];
   return {
     ok: true,
+    blocksLocked,
+    blockWaits,
     settings: loaded.settings,
     name: loaded.name,
     pendingAllowlist: loaded.pendingAllowlist?.map((p) => p.domain) ?? [],
@@ -79,12 +99,31 @@ export async function getNextDnsSettings(nextDnsId: unknown): Promise<{
  * Save the whole editor state to NextDNS. Auth + ownership are gated here; the
  * actual writes — and the locked-settings enforcement — live in the shared core
  * so the web and the mobile API can never drift on what "locked" means.
+ *
+ * Blocks that were already saved can't be dropped here (except by an admin): that
+ * goes through `changeBlock`, which waits. `settings` comes back when some were kept on.
  */
 export async function saveNextDnsSettings(
   nextDnsId: unknown,
   settings: unknown,
-): Promise<{ ok: boolean }> {
+): Promise<{ ok: boolean; settings?: EditableSettings }> {
   if (typeof nextDnsId !== "string" || !(await canManage(nextDnsId)))
     return { ok: false };
-  return saveProfileSettings(nextDnsId, settings);
+  const user = await getCurrentUser();
+  if (user?.role === "admin") return saveProfileSettings(nextDnsId, settings);
+  return saveKeepingBlocks(nextDnsId, settings).catch(() => ({ ok: false }));
+}
+
+const STEPS: readonly BlockStep[] = ["request", "keep", "finish"];
+
+/** Switching a saved block off: ask, keep it after all, or confirm after the wait. */
+export async function changeBlock(
+  nextDnsId: unknown,
+  block: unknown,
+  step: unknown,
+): Promise<BlockStepResult> {
+  const failed = { ok: false, reason: "failed" } as const;
+  if (typeof nextDnsId !== "string" || typeof block !== "string") return failed;
+  if (!STEPS.includes(step as BlockStep) || !(await canManage(nextDnsId))) return failed;
+  return blockStep(nextDnsId, block as BlockKey, step as BlockStep).catch(() => failed);
 }
