@@ -36,7 +36,7 @@ data class LoginUiState(
      * anticipate.
      */
     val canSubmit: Boolean
-        get() = !loading && national.filter(Char::isDigit).length >= 6 && password.isNotEmpty()
+        get() = !loading && digitsOnly(national).length >= 6 && password.isNotEmpty()
 }
 
 
@@ -54,7 +54,7 @@ class LoginViewModel @Inject constructor(
         // the Egyptian "01…" form, but the national part should start at "1…" so
         // it composes to a correct "+20…". Matches the website's phone input.
         _state.update {
-            it.copy(national = value.filter(Char::isDigit).trimStart('0'), errorRes = null)
+            it.copy(national = digitsOnly(value).trimStart('0'), errorRes = null)
         }
 
     fun onCountryChange(country: Country) = _state.update { it.copy(country = country, errorRes = null) }

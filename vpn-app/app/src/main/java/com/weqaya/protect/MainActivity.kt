@@ -1,19 +1,19 @@
 package com.weqaya.protect
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
 import com.weqaya.protect.guard.Guard
 import com.weqaya.protect.ui.WeqayaNavHost
 import com.weqaya.protect.ui.theme.WeqayaTheme
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -25,6 +25,16 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var guard: Guard
 
+    /**
+     * Resources always resolve as Egyptian Arabic, whatever the phone's language:
+     * it gives plurals their Arabic forms and numbers their Arabic digits, which
+     * the copy uses throughout.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        val config = Configuration(newBase.resources.configuration).apply { setLocale(Locale("ar", "EG")) }
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -32,7 +42,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             WeqayaTheme {
-                Surface(modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars)) {
+                // Edge to edge: each screen handles its own insets, so the navy
+                // hero can run under the status bar.
+                Surface(color = MaterialTheme.colorScheme.background) {
                     WeqayaNavHost()
                 }
             }

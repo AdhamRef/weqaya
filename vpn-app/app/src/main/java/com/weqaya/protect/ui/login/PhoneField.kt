@@ -9,8 +9,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,8 +39,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import com.weqaya.protect.R
+import com.weqaya.protect.ui.components.ControlShape
+import com.weqaya.protect.ui.components.fieldColors
 import com.weqaya.protect.ui.theme.Brand800
-import com.weqaya.protect.ui.theme.Ink400
+import com.weqaya.protect.ui.theme.Ink600
 import com.weqaya.protect.ui.theme.Teal500
 
 /**
@@ -77,7 +79,7 @@ fun PhoneField(
             isError = isError,
             singleLine = true,
             label = { Text(stringResource(R.string.login_phone_label)) },
-            placeholder = { Text(stringResource(R.string.login_phone_placeholder)) },
+            placeholder = { Text(stringResource(R.string.login_phone_placeholder), color = Ink600) },
             leadingIcon = {
                 CountryChip(country = country, enabled = enabled) { sheetOpen = true }
             },
@@ -86,7 +88,8 @@ fun PhoneField(
                 imeAction = imeAction,
             ),
             keyboardActions = keyboardActions,
-            shape = RoundedCornerShape(16.dp),
+            shape = ControlShape,
+            colors = fieldColors(),
         )
     }
 
@@ -125,9 +128,9 @@ private fun CountryChip(
             color = Brand800,
         )
         Icon(
-            imageVector = Icons.Filled.ArrowDropDown,
+            imageVector = Icons.Rounded.ArrowDropDown,
             contentDescription = stringResource(R.string.login_select_country),
-            tint = Ink400,
+            tint = Ink600,
         )
     }
 }
@@ -147,7 +150,7 @@ private fun CountryPickerSheet(
     ) {
         Text(
             text = stringResource(R.string.login_select_country),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.headlineSmall,
             color = Brand800,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
         )
@@ -178,12 +181,12 @@ private fun CountryPickerSheet(
                     Text(
                         text = c.dial,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Ink400,
+                        color = Ink600,
                         textAlign = TextAlign.End,
                     )
                     if (active) {
                         Icon(
-                            imageVector = Icons.Filled.Check,
+                            imageVector = Icons.Rounded.Check,
                             contentDescription = null,
                             tint = Teal500,
                         )

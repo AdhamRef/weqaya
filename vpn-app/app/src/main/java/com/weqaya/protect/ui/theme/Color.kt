@@ -28,6 +28,7 @@ val Teal300 = Color(0xFF7CC5C9)
 val Teal400 = Color(0xFF4CA0A8)
 val Teal500 = Color(0xFF3C8990)
 val Teal600 = Color(0xFF326F76)
+val Teal700 = Color(0xFF28595F)
 
 /** --color-mint-300 #76d1bb — the brand mint, and the colour of "protected". */
 val Mint50 = Color(0xFFEDFBF6)
@@ -37,6 +38,8 @@ val Mint300 = Color(0xFF76D1BB)
 val Mint400 = Color(0xFF4BC3A4)
 val Mint500 = Color(0xFF2BA98A)
 val Mint600 = Color(0xFF1F8870)
+/** Mint dark enough for small text on white (5.6:1). App-only. */
+val Mint700 = Color(0xFF17705C)
 
 /** --color-ink-* — text and muted surfaces. */
 val Ink50 = Color(0xFFF6F8FB)
@@ -50,14 +53,25 @@ val Ink700 = Color(0xFF37455B)
 val Ink800 = Color(0xFF26313F)
 
 /**
- * Protection-off red.
- *
- * Chosen to read as "attention", not "error": the shield being off is usually
- * the user's own choice, and a hazard-red would punish them for it. It appears
- * exactly twice — the status dot and the failure banner.
+ * Attention red: a failure, a warning, or something that can't be undone.
+ * Protection being off is usually the user's own choice, so it is never red.
  */
 val Alert500 = Color(0xFFD9534F)
 val Alert50 = Color(0xFFFDF0EF)
+/** Red dark enough for text on [Alert50] and white. */
+val Alert700 = Color(0xFFB23A36)
+
+/**
+ * Lantern gold — the app's one warm colour. It means "this is your next step"
+ * and nothing else, so it's always worth looking at.
+ */
+val Gold50 = Color(0xFFFEF7E8)
+val Gold200 = Color(0xFFFADFA6)
+val Gold400 = Color(0xFFF2B65A)
+val Gold800 = Color(0xFF7A4E0B)
+
+/** The page behind the white cards. */
+val Canvas = Color(0xFFF3F6FA)
 
 val Surface = Color(0xFFFFFFFF)
 val SurfaceMuted = Ink50

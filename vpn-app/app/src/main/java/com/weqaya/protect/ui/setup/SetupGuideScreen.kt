@@ -39,39 +39,36 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DesktopWindows
-import androidx.compose.material.icons.filled.Devices
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Laptop
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.PhoneIphone
-import androidx.compose.material.icons.filled.Router
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DesktopWindows
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Laptop
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.PhoneIphone
+import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +87,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -101,7 +99,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -111,54 +108,88 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weqaya.protect.R
 import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.model.SetupStep
+import com.weqaya.protect.ui.components.CardShape
 import com.weqaya.protect.ui.components.GradientButton
-import com.weqaya.protect.ui.components.auroraBackground
+import com.weqaya.protect.ui.components.Gutter
+import com.weqaya.protect.ui.components.IconTile
+import com.weqaya.protect.ui.components.MascotMessage
+import com.weqaya.protect.ui.components.Mood
+import com.weqaya.protect.ui.components.ScreenHeader
+import com.weqaya.protect.ui.components.SecondaryButton
+import com.weqaya.protect.ui.components.SectionTitle
+import com.weqaya.protect.ui.components.SegmentedProgress
+import com.weqaya.protect.ui.components.WeqayaCard
 import com.weqaya.protect.ui.theme.Brand100
 import com.weqaya.protect.ui.theme.Brand50
 import com.weqaya.protect.ui.theme.Brand500
 import com.weqaya.protect.ui.theme.Brand700
 import com.weqaya.protect.ui.theme.Brand800
-import com.weqaya.protect.ui.theme.Ink100
-import com.weqaya.protect.ui.theme.Ink400
+import com.weqaya.protect.ui.theme.Canvas
 import com.weqaya.protect.ui.theme.Ink50
 import com.weqaya.protect.ui.theme.Ink500
+import com.weqaya.protect.ui.theme.Ink600
 import com.weqaya.protect.ui.theme.Ink800
-import com.weqaya.protect.ui.theme.Mint300
-import com.weqaya.protect.ui.theme.Mint400
 import com.weqaya.protect.ui.theme.Mint50
-import com.weqaya.protect.ui.theme.Mint600
+import com.weqaya.protect.ui.theme.Mint700
 import com.weqaya.protect.ui.theme.Surface
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Where a parent can open the same guides on the computer they're setting up. */
 private const val WEB_GUIDES_URL = "https://www.weekaya.com/dashboard"
 
 @Composable
 fun SetupGuideScreen(
-    onBack: () -> Unit,
+    /** Told when a device's steps open, so the tab bar can step aside. */
+    onWizard: (Boolean) -> Unit,
     viewModel: SetupGuideViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var zoom by remember { mutableStateOf<String?>(null) }
 
+    val wizardOpen = state.openGuide != null
+    DisposableEffect(wizardOpen) {
+        onWizard(wizardOpen)
+        onDispose { onWizard(false) }
+    }
+
     // Back walks the wizard one step at a time, then out to the device list —
     // never straight off the screen from the middle of a setup.
-    BackHandler(enabled = state.openGuide != null) {
+    BackHandler(enabled = wizardOpen) {
         if (!viewModel.previous()) viewModel.close()
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .auroraBackground(),
-    ) {
+    SetupGuideContent(
+        state = state,
+        onRetry = viewModel::load,
+        onOpen = viewModel::open,
+        onClose = viewModel::close,
+        onNext = viewModel::next,
+        onPrev = { if (!viewModel.previous()) viewModel.close() },
+        onZoom = { zoom = it },
+    )
+
+    zoom?.let { url -> ZoomDialog(url = url, onDismiss = { zoom = null }) }
+}
+
+@Composable
+fun SetupGuideContent(
+    state: SetupGuideUiState,
+    onRetry: () -> Unit = {},
+    onOpen: (Int) -> Unit = {},
+    onClose: () -> Unit = {},
+    onNext: () -> Unit = {},
+    onPrev: () -> Unit = {},
+    onZoom: (String) -> Unit = {},
+) {
+    Column(Modifier.fillMaxSize().background(Canvas)) {
         val guide = state.current
-        TopBar(
+        ScreenHeader(
             title = guide?.label ?: stringResource(R.string.setup_title),
-            onBack = { if (guide != null) viewModel.close() else onBack() },
+            onBack = if (guide != null) onClose else null,
+            subtitle = if (guide == null) stringResource(R.string.setup_intro_body) else null,
         )
 
         AnimatedContent(
@@ -168,85 +199,19 @@ fun SetupGuideScreen(
             label = "setup",
         ) { (loading, error, open) ->
             when {
-                loading -> LoadingState()
-                error -> ErrorState(onRetry = viewModel::load)
-                open == null -> DeviceList(
-                    guides = state.guides,
-                    finished = state.finished,
-                    onOpen = viewModel::open,
+                loading -> MascotMessage(Mood.Focus, stringResource(R.string.setup_loading), Modifier.fillMaxSize())
+                error -> MascotMessage(
+                    Mood.Worried,
+                    stringResource(R.string.setup_error),
+                    Modifier.fillMaxSize(),
+                    action = stringResource(R.string.action_retry),
+                    onAction = onRetry,
                 )
+                open == null -> DeviceList(guides = state.guides, finished = state.finished, onOpen = onOpen)
                 else -> state.guides.getOrNull(open)?.let { g ->
-                    Wizard(
-                        guide = g,
-                        stepIndex = state.step,
-                        onNext = viewModel::next,
-                        onPrev = { if (!viewModel.previous()) viewModel.close() },
-                        onZoom = { zoom = it },
-                    )
+                    Wizard(guide = g, stepIndex = state.step, onNext = onNext, onPrev = onPrev, onZoom = onZoom)
                 }
             }
-        }
-    }
-
-    zoom?.let { url -> ZoomDialog(url = url, onDismiss = { zoom = null }) }
-}
-
-/* ── Chrome ────────────────────────────────────────────────────────── */
-
-@Composable
-private fun TopBar(title: String, onBack: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.action_back),
-                tint = Ink500,
-            )
-        }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
-}
-
-@Composable
-private fun LoadingState() {
-    Column(
-        Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        CircularProgressIndicator(color = Brand500, strokeWidth = 3.dp)
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.setup_loading), style = MaterialTheme.typography.bodyMedium, color = Ink500)
-    }
-}
-
-@Composable
-private fun ErrorState(onRetry: () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            stringResource(R.string.setup_error),
-            style = MaterialTheme.typography.titleMedium,
-            color = Brand800,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(16.dp))
-        OutlinedButton(onClick = onRetry, shape = RoundedCornerShape(16.dp)) {
-            Text(stringResource(R.string.action_retry))
         }
     }
 }
@@ -269,37 +234,23 @@ private fun DeviceList(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 32.dp),
+            .padding(horizontal = Gutter)
+            .padding(top = 10.dp, bottom = 28.dp),
     ) {
-        IntroCard()
-
-        Spacer(Modifier.height(22.dp))
-        SectionTitle(stringResource(R.string.setup_your_devices))
-        first.forEach { (i, g) ->
-            DeviceCard(g, done = g.device in finished, onClick = { onOpen(i) })
-            Spacer(Modifier.height(10.dp))
-        }
+        SectionTitle(stringResource(if (picked.isEmpty()) R.string.setup_all_devices else R.string.setup_your_devices))
+        DeviceGroup(first, finished, onOpen)
 
         if (rest.isNotEmpty()) {
-            Spacer(Modifier.height(14.dp))
-            SectionTitle(stringResource(R.string.setup_other_devices))
-            Text(
-                stringResource(R.string.setup_other_devices_sub),
-                style = MaterialTheme.typography.bodySmall,
-                color = Ink500,
-            )
-            Spacer(Modifier.height(10.dp))
-            rest.forEach { (i, g) ->
-                DeviceCard(g, done = g.device in finished, onClick = { onOpen(i) })
-                Spacer(Modifier.height(10.dp))
-            }
+            Spacer(Modifier.height(26.dp))
+            SectionTitle(stringResource(R.string.setup_other_devices), desc = stringResource(R.string.setup_other_devices_sub))
+            DeviceGroup(rest, finished, onOpen)
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(20.dp))
         // Following steps on a phone while typing on a laptop is awkward; let them
         // send the same guide to the computer itself.
-        OutlinedButton(
+        SecondaryButton(
+            stringResource(R.string.setup_send_to_computer),
             onClick = {
                 runCatching {
                     context.startActivity(
@@ -312,123 +263,67 @@ private fun DeviceList(
                     )
                 }
             },
-            shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-        ) {
-            Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.setup_send_to_computer), style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-@Composable
-private fun IntroCard() {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(Brand50)
-            .padding(18.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Box(
-            Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Brand500),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Filled.Devices, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
-        }
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(stringResource(R.string.setup_intro_title), style = MaterialTheme.typography.titleMedium, color = Brand800)
-            Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.setup_intro_body), style = MaterialTheme.typography.bodyMedium, color = Brand700)
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleLarge,
-        color = Brand800,
-        modifier = Modifier.padding(bottom = 6.dp),
-    )
-}
-
-@Composable
-private fun DeviceCard(guide: SetupGuide, done: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(if (done) Mint50 else Surface)
-            .border(BorderStroke(1.dp, if (done) Mint300 else MaterialTheme.colorScheme.outlineVariant), shape)
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(52.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(if (done) Mint400 else Brand50),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                if (done) Icons.Filled.Check else deviceIcon(guide.device),
-                contentDescription = null,
-                tint = if (done) Color.White else Brand500,
-                modifier = Modifier.size(26.dp),
-            )
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(guide.label, style = MaterialTheme.typography.titleMedium, color = Brand800)
-            if (guide.device == "android") {
-                // This phone is already covered by the app; this card is for the
-                // others in the house.
-                Text(
-                    stringResource(R.string.setup_android_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Ink500,
-                )
-            }
-            Spacer(Modifier.height(2.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Schedule, contentDescription = null, tint = Ink400, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    if (done) stringResource(R.string.setup_device_done)
-                    else stringResource(R.string.setup_device_meta, guide.steps.size, guide.minutes),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (done) Mint600 else Ink400,
-                )
-            }
-        }
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = Ink400,
+            icon = Icons.Rounded.Share,
         )
     }
 }
 
+@Composable
+private fun DeviceGroup(items: List<IndexedValue<SetupGuide>>, finished: Set<String>, onOpen: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items.forEach { (i, g) -> DeviceCard(g, done = g.device in finished, onClick = { onOpen(i) }) }
+    }
+}
+
+@Composable
+private fun DeviceCard(guide: SetupGuide, done: Boolean, onClick: () -> Unit) {
+    WeqayaCard(padding = 16.dp, onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(
+                if (done) Icons.Rounded.Check else deviceIcon(guide.device),
+                tint = if (done) Mint700 else Brand500,
+                background = if (done) Mint50 else Brand50,
+                size = 54.dp,
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(guide.label, style = MaterialTheme.typography.titleLarge, color = Brand800)
+                if (guide.device == "android") {
+                    // This phone is already covered by the app; this card is for the
+                    // others in the house.
+                    Text(
+                        stringResource(R.string.setup_android_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Ink600,
+                    )
+                }
+                Text(
+                    if (done) {
+                        stringResource(R.string.setup_device_done)
+                    } else {
+                        val steps = guide.steps.size
+                        stringResource(
+                            R.string.setup_device_meta,
+                            pluralStringResource(R.plurals.steps_count, steps, steps),
+                            pluralStringResource(R.plurals.minutes_after, guide.minutes, guide.minutes),
+                        )
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (done) Mint700 else Ink600,
+                )
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ink500)
+        }
+    }
+}
+
 private fun deviceIcon(device: String): ImageVector = when (device) {
-    "windows" -> Icons.Filled.DesktopWindows
-    "mac" -> Icons.Filled.Laptop
-    "android" -> Icons.Filled.PhoneAndroid
-    "iphone" -> Icons.Filled.PhoneIphone
-    "router" -> Icons.Filled.Router
-    else -> Icons.Filled.Devices
+    "windows" -> Icons.Rounded.DesktopWindows
+    "mac" -> Icons.Rounded.Laptop
+    "android" -> Icons.Rounded.PhoneAndroid
+    "iphone" -> Icons.Rounded.PhoneIphone
+    "router" -> Icons.Rounded.Router
+    else -> Icons.Rounded.Devices
 }
 
 /* ── Wizard: one step at a time ────────────────────────────────────── */
@@ -454,17 +349,16 @@ private fun Wizard(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
         ) {
-            StepProgress(current = stepIndex, total = total)
+            Text(
+                stringResource(R.string.setup_step_of, stepIndex + 1, total),
+                style = MaterialTheme.typography.labelMedium,
+                color = Ink600,
+            )
+            Spacer(Modifier.height(8.dp))
+            SegmentedProgress(stepIndex, total)
             Spacer(Modifier.height(18.dp))
 
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(Surface)
-                    .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(26.dp))
-                    .padding(18.dp),
-            ) {
+            WeqayaCard {
                 if (stepIndex == 0 && guide.intro.isNotBlank()) {
                     Text(
                         guide.intro,
@@ -479,33 +373,17 @@ private fun Wizard(
                     Spacer(Modifier.height(16.dp))
                 }
 
-                Row(verticalAlignment = Alignment.Top) {
-                    Box(
-                        Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(Brand500),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            "${stepIndex + 1}",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White,
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        if (step.title.isNotBlank()) {
-                            Text(step.title, style = MaterialTheme.typography.titleLarge, color = Brand800)
-                            Spacer(Modifier.height(4.dp))
-                        }
-                        TemplateText(
-                            text = step.detail,
-                            values = guide.values,
-                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 31.sp),
-                        )
-                    }
+                // Full width, not beside a number badge: the instruction is what
+                // gets read, and the progress above already counts.
+                if (step.title.isNotBlank()) {
+                    Text(step.title, style = MaterialTheme.typography.headlineSmall, color = Brand800)
+                    Spacer(Modifier.height(6.dp))
                 }
+                TemplateText(
+                    text = step.detail,
+                    values = guide.values,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 31.sp),
+                )
 
                 CopyValues(step = step, values = guide.values)
 
@@ -526,72 +404,33 @@ private fun Wizard(
 }
 
 @Composable
-private fun StepProgress(current: Int, total: Int) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            stringResource(R.string.setup_step_of, current + 1, total),
-            style = MaterialTheme.typography.labelLarge,
-            color = Brand500,
-        )
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(total) { i ->
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(8.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                i < current -> Mint400
-                                i == current -> Brand500
-                                else -> Brand100
-                            },
-                        ),
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun BottomBar(isFirst: Boolean, isLast: Boolean, onNext: () -> Unit, onPrev: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
             .background(Surface)
-            .border(BorderStroke(1.dp, Ink100))
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = Gutter, vertical = 14.dp),
     ) {
         // The bridge non-technical users most often miss: the step is done on
         // the OTHER device, and only then confirmed here.
         Text(
             stringResource(R.string.setup_do_then_confirm),
-            style = MaterialTheme.typography.bodySmall,
-            color = Ink500,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Ink600,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (!isFirst) {
-                OutlinedButton(
-                    onClick = onPrev,
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.height(58.dp),
-                ) {
-                    Text(stringResource(R.string.action_back), style = MaterialTheme.typography.labelLarge)
-                }
+                SecondaryButton(stringResource(R.string.action_back), onPrev, Modifier.weight(0.5f))
                 Spacer(Modifier.width(10.dp))
             }
             GradientButton(
                 text = stringResource(if (isLast) R.string.setup_finish_device else R.string.setup_next_step),
                 onClick = onNext,
                 modifier = Modifier.weight(1f),
-                leadingIcon = {
-                    Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                },
             )
         }
     }
@@ -603,9 +442,8 @@ private fun Troubleshooting(guide: SetupGuide) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Surface.copy(alpha = 0.8f))
-            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(20.dp))
+            .clip(CardShape)
+            .background(Surface)
             .animateContentSize(),
     ) {
         Row(
@@ -615,7 +453,7 @@ private fun Troubleshooting(guide: SetupGuide) {
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null, tint = Brand500, modifier = Modifier.size(20.dp))
+            Icon(Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = null, tint = Brand500, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text(
                 stringResource(R.string.setup_trouble),
@@ -623,7 +461,7 @@ private fun Troubleshooting(guide: SetupGuide) {
                 color = Brand700,
                 modifier = Modifier.weight(1f),
             )
-            Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, tint = Ink500)
+            Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, contentDescription = null, tint = Ink500)
         }
         if (open) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
@@ -714,15 +552,15 @@ private fun TemplateText(
 
 /** Lucide icon names used in the web guides → their Material equivalents. */
 private fun inlineIcon(name: String): ImageVector = when (name) {
-    "Wifi" -> Icons.Filled.Wifi
-    "SquarePen" -> Icons.Filled.Edit
-    "Save" -> Icons.Filled.Save
-    "Search" -> Icons.Filled.Search
-    "Settings" -> Icons.Filled.Settings
-    "Globe" -> Icons.Filled.Language
-    "Plus" -> Icons.Filled.Add
-    "Info" -> Icons.Filled.Info
-    else -> Icons.Filled.TouchApp
+    "Wifi" -> Icons.Rounded.Wifi
+    "SquarePen" -> Icons.Rounded.Edit
+    "Save" -> Icons.Rounded.Save
+    "Search" -> Icons.Rounded.Search
+    "Settings" -> Icons.Rounded.Settings
+    "Globe" -> Icons.Rounded.Language
+    "Plus" -> Icons.Rounded.Add
+    "Info" -> Icons.Rounded.Info
+    else -> Icons.Rounded.TouchApp
 }
 
 /**
@@ -764,13 +602,13 @@ private fun CopyValues(text: String, values: Map<String, String>) {
                     TextButton(onClick = {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(value))) }
                     }) {
-                        Icon(Icons.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(stringResource(R.string.setup_open))
                     }
                 }
                 TextButton(onClick = { copy(value) }) {
-                    Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.setup_copy))
                 }
@@ -840,7 +678,7 @@ private fun Screenshot(url: String, number: Int, onClick: () -> Unit) {
                     .aspectRatio(16f / 10f),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator(color = Ink400, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
+                CircularProgressIndicator(color = Ink500, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
             }
         }
         Text(

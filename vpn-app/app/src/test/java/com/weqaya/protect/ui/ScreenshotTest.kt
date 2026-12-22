@@ -1,0 +1,350 @@
+package com.weqaya.protect.ui
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.HardwareRenderer
+import android.graphics.PixelFormat
+import android.graphics.RenderNode
+import android.media.ImageReader
+import android.view.View
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
+import com.weqaya.protect.domain.model.Account
+import com.weqaya.protect.domain.model.AccountDeletion
+import com.weqaya.protect.domain.model.BlockItem
+import com.weqaya.protect.domain.model.PendingOff
+import com.weqaya.protect.domain.model.Profile
+import com.weqaya.protect.domain.model.ProfileSettings
+import com.weqaya.protect.domain.model.ProtectionState
+import com.weqaya.protect.domain.model.SetupGuide
+import com.weqaya.protect.domain.model.SetupStep
+import com.weqaya.protect.domain.model.StopReason
+import com.weqaya.protect.guard.Guard
+import com.weqaya.protect.ui.components.BottomNav
+import com.weqaya.protect.ui.components.ConfirmContent
+import com.weqaya.protect.ui.components.SheetBody
+import com.weqaya.protect.ui.components.Tab
+import com.weqaya.protect.ui.home.ConsentContent
+import com.weqaya.protect.ui.home.GuardContent
+import com.weqaya.protect.ui.home.GuardStep
+import com.weqaya.protect.ui.home.HomeActions
+import com.weqaya.protect.ui.home.HomeContent
+import com.weqaya.protect.ui.home.HomeUiState
+import com.weqaya.protect.ui.home.StepsContent
+import com.weqaya.protect.ui.info.AboutScreen
+import com.weqaya.protect.ui.info.FaqScreen
+import com.weqaya.protect.ui.login.LoginContent
+import com.weqaya.protect.ui.login.LoginUiState
+import com.weqaya.protect.ui.onboarding.OnboardingContent
+import com.weqaya.protect.ui.questionnaire.QuestionnaireActions
+import com.weqaya.protect.ui.questionnaire.QuestionnaireContent
+import com.weqaya.protect.ui.questionnaire.QuestionnaireUiState
+import com.weqaya.protect.ui.questionnaire.presetForAudience
+import com.weqaya.protect.ui.recustomize.BlockingActions
+import com.weqaya.protect.ui.recustomize.BlockingContent
+import com.weqaya.protect.ui.recustomize.BlockingPage
+import com.weqaya.protect.ui.recustomize.RecustomizeUiState
+import com.weqaya.protect.ui.recustomize.SwitchOffContent
+import com.weqaya.protect.ui.settings.SettingsActions
+import com.weqaya.protect.ui.settings.SettingsContent
+import com.weqaya.protect.ui.settings.SettingsUiState
+import com.weqaya.protect.ui.setup.SetupGuideContent
+import com.weqaya.protect.ui.setup.SetupGuideUiState
+import com.weqaya.protect.ui.theme.Surface
+import com.weqaya.protect.ui.theme.WeqayaTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Renders every screen, in the states that matter, to `build/screens/<name>.png`.
+ *
+ * Not a pixel comparison: it proves each screen composes, and leaves pictures to
+ * look at without a phone. Sizes are deliberate — 360×760 is the common budget
+ * phone, and the tall ones show a whole scrolling page at once.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(
+    sdk = [34],
+    application = Application::class,
+    qualifiers = "ar-rEG-w360dp-h760dp-xhdpi",
+)
+class ScreenshotTest {
+
+    @get:Rule val rule = createComposeRule()
+
+    private fun shot(name: String, content: @Composable () -> Unit) {
+        // The mascot and halo never stop moving, so the clock is driven by hand.
+        rule.mainClock.autoAdvance = false
+        lateinit var view: View
+        rule.setContent {
+            view = LocalView.current
+            WeqayaTheme { Box(Modifier.fillMaxSize()) { content() } }
+        }
+        rule.mainClock.advanceTimeBy(1_200)
+        val image = rule.runOnIdle { render(view.rootView) }
+        val out = File("build/screens").apply { mkdirs() }
+        File(out, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /**
+     * Compose's own `captureToImage` waits for a redraw that never comes while the
+     * clock is held still, so draw the view directly — through the hardware path,
+     * because shadows don't exist on a software canvas.
+     */
+    private fun render(view: View): Bitmap {
+        val (w, h) = view.width to view.height
+        val node = RenderNode("screen").apply { setPosition(0, 0, w, h) }
+        view.draw(node.beginRecording(w, h))
+        node.endRecording()
+        return ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 1).use { reader ->
+            val renderer = HardwareRenderer().apply {
+                setSurface(reader.surface)
+                setLightSourceGeometry(w / 2f, 0f, 1200f, 1600f)
+                setLightSourceAlpha(0.04f, 0.19f)
+                setContentRoot(node)
+                createRenderRequest().setWaitForPresent(true).syncAndDraw()
+            }
+            val plane = reader.acquireNextImage().planes[0]
+            val padded = Bitmap.createBitmap(plane.rowStride / plane.pixelStride, h, Bitmap.Config.ARGB_8888)
+            padded.copyPixelsFromBuffer(plane.buffer)
+            renderer.destroy()
+            Bitmap.createBitmap(padded, 0, 0, w, h)
+        }
+    }
+
+    @Composable
+    private fun WithNav(tab: Tab, content: @Composable () -> Unit) = Column {
+        Box(Modifier.weight(1f)) { content() }
+        BottomNav(tab) {}
+    }
+
+    @Composable
+    private fun Sheet(content: @Composable () -> Unit) =
+        Box(Modifier.fillMaxSize().background(Surface).padding(top = 28.dp)) { SheetBody { content() } }
+
+    private val profile = Profile("abc123", "abc123.dns.nextdns.io", "حمايتي")
+    private val account = Account("1", "أحمد محمود", "+201001234567")
+    private val off = HomeUiState(account = account, selected = profile, vendorLabel = "Infinix", batteryUnrestricted = false)
+    private val on = off.copy(
+        protection = ProtectionState.On(profile, System.currentTimeMillis() - 3 * 86_400_000L - 4 * 3_600_000L),
+        batteryUnrestricted = true,
+    )
+    private val settings = ProfileSettings(
+        categories = listOf("gambling", "dating"),
+        services = listOf("tiktok", "snapchat", "tinder"),
+        security = mapOf("threatIntelligenceFeeds" to true, "googleSafeBrowsing" to true),
+        denylist = listOf("example.com", "badsite.net"),
+    )
+    private val blocking = RecustomizeUiState(loading = false, settings = settings, original = settings)
+    private val guides = listOf(
+        SetupGuide(
+            "windows", "كمبيوتر ويندوز", 5,
+            intro = "ستحتاج دقائق قليلة على الكمبيوتر.",
+            steps = List(5) {
+                SetupStep("افتح إعدادات الشبكة", "اضغط على [[Wifi]] ثم اكتب {{ipv4}} في خانة العنوان.")
+            },
+            values = mapOf("ipv4" to "45.90.28.0"),
+            chosen = true,
+        ),
+        SetupGuide("android", "أندرويد", 2, steps = List(3) { SetupStep(detail = "") }),
+        SetupGuide("iphone", "آيفون", 2, steps = List(2) { SetupStep(detail = "") }),
+        SetupGuide("router", "الراوتر", 10, steps = List(11) { SetupStep(detail = "") }),
+    )
+    private fun quiz(step: Int, audience: String = "child"): QuestionnaireUiState {
+        val p = presetForAudience(audience)
+        return QuestionnaireUiState(step = step, audience = audience, block = p.block.toSet(), apps = p.apps.toSet())
+    }
+
+    @Test fun welcome() = shot("01-welcome") { OnboardingContent({}, {}) }
+
+    @Test @Config(qualifiers = "+w320dp-h568dp")
+    fun welcomeSmall() = shot("01-welcome-small") { OnboardingContent({}, {}) }
+
+    @Test fun audience() = shot("02-audience") { QuestionnaireContent(QuestionnaireUiState(), QuestionnaireActions()) }
+
+    @Test @Config(qualifiers = "+h1050dp")
+    fun block() = shot("03-block") { QuestionnaireContent(quiz(1), QuestionnaireActions()) }
+
+    @Test @Config(qualifiers = "+h1200dp")
+    fun apps() = shot("04-apps") { QuestionnaireContent(quiz(2), QuestionnaireActions()) }
+
+    @Test fun beneficiaries() = shot("05-beneficiaries") { QuestionnaireContent(quiz(3, "family"), QuestionnaireActions()) }
+
+    @Test fun signup() = shot("06-signup") { QuestionnaireContent(quiz(3), QuestionnaireActions()) }
+
+    @Test fun computing() = shot("07-computing") { QuestionnaireContent(quiz(3).copy(loading = true), QuestionnaireActions()) }
+
+    @Test fun login() = shot("08-login") {
+        LoginContent(LoginUiState(national = "1001234567", password = "12345678", errorRes = com.weqaya.protect.R.string.login_error_credentials))
+    }
+
+    @Test fun homeOff() = shot("09-home-off") { WithNav(Tab.Home) { HomeContent(off, HomeActions()) } }
+
+    @Test @Config(qualifiers = "+h900dp")
+    fun consent() = shot("10-consent") { Sheet { ConsentContent(locks = true) {} } }
+
+    @Test fun homeOn() = shot("11-home-on") { WithNav(Tab.Home) { HomeContent(on, HomeActions()) } }
+
+    @Test @Config(qualifiers = "+h1700dp")
+    fun homeOnFull() = shot("12-home-on-full") { WithNav(Tab.Home) { HomeContent(on, HomeActions()) } }
+
+    @Test @Config(qualifiers = "+h1000dp")
+    fun homeFailed() = shot("13-home-failed") {
+        WithNav(Tab.Home) { HomeContent(off.copy(protection = ProtectionState.Failed(StopReason.Killed), otherVpn = true), HomeActions()) }
+    }
+
+    @Test @Config(qualifiers = "+h1000dp")
+    fun homeDone() = shot("14-home-done") {
+        val done = on.copy(vendorDone = true, adminActive = true, guardEnabled = true, nativeDns = true, locked = false)
+        WithNav(Tab.Home) { HomeContent(done, HomeActions()) }
+    }
+
+    @Test @Config(qualifiers = "+h1050dp")
+    fun guard() = shot("15-guard") { Sheet { GuardContent(GuardStep.AllowRestricted, true, {}, {}, {}) } }
+
+    @Test fun steps() = shot("16-steps") {
+        Sheet {
+            StepsContent(
+                androidx.compose.ui.res.stringResource(com.weqaya.protect.R.string.dns_help_title),
+                androidx.compose.ui.res.stringResource(com.weqaya.protect.R.string.dns_help_steps),
+                {},
+                profile.dnsHostname,
+            )
+        }
+    }
+
+    @Test @Config(qualifiers = "+h950dp")
+    fun blockingContent() = shot("17-blocking") { WithNav(Tab.Blocking) { BlockingContent(blocking, BlockingActions()) } }
+
+    @Test @Config(qualifiers = "+h900dp")
+    fun blockingApps() = shot("18-blocking-apps") {
+        val edited = blocking.copy(settings = settings.withService("facebook", true))
+        WithNav(Tab.Blocking) { BlockingContent(edited, BlockingActions(), BlockingPage.Apps) }
+    }
+
+    @Test fun vendorSteps() = shot("16-vendor-steps") {
+        Sheet {
+            StepsContent(
+                androidx.compose.ui.res.stringResource(com.weqaya.protect.R.string.step_vendor),
+                androidx.compose.ui.res.stringResource(com.weqaya.protect.R.string.vendor_steps),
+                {},
+                onDone = {},
+            )
+        }
+    }
+
+    @Test fun blockingSitesLocked() = shot("19-blocking-sites-locked") {
+        WithNav(Tab.Blocking) { BlockingContent(blocking.copy(locked = true), BlockingActions(), BlockingPage.Sites) }
+    }
+
+    @Test @Config(fontScale = 1.4f)
+    fun blockingLargeFont() = shot("29-blocking-large-font") {
+        WithNav(Tab.Blocking) { BlockingContent(blocking, BlockingActions(), BlockingPage.Apps) }
+    }
+
+    private val now = System.currentTimeMillis()
+    private fun off(kind: BlockItem.Kind, id: String, agoHours: Int) =
+        PendingOff(profile.profileId, BlockItem(kind, id), now - agoHours * 3_600_000L)
+    private val waiting = blocking.copy(
+        pending = listOf(
+            off(BlockItem.Kind.Category, "gambling", 5),
+            off(BlockItem.Kind.Category, "dating", 80),
+            off(BlockItem.Kind.App, "tiktok", 5),
+            off(BlockItem.Kind.App, "snapchat", 80),
+            off(BlockItem.Kind.Site, "example.com", 5),
+        ),
+    )
+
+    @Test @Config(qualifiers = "+h950dp")
+    fun blockingWaiting() = shot("30-blocking-waiting") { WithNav(Tab.Blocking) { BlockingContent(waiting, BlockingActions()) } }
+
+    @Test @Config(qualifiers = "+w320dp-h900dp", fontScale = 1.4f)
+    fun blockingAppsWaiting() = shot("31-blocking-apps-waiting") {
+        WithNav(Tab.Blocking) { BlockingContent(waiting, BlockingActions(), BlockingPage.Apps) }
+    }
+
+    @Test fun blockingSitesWaiting() = shot("32-blocking-sites-waiting") {
+        WithNav(Tab.Blocking) { BlockingContent(waiting, BlockingActions(), BlockingPage.Sites) }
+    }
+
+    @Test @Config(qualifiers = "+h1000dp")
+    fun switchOffSheets() = shot("33-switch-off") {
+        Sheet {
+            SwitchOffContent(BlockItem(BlockItem.Kind.App, "netflix"), waiting, BlockingActions())
+            SwitchOffContent(BlockItem(BlockItem.Kind.App, "tiktok"), waiting, BlockingActions())
+            SwitchOffContent(
+                BlockItem(BlockItem.Kind.Category, "dating"),
+                waiting.copy(askMessage = com.weqaya.protect.R.string.stop_need_internet),
+                BlockingActions(),
+            )
+        }
+    }
+
+    @Test fun blockingSites() = shot("19-blocking-sites") {
+        WithNav(Tab.Blocking) { BlockingContent(blocking.copy(locked = false, saved = true), BlockingActions(), BlockingPage.Sites) }
+    }
+
+    @Test @Config(qualifiers = "+h1200dp")
+    fun blockingSafety() = shot("20-blocking-safety") {
+        WithNav(Tab.Blocking) { BlockingContent(blocking, BlockingActions(), BlockingPage.Safety) }
+    }
+
+    @Test @Config(qualifiers = "+h900dp")
+    fun devices() = shot("21-devices") {
+        WithNav(Tab.Devices) { SetupGuideContent(SetupGuideUiState(loading = false, guides = guides, finished = setOf("iphone"))) }
+    }
+
+    @Test fun wizard() = shot("22-wizard") {
+        SetupGuideContent(SetupGuideUiState(loading = false, guides = guides, openGuide = 0, step = 1))
+    }
+
+    @Test @Config(qualifiers = "+h1350dp")
+    fun settings() = shot("23-settings") {
+        WithNav(Tab.Settings) {
+            SettingsContent(SettingsUiState(account = account, protection = on.protection, locked = true), SettingsActions())
+        }
+    }
+
+    @Test @Config(qualifiers = "+h1700dp")
+    fun settingsPending() = shot("24-settings-pending") {
+        val now = System.currentTimeMillis()
+        WithNav(Tab.Settings) {
+            SettingsContent(
+                SettingsUiState(
+                    account = account,
+                    protection = on.protection,
+                    locked = true,
+                    releaseRequestedAt = now - Guard.COOLDOWN_MS / 3,
+                    deletion = AccountDeletion(now + 50 * 3_600_000L, false),
+                ),
+                SettingsActions(),
+            )
+        }
+    }
+
+    @Test fun confirm() = shot("25-confirm") {
+        Sheet { ConfirmContent("إيقاف الحماية؟", "ستبقى الحماية تعمل ٣ أيام، وبعدها يمكنك إيقافها.", "ابدأ مدة الانتظار", "إبقاء الحماية", {}, {}, danger = true) }
+    }
+
+    @Test fun faq() = shot("26-faq") { FaqScreen {} }
+
+    @Test fun about() = shot("27-about") { AboutScreen {} }
+
+    /** The audience skews older: nothing may be clipped at a large system font. */
+    @Test @Config(fontScale = 1.4f, qualifiers = "+h1300dp")
+    fun homeLargeFont() = shot("28-home-large-font") { WithNav(Tab.Home) { HomeContent(on, HomeActions()) } }
+}

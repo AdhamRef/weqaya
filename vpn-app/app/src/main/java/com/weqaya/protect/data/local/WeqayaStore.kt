@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.weqaya.protect.domain.model.Account
+import com.weqaya.protect.domain.model.PendingOff
 import com.weqaya.protect.domain.model.Profile
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -57,6 +58,8 @@ class WeqayaStore @Inject constructor(
         val LAST_SYNC = longPreferencesKey("last_sync_at")
         val PROTECTION_SINCE = longPreferencesKey("protection_since")
         val LOCKED = booleanPreferencesKey("commitment_locked")
+        val COMMITTED = booleanPreferencesKey("commitment_started")
+        val PENDING_OFF = stringPreferencesKey("pending_block_off")
         val ONBOARDED = booleanPreferencesKey("onboarded")
         val RELEASE_REQUESTED_AT = longPreferencesKey("release_requested_at")
         val VENDOR_DONE = booleanPreferencesKey("vendor_autostart_done")
@@ -192,7 +195,12 @@ class WeqayaStore @Inject constructor(
 
     suspend fun setProtectionSince(at: Long?) {
         context.dataStore.edit { p ->
-            if (at == null) p.remove(PROTECTION_SINCE) else p[PROTECTION_SINCE] = at
+            if (at == null) {
+                p.remove(PROTECTION_SINCE)
+            } else {
+                p[PROTECTION_SINCE] = at
+                p[COMMITTED] = true
+            }
         }
     }
 
@@ -215,8 +223,31 @@ class WeqayaStore @Inject constructor(
 
     /** Only [com.weqaya.protect.guard.Guard] calls this. */
     suspend fun setLocked(value: Boolean) {
-        context.dataStore.edit { it[LOCKED] = value }
+        context.dataStore.edit {
+            it[LOCKED] = value
+            // Requests belong to one commitment; a new one starts its waits afresh.
+            it.remove(PENDING_OFF)
+        }
     }
+
+    /**
+     * Whether switching a block off has to wait. [locked] is on from install, but
+     * someone still choosing what to block, before protection has ever run, has
+     * committed to nothing yet.
+     */
+    val blocksLocked: Flow<Boolean> = prefs.map {
+        it[LOCKED] != false && (it[COMMITTED] == true || it[PROTECTION_SINCE] != null)
+    }
+
+    /** Only [com.weqaya.protect.guard.BlockRelease] uses these two. */
+    val pendingOff: Flow<List<PendingOff>> = prefs.map { readPendingOff(it) }
+
+    suspend fun editPendingOff(transform: (List<PendingOff>) -> List<PendingOff>) {
+        context.dataStore.edit { it[PENDING_OFF] = json.encodeToString(transform(readPendingOff(it))) }
+    }
+
+    private fun readPendingOff(p: Preferences): List<PendingOff> =
+        p[PENDING_OFF]?.let { raw -> runCatching { json.decodeFromString<List<PendingOff>>(raw) }.getOrNull() }.orEmpty()
 
     /** Server time at which the user asked to stop; null when no request is pending. */
     val releaseRequestedAt: Flow<Long?> = prefs.map { it[RELEASE_REQUESTED_AT] }

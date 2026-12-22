@@ -48,7 +48,12 @@ val COUNTRIES: List<Country> = listOf(
 /** Egypt — the default for every phone field. */
 val DEFAULT_COUNTRY: Country = COUNTRIES[0]
 
-fun digitsOnly(value: String): String = value.filter(Char::isDigit)
+/**
+ * Keeps digits, as 0-9. An Arabic keyboard types ٠١٢, which count as digits here
+ * but are thrown away by the server — a sign-up that then fails every time.
+ */
+fun digitsOnly(value: String): String =
+    value.filter(Char::isDigit).map { Character.digit(it, 10).digitToChar() }.joinToString("")
 
 /**
  * Compose an E.164 number from a country dial code + the national part the user

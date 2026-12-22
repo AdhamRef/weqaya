@@ -9,14 +9,15 @@ import com.weqaya.protect.domain.repository.AuthRepository
 import com.weqaya.protect.domain.repository.ProfileRepository
 import com.weqaya.protect.ui.login.Country
 import com.weqaya.protect.ui.login.DEFAULT_COUNTRY
+import com.weqaya.protect.ui.login.digitsOnly
 import com.weqaya.protect.ui.login.toE164
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * One step of the flow. The list is built from the answers so far — exactly like
@@ -56,11 +57,11 @@ data class QuestionnaireUiState(
     /** Whether the block choices call for a personal profile of their own. */
     private val showApps: Boolean get() = block.isNotEmpty()
 
-    /**
-     * Ask how many people benefit — except when someone is protecting only
-     * themselves on their own phone, where the answer is always one.
-     */
-    private val showBeneficiaries: Boolean get() = audience != "self"
+    /** Only a family has a number worth asking for; one person is always one. */
+    private val showBeneficiaries: Boolean get() = audience == "family" || audience == "another_family"
+
+    /** Set up for someone who may well be holding a different phone. */
+    val forSomeoneElse: Boolean get() = audience != null && audience != "self" && audience != "family"
 
     /** The ordered flow, rebuilt from the answers on every state change. */
     val phases: List<Phase>
@@ -85,7 +86,7 @@ data class QuestionnaireUiState(
             Phase.APPS, Phase.BENEFICIARIES -> true
             Phase.SIGNUP -> !loading &&
                 name.trim().length >= 2 &&
-                national.filter(Char::isDigit).length >= 6 &&
+                digitsOnly(national).length >= 6 &&
                 password.length >= 8
         }
 
@@ -157,7 +158,7 @@ class QuestionnaireViewModel @Inject constructor(
     fun onName(value: String) = _state.update { it.copy(name = value, errorRes = null) }
     fun onCountry(country: Country) = _state.update { it.copy(country = country, errorRes = null) }
     fun onNational(value: String) = _state.update {
-        it.copy(national = value.filter(Char::isDigit).trimStart('0'), errorRes = null)
+        it.copy(national = digitsOnly(value).trimStart('0'), errorRes = null)
     }
     fun onPassword(value: String) = _state.update { it.copy(password = value, errorRes = null) }
     fun togglePasswordVisibility() = _state.update { it.copy(showPassword = !it.showPassword) }
@@ -228,6 +229,7 @@ private fun Outcome.Failure.toMessageRes(): Int = when (this) {
     is Outcome.Failure.Network -> R.string.login_error_network
     is Outcome.Failure.Server -> R.string.login_error_server
     is Outcome.Failure.Api -> when (code) {
+        "invalid_phone" -> R.string.register_error_invalid_phone
         "phone_taken" -> R.string.register_error_phone_taken
         "too_many_attempts" -> R.string.login_error_throttled
         "provision_failed" -> R.string.register_error_provision

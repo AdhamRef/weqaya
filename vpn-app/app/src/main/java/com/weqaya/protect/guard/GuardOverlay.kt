@@ -16,8 +16,10 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
 import com.weqaya.protect.MainActivity
 import com.weqaya.protect.R
 import com.weqaya.protect.vpn.VpnLog
@@ -124,8 +126,14 @@ class GuardOverlay @Inject constructor(
 
     @SuppressLint("SetTextI18n")
     private fun build(title: Int, body: Int, extra: Int?, button: Int, onButton: () -> Unit): View {
-        val brand = Color.parseColor("#2E5077")
-        val ink = Color.parseColor("#4A5A73")
+        // The home screen's navy, so the card is recognisably ours and not the
+        // system's. Hex because these are plain views, outside the Compose theme.
+        val soft = Color.parseColor("#DCE6F1")
+        val mint = Color.parseColor("#A7EAD5")
+        val night = Color.parseColor("#142232")
+        fun font(res: Int): Typeface? = runCatching { ResourcesCompat.getFont(context, res) }.getOrNull()
+        val regular = font(R.font.almarai_regular)
+        val extraBold = font(R.font.almarai_extrabold)
 
         // Back acts like the button: never back into the covered screen.
         val root = object : LinearLayout(context) {
@@ -139,7 +147,10 @@ class GuardOverlay @Inject constructor(
         }.apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.WHITE)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(night, Color.parseColor("#28595F")),
+            )
             setPadding(dp(32), dp(32), dp(32), dp(32))
             isFocusable = true
             isFocusableInTouchMode = true
@@ -151,27 +162,34 @@ class GuardOverlay @Inject constructor(
             textSize = size
             setTextColor(color)
             gravity = Gravity.CENTER
-            if (bold) setTypeface(typeface, Typeface.BOLD)
+            typeface = if (bold) extraBold else regular
+            setLineSpacing(0f, 1.25f)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = dp(top) }
         }
 
-        root.addView(text(R.string.app_name, 16f, brand, true, 0))
-        root.addView(text(title, 24f, brand, true, 20))
-        root.addView(text(body, 17f, ink, false, 12))
-        if (extra != null) root.addView(text(extra, 18f, brand, true, 20))
+        root.addView(
+            ImageView(context).apply {
+                setImageResource(R.drawable.weqaya_logo)
+                adjustViewBounds = true
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(120))
+            },
+        )
+        root.addView(text(title, 27f, Color.WHITE, true, 24))
+        root.addView(text(body, 17f, soft, false, 10))
+        if (extra != null) root.addView(text(extra, 19f, mint, true, 24))
 
         val action = TextView(context).apply {
             setText(button)
             textSize = 17f
-            setTextColor(Color.WHITE)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(night)
+            typeface = extraBold
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
-                cornerRadius = dp(20).toFloat()
-                setColor(brand)
+                cornerRadius = dp(18).toFloat()
+                setColor(Color.parseColor("#76D1BB"))
             }
             setPadding(dp(24), dp(16), dp(24), dp(16))
             layoutParams = LinearLayout.LayoutParams(

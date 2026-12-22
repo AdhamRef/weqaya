@@ -1,14 +1,28 @@
 package com.weqaya.protect.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.weqaya.protect.ui.components.BottomNav
+import com.weqaya.protect.ui.components.Tab
 import com.weqaya.protect.ui.home.HomeScreen
 import com.weqaya.protect.ui.info.AboutScreen
 import com.weqaya.protect.ui.info.FaqScreen
@@ -18,6 +32,7 @@ import com.weqaya.protect.ui.questionnaire.QuestionnaireScreen
 import com.weqaya.protect.ui.recustomize.RecustomizeScreen
 import com.weqaya.protect.ui.settings.SettingsScreen
 import com.weqaya.protect.ui.setup.SetupGuideScreen
+import com.weqaya.protect.ui.theme.StatusBarIcons
 
 object Routes {
     const val ONBOARDING = "onboarding"
@@ -27,7 +42,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val FAQ = "faq"
     const val ABOUT = "about"
-    const val RECUSTOMIZE = "recustomize"
+    const val BLOCKING = "blocking"
     const val SETUP = "setup"
 }
 
@@ -37,14 +52,23 @@ private fun routeFor(dest: StartDest): String = when (dest) {
     StartDest.HOME -> Routes.HOME
 }
 
+private val TAB_ROUTES = mapOf(
+    Routes.HOME to Tab.Home,
+    Routes.BLOCKING to Tab.Blocking,
+    Routes.SETUP to Tab.Devices,
+    Routes.SETTINGS to Tab.Settings,
+)
+
 /**
- * The app is six screens, and the happy path is two of them.
+ * Signed out: welcome → questions → home, or login → home.
+ * Signed in: four tabs, with help and about pushed on top.
  *
  * The start destination is decided by [RootViewModel] from persisted state
  * rather than by always landing somewhere and redirecting: a signed-in user
  * must see their shield immediately, and a returning-but-signed-out user must
- * not be re-shown the "are you new?" welcome.
+ * not be re-shown the welcome.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WeqayaNavHost(
     navController: NavHostController = rememberNavController(),
@@ -61,103 +85,96 @@ fun WeqayaNavHost(
     // the user is; navigation from here on is explicit, via the callbacks below.
     val startRoute = remember { routeFor(resolved) }
 
-    /**
-     * Flip between sign-in and sign-up.
-     *
-     * These two are alternatives, not steps: whichever you're on, the other
-     * replaces it outright. Nothing before sign-in is worth returning to, so the
-     * stack is cleared — bounce between them ten times and Back still exits the
-     * app rather than replaying the trail.
-     */
-    fun switchTo(route: String) {
-        navController.navigate(route) {
+    val entry by navController.currentBackStackEntryAsState()
+    val route = entry?.destination?.route ?: startRoute
+    val tab = TAB_ROUTES[route]
+    // The device wizard has its own bottom bar; two stacked would bury the steps.
+    var wizardOpen by remember { mutableStateOf(false) }
+
+    StatusBarIcons(light = route == Routes.HOME || route == Routes.ONBOARDING)
+
+    /** Replace everything: used where nothing behind is worth returning to. */
+    fun switchTo(target: String) {
+        navController.navigate(target) {
             popUpTo(0) { inclusive = true }
             launchSingleTop = true
         }
+        // Tabs left in the background belong to the account that opened them.
+        TAB_ROUTES.keys.forEach { navController.clearBackStack(it) }
     }
 
-    NavHost(navController = navController, startDestination = startRoute) {
-        composable(Routes.ONBOARDING) {
-            OnboardingScreen(
-                // Either answer drops the welcome from the back stack, so Back
-                // from login or sign-up leaves the app instead of returning to a
-                // question the user has already answered.
-                onHaveAccount = {
-                    navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.ONBOARDING) { inclusive = true }
-                    }
-                },
-                onNewUser = {
-                    navController.navigate(Routes.QUESTIONNAIRE) {
-                        popUpTo(Routes.ONBOARDING) { inclusive = true }
-                    }
-                },
-            )
+    /** Tabs keep their own state, and Back from any of them leads home. */
+    fun openTab(target: Tab) {
+        navController.navigate(TAB_ROUTES.entries.first { it.value == target }.key) {
+            popUpTo(Routes.HOME) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        NavHost(
+            navController = navController,
+            startDestination = startRoute,
+            modifier = Modifier.weight(1f),
+            enterTransition = { fadeIn(tween(220)) },
+            exitTransition = { fadeOut(tween(120)) },
+        ) {
+            composable(Routes.ONBOARDING) {
+                OnboardingScreen(
+                    // The welcome stays behind the questions, so Back from the
+                    // first one returns here rather than closing the app.
+                    onHaveAccount = { navController.navigate(Routes.LOGIN) },
+                    onNewUser = { navController.navigate(Routes.QUESTIONNAIRE) },
+                )
+            }
+
+            composable(Routes.QUESTIONNAIRE) {
+                QuestionnaireScreen(
+                    // Fresh account, signed in — Back must leave the app rather
+                    // than walk back into the questions.
+                    onSignedIn = { switchTo(Routes.HOME) },
+                    onSignIn = { switchTo(Routes.LOGIN) },
+                    onExit = { if (!navController.popBackStack()) switchTo(Routes.LOGIN) },
+                )
+            }
+
+            composable(Routes.LOGIN) {
+                LoginScreen(
+                    onSignedIn = { switchTo(Routes.HOME) },
+                    onCreateAccount = { switchTo(Routes.QUESTIONNAIRE) },
+                )
+            }
+
+            composable(Routes.HOME) {
+                HomeScreen(
+                    onOpenFaq = { navController.navigate(Routes.FAQ) },
+                    onOpenDevices = { openTab(Tab.Devices) },
+                )
+            }
+
+            composable(Routes.BLOCKING) { RecustomizeScreen() }
+
+            composable(Routes.SETUP) { SetupGuideScreen(onWizard = { wizardOpen = it }) }
+
+            composable(Routes.SETTINGS) {
+                SettingsScreen(
+                    // After sign-out no screen behind this is valid, and Back must
+                    // not walk into one.
+                    onSignedOut = { switchTo(Routes.LOGIN) },
+                    onOpenFaq = { navController.navigate(Routes.FAQ) },
+                    onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                )
+            }
+
+            composable(Routes.FAQ) { FaqScreen(onBack = { navController.popBackStack() }) }
+            composable(Routes.ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
         }
 
-        composable(Routes.QUESTIONNAIRE) {
-            QuestionnaireScreen(
-                onSignedIn = {
-                    navController.navigate(Routes.HOME) {
-                        // Fresh account, signed in — clear the whole setup stack so
-                        // Back leaves the app rather than walking back into the quiz.
-                        popUpTo(0) { inclusive = true }
-                    }
-                },
-                onSignIn = { switchTo(Routes.LOGIN) },
-                onExit = { if (!navController.popBackStack()) switchTo(Routes.LOGIN) },
-            )
+        // Out of the way while typing: on a short phone the keyboard already
+        // takes half the screen.
+        if (tab != null && !wizardOpen && !WindowInsets.isImeVisible) {
+            BottomNav(current = tab, onSelect = ::openTab)
         }
-
-        composable(Routes.LOGIN) {
-            LoginScreen(
-                onSignedIn = {
-                    navController.navigate(Routes.HOME) {
-                        // Drop login from the back stack: pressing back from a
-                        // protected home screen must leave the app, not return
-                        // to a login form for an account already signed in.
-                        popUpTo(Routes.LOGIN) { inclusive = true }
-                    }
-                },
-                onCreateAccount = { switchTo(Routes.QUESTIONNAIRE) },
-            )
-        }
-
-        composable(Routes.HOME) {
-            HomeScreen(
-                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                onOpenFaq = { navController.navigate(Routes.FAQ) },
-                onRecustomize = { id -> navController.navigate("${Routes.RECUSTOMIZE}/$id") },
-                onOpenSetup = { navController.navigate(Routes.SETUP) },
-            )
-        }
-
-        composable("${Routes.RECUSTOMIZE}/{id}") { backStackEntry ->
-            RecustomizeScreen(
-                profileId = backStackEntry.arguments?.getString("id").orEmpty(),
-                onBack = { navController.popBackStack() },
-            )
-        }
-
-        composable(Routes.SETTINGS) {
-            SettingsScreen(
-                onBack = { navController.popBackStack() },
-                onSignedOut = {
-                    navController.navigate(Routes.LOGIN) {
-                        // Clear everything: after sign-out no screen behind this
-                        // is valid, and back must not walk into one.
-                        popUpTo(0) { inclusive = true }
-                    }
-                },
-                onOpenFaq = { navController.navigate(Routes.FAQ) },
-                onOpenAbout = { navController.navigate(Routes.ABOUT) },
-                onOpenSetup = { navController.navigate(Routes.SETUP) },
-            )
-        }
-
-        composable(Routes.SETUP) { SetupGuideScreen(onBack = { navController.popBackStack() }) }
-
-        composable(Routes.FAQ) { FaqScreen(onBack = { navController.popBackStack() }) }
-        composable(Routes.ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
     }
 }

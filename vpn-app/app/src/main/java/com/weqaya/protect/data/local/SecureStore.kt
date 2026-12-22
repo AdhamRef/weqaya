@@ -41,7 +41,7 @@ class SecureStore @Inject constructor() {
         const val IV_BYTES = 12
     }
 
-    private val keyStore: KeyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+    private val keyStore: KeyStore by lazy { KeyStore.getInstance(KEYSTORE).apply { load(null) } }
 
     /**
      * Fetch the key, creating it on first use.

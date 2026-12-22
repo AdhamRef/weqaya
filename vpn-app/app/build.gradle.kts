@@ -30,8 +30,8 @@ android {
         // 36: required by Google Play for new apps and updates since 31 Aug 2026.
         // compileSdk stays 35 until the AGP upgrade; Play checks only the target.
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.4.1"
+        versionCode = 7
+        versionName = "1.5.0"
 
         // Arabic is the product's first language, not a translation, so the
         // default (unqualified) resources are Arabic and there is no fallback
@@ -99,6 +99,8 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // Lets ScreenshotTest read real pixels back from the rendered screens.
+        unitTests.all { it.systemProperty("robolectric.pixelCopyRenderMode", "hardware") }
     }
 }
 
@@ -143,4 +145,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.robolectric)
+    // Renders the real screens to PNG on the JVM (see ScreenshotTest).
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -19,17 +20,29 @@ import java.util.concurrent.TimeUnit
  * and would recompose the screen every second to say nothing new.
  */
 @Composable
-fun formatDuration(millis: Long): String {
+fun formatDuration(millis: Long): String = duration(millis, R.plurals.days, R.plurals.hours, R.plurals.minutes)
+
+/**
+ * "محمي منذ …": after a preposition two of something changes form (يومين, not
+ * يومان), and once a day has passed the hours are noise.
+ */
+@Composable
+fun formatSince(millis: Long): String =
+    duration(millis, R.plurals.days_after, R.plurals.hours_after, R.plurals.minutes_after, coarse = true)
+
+@Composable
+private fun duration(millis: Long, dayRes: Int, hourRes: Int, minuteRes: Int, coarse: Boolean = false): String {
     val safe = millis.coerceAtLeast(0)
-    val days = TimeUnit.MILLISECONDS.toDays(safe)
-    val hours = TimeUnit.MILLISECONDS.toHours(safe)
-    val minutes = TimeUnit.MILLISECONDS.toMinutes(safe) % 60
-    return if (days > 0) {
-        stringResource(R.string.dash_duration_dh, days.toInt(), (hours % 24).toInt())
-    } else if (hours > 0) {
-        stringResource(R.string.dash_duration_hm, hours.toInt(), minutes.toInt())
-    } else {
-        stringResource(R.string.dash_duration_m, minutes.toInt())
+    val days = TimeUnit.MILLISECONDS.toDays(safe).toInt()
+    val hours = (TimeUnit.MILLISECONDS.toHours(safe) % 24).toInt()
+    val minutes = (TimeUnit.MILLISECONDS.toMinutes(safe) % 60).toInt()
+    val d = pluralStringResource(dayRes, days, days)
+    val h = pluralStringResource(hourRes, hours, hours)
+    return when {
+        days > 0 && hours > 0 && !coarse -> stringResource(R.string.duration_and, d, h)
+        days > 0 -> d
+        hours > 0 -> h
+        else -> pluralStringResource(minuteRes, minutes, minutes)
     }
 }
 

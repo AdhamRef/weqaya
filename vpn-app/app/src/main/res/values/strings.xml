@@ -17,201 +17,143 @@
          The app asks for a permission that looks, to anyone who has been warned
          about VPNs, exactly like the thing they were warned about. Said in full
          on the screens before that dialog, and in one quiet line afterwards. -->
-    <string name="trust_title">خصوصيتك محفوظة</string>
-    <string name="trust_no_browsing">لا نبيع بياناتك ولا نشاركها.</string>
-    <string name="trust_no_servers">إنترنتك لا يمر من عندنا.</string>
-    <string name="trust_local_vpn">كل شيء يحدث داخل هاتفك.</string>
-    <string name="trust_short">إنترنتك لا يمر من عندنا، ولا نبيع بياناتك.</string>
+    <string name="trust_title">خصوصيتك أمانة عندنا</string>
+    <string name="trust_no_servers">تصفّحك لا يمر عبر خوادمنا.</string>
 
     <!-- ── First run: sorts new users from returning ones. -->
-    <string name="onboarding_title">أهلًا بك في Weekaya</string>
-    <string name="onboarding_subtitle">سجّل الدخول لتبدأ الحماية.</string>
-    <string name="onboarding_question">هل لديك حساب في Weekaya؟</string>
-    <string name="onboarding_have_account">نعم، تسجيل الدخول</string>
-    <string name="onboarding_new_user">لا، أنشئ حسابي الآن</string>
-    <string name="onboarding_new_user_hint">أسئلة سريعة وتبدأ حمايتك.</string>
+    <string name="onboarding_title">احمِ نفسك وأهل بيتك</string>
+    <string name="onboarding_subtitle">وقاية يحجب المواقع الإباحية والمحتوى الضار على موبايلك، مجانًا بالكامل.</string>
+    <string name="onboarding_have_account">عندي حساب بالفعل</string>
+    <string name="onboarding_new_user">ابدأ الحماية</string>
 
     <!-- ── New-user questionnaire + sign-up ── -->
-    <string name="q_step_progress">خطوة %1$d من %2$d</string>
-    <string name="q_eyebrow_audience">لنتعرف عليك</string>
-    <string name="q_audience_title">من الذي تريد حمايته؟</string>
-    <string name="q_audience_subtitle">سنجهّز الحماية على مقاس من يهمّك.</string>
-    <string name="q_group_others">أو جهّز الحماية لغيرك</string>
-    <string name="q_eyebrow_block">الحماية</string>
-    <string name="q_block_title">ما الذي تريد حجبه؟</string>
-    <string name="q_block_subtitle">اختر ما تريد — ويمكنك اختيار أكثر من واحد.</string>
+    <string name="q_audience_title">من يستخدم هذا الموبايل؟</string>
+    <string name="q_audience_subtitle">الحماية تعمل على الموبايل الذي في يدك الآن.</string>
+    <string name="q_group_others">أو تجهّزه لغيرك</string>
+    <string name="q_block_title">ماذا نحجب؟</string>
+    <string name="q_block_subtitle">اخترنا لك الأنسب، وتقدر تغيّره الآن أو بعدين.</string>
     <!-- The recommendation, said out loud: we already picked something safe. -->
-    <string name="q_recommendation">اخترنا لك ما يناسب «%1$s» — غيّره كما تحب.</string>
-    <string name="q_always_on">دائمًا مفعّل</string>
 
-    <string name="q_eyebrow_apps">تطبيقات بعينها</string>
-    <string name="q_apps_title">أي التطبيقات تريد حجبها؟</string>
-    <string name="q_apps_subtitle">اختر ما تريد منعه بالاسم، أو تخطَّ هذه الخطوة.</string>
-    <string name="q_apps_show_more">عرض المزيد (%1$d+)</string>
+    <string name="q_apps_title">هل تريد حجب تطبيقات؟</string>
+    <string name="q_apps_subtitle">اضغط على التطبيق لحجبه، أو تخطَّ الخطوة.</string>
+    <string name="q_apps_show_more">عرض تطبيقات أكثر</string>
     <string name="q_apps_show_less">عرض أقل</string>
-    <string name="q_denylist_title">حجب مواقع بالاسم</string>
-    <string name="q_denylist_desc">اكتب اسم الموقع فقط، مثل: example.com</string>
+    <string name="q_denylist_title">حجب موقع معيّن</string>
+    <string name="q_denylist_desc">اكتب اسم الموقع، مثل: example.com</string>
     <string name="q_denylist_add">إضافة</string>
     <string name="q_denylist_remove">إزالة %1$s</string>
     <string name="q_safe_search_title">البحث الآمن</string>
-    <string name="q_safe_search_desc">يخفي النتائج غير اللائقة من نتائج البحث.</string>
-    <string name="q_block_bypass_title">منع الالتفاف على الحجب</string>
-    <string name="q_block_bypass_desc">يمنع التطبيقات التي تُستخدم لتجاوز الحماية.</string>
+    <string name="q_safe_search_desc">يخفي النتائج غير اللائقة من البحث.</string>
+    <string name="q_block_bypass_title">منع التحايل على الحجب</string>
+    <string name="q_block_bypass_desc">يمنع تطبيقات تجاوز الحماية.</string>
 
-    <string name="q_eyebrow_beneficiaries">أثر الحماية</string>
     <string name="q_beneficiaries_title">كم شخصًا ستحمي؟</string>
-    <string name="q_beneficiaries_subtitle">رقم تقريبي.</string>
-    <string name="q_beneficiaries_one">شخص واحد</string>
-    <string name="q_beneficiaries_many">أشخاص</string>
+    <string name="q_beneficiaries_subtitle">رقم تقريبي يكفي.</string>
     <string name="q_beneficiaries_decrease">إنقاص العدد</string>
     <string name="q_beneficiaries_increase">زيادة العدد</string>
 
-    <string name="q_eyebrow_signup">الخطوة الأخيرة</string>
-    <string name="q_signup_title">أنشئ حسابك</string>
-    <string name="q_signup_subtitle">لنحفظ حمايتك ونفعّلها الآن.</string>
+    <string name="q_signup_title">حمايتك جاهزة، احفظها</string>
+    <string name="q_signup_subtitle">أنشئ حسابًا مجانيًا لتشغيلها.</string>
     <string name="q_name_label">الاسم</string>
     <string name="q_next">التالي</string>
-    <string name="q_create">إنشاء الحساب وتفعيل الحماية</string>
-    <string name="q_have_account">لديك حساب؟ تسجيل الدخول</string>
+    <string name="q_create">إنشاء الحساب</string>
+    <string name="q_have_account">عندك حساب؟ سجّل الدخول</string>
 
     <string name="q_computing_1">نجهّز حمايتك…</string>
     <string name="q_computing_2">نضبط ما اخترت حجبه…</string>
     <string name="q_computing_3">لحظات وتصبح جاهزة…</string>
-    <string name="register_error_phone_taken">هذا الرقم مسجّل بالفعل. سجّل الدخول بدلًا من ذلك.</string>
+    <string name="register_error_phone_taken">هذا الرقم له حساب بالفعل. سجّل الدخول به.</string>
     <string name="register_error_provision">تعذّر تجهيز حمايتك الآن. حاول بعد قليل.</string>
     <string name="register_error_weak_password">كلمة المرور يجب ألا تقل عن ٨ أحرف.</string>
     <string name="register_error_generic">تعذّر إنشاء الحساب. حاول مرة أخرى.</string>
 
     <!-- ── Login ── -->
-    <string name="login_title">أهلًا بك في Weekaya</string>
-    <string name="login_subtitle">أدخل رقمك وكلمة المرور.</string>
-    <string name="login_phone_label">رقم الهاتف</string>
+    <string name="login_title">أهلًا برجوعك</string>
+    <string name="login_subtitle">ادخل برقم الموبايل وكلمة المرور.</string>
+    <string name="login_phone_label">رقم الموبايل</string>
     <string name="login_phone_placeholder">100 123 4567</string>
     <string name="login_select_country">اختر الدولة</string>
     <string name="login_password_label">كلمة المرور</string>
     <string name="login_submit">تسجيل الدخول</string>
     <string name="login_show_password">إظهار كلمة المرور</string>
     <string name="login_hide_password">إخفاء كلمة المرور</string>
-    <string name="login_error_credentials">رقم الهاتف أو كلمة المرور غير صحيحة</string>
+    <string name="login_error_credentials">رقم الموبايل أو كلمة المرور غير صحيحة.</string>
     <string name="login_error_network">تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.</string>
     <string name="login_error_server">الخدمة غير متاحة الآن. حاول بعد قليل.</string>
     <string name="login_error_throttled">محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.</string>
     <string name="login_error_generic">تعذّر تسجيل الدخول. حاول مرة أخرى.</string>
-    <string name="login_create_account">ليس لديك حساب؟ أنشئ حسابك الآن</string>
+    <string name="login_create_account">حساب جديد</string>
 
     <!-- ── Home: the one screen that matters ── -->
     <string name="home_greeting">أهلًا، %1$s</string>
-    <string name="home_header_sub">حماية هذا الجهاز</string>
-    <string name="home_status_on">الحماية مفعّلة</string>
-    <string name="home_status_off">الحماية غير مفعّلة</string>
-    <string name="home_status_connecting">جارٍ التفعيل…</string>
-    <string name="home_status_failed">توقفت الحماية</string>
-    <string name="home_enable">تفعيل الحماية</string>
+    <string name="home_status_on">موبايلك محمي</string>
+    <string name="home_status_off">الحماية متوقفة</string>
+    <string name="home_status_connecting">لحظات ونبدأ…</string>
+    <string name="home_status_failed">توقفت الحماية فجأة</string>
+    <string name="home_enable">شغّل الحماية</string>
     <string name="home_disable">إيقاف الحماية</string>
-    <string name="home_retry">إعادة المحاولة</string>
-    <string name="home_shield">درع الحماية</string>
+    <string name="home_retry">أعد تشغيل الحماية</string>
 
-    <string name="home_hint_off">اضغط الزر لتبدأ الحماية.</string>
-    <string name="home_hint_on">جهازك محمي الآن.</string>
-    <string name="home_hint_connecting">لحظات…</string>
-    <string name="home_hint_failed">اضغط لإعادة تشغيلها.</string>
+    <string name="home_hint_off">اضغط الزر، ثم وافق على رسالة الموبايل.</string>
+    <string name="home_hint_on">نحجب المواقع الضارة على هذا الموبايل الآن.</string>
+    <string name="home_hint_connecting">نشغّل الحماية على موبايلك.</string>
+    <string name="home_hint_failed">اضغط الزر لتعود فورًا.</string>
     <string name="home_since">محمي منذ %1$s</string>
-    <string name="dash_duration_hm">%1$d س %2$d د</string>
-    <string name="dash_duration_m">%1$d دقيقة</string>
 
     <!-- ── Protection (only reachable for the rare multi-protection account) ── -->
     <string name="profiles_subtitle">اختر الحماية التي تريدها على هذا الجهاز.</string>
     <string name="profiles_choose">اختر الحماية</string>
     <string name="profiles_change">تبديل الحماية</string>
-    <string name="profiles_recustomize">تعديل ما يُحجب</string>
-    <string name="profiles_empty_title">لا توجد حماية بعد</string>
     <string name="profiles_empty_body">أنشئ حمايتك أولًا، ثم عد إلى هنا.</string>
     <string name="profiles_refresh">تحديث</string>
 
     <!-- ── In-app protection editor ── -->
-    <string name="recustomize_title">تعديل ما يُحجب</string>
-    <string name="recustomize_intro">اختر ما تريد حجبه.</string>
-    <string name="recustomize_categories">المحتوى المحجوب</string>
+    <string name="recustomize_title">ما الذي نحجبه؟</string>
     <string name="recustomize_security">حماية الأمان</string>
-    <string name="recustomize_advanced">خيارات متقدّمة</string>
     <string name="recustomize_locked">مفعّل دائمًا</string>
     <string name="recustomize_save">حفظ التغييرات</string>
-    <string name="recustomize_saved">تم الحفظ.</string>
+    <string name="recustomize_saved">تم حفظ التغييرات</string>
     <string name="recustomize_load_failed">تعذّر تحميل الإعدادات. تأكد من الإنترنت وحاول مجددًا.</string>
     <string name="recustomize_save_failed">تعذّر الحفظ. حاول مرة أخرى.</string>
     <string name="recustomize_retry">إعادة المحاولة</string>
-    <string name="recustomize_locked_notice">ما عليه قفل يبقى محجوبًا دائمًا.</string>
-    <string name="recustomize_categories_desc">اضغط لتحجب أو تسمح.</string>
-    <string name="recustomize_apps">حجب تطبيق معيّن</string>
-    <string name="recustomize_apps_desc">امنع تطبيقًا بالاسم.</string>
-    <string name="recustomize_show_more_apps">عرض المزيد (%1$d+)</string>
+    <string name="recustomize_apps_desc">اضغط على التطبيق لحجبه أو السماح به.</string>
     <string name="recustomize_show_less">عرض أقل</string>
     <string name="recustomize_controls">ضوابط الأمان</string>
-    <string name="recustomize_controls_desc">ما عليه قفل مفعّل دائمًا.</string>
     <string name="recustomize_security_desc">تحجب المواقع الضارة والاحتيال.</string>
-    <string name="recustomize_hide_advanced">إخفاء الخيارات المتقدّمة</string>
-    <string name="recustomize_privacy">حجب الإعلانات والتتبّع</string>
-    <string name="recustomize_privacy_desc">اختياري — لمنع الإعلانات المزعجة والتتبّع.</string>
-    <string name="recustomize_privacy_level">مستوى الحجب</string>
-    <string name="recustomize_privacy_level_desc">يكفي اختيار واحد — والموصى به مناسب لمعظم الناس.</string>
-    <string name="recustomize_natives">منع الأجهزة من تتبّعك</string>
-    <string name="recustomize_disguised">حجب التتبّع المتخفّي</string>
-    <string name="recustomize_disguised_desc">يمنع التتبّع الذي يتنكّر كأنه جزء من الموقع.</string>
-    <string name="recustomize_affiliate">السماح بروابط العروض</string>
-    <string name="recustomize_affiliate_desc">يبقي روابط العروض والتسويق تعمل دون تعطيل.</string>
     <string name="recustomize_denylist">مواقع تحجبها دائمًا</string>
     <string name="recustomize_denylist_desc">اكتب اسم الموقع، مثل: example.com</string>
     <string name="recustomize_allowlist">مواقع تسمح بها دائمًا</string>
     <string name="recustomize_allowlist_desc">مواقع تثق بها تبقى مفتوحة. الموقع الجديد يُفعَّل بعد ٢٤ ساعة.</string>
-    <string name="recustomize_add">إضافة</string>
     <string name="recustomize_recommended">موصى به</string>
 
     <!-- ── The commitment: on from the start, not an option to find. ── -->
-    <string name="lock_active_title">حمايتك ثابتة</string>
-    <string name="lock_active_body">لا يمكن إيقافها بضغطة.</string>
-    <string name="lock_always_on_cta">فتح إعدادات الهاتف</string>
-    <string name="lock_stopped_note">توقفت الحماية. اضغط لإعادتها.</string>
 
     <!-- ── Consent + permissions ──
          Framed as what the user gets, not what we need. -->
-    <string name="consent_title">خطوة أخيرة</string>
-    <string name="consent_body">سيطلب هاتفك إذنًا. اضغط «موافق».</string>
-    <string name="consent_action">فهمت، متابعة</string>
-    <string name="consent_denied">لن تعمل الحماية بدون هذا الإذن.</string>
+    <string name="consent_title">موبايلك سيطلب موافقتك</string>
+    <string name="consent_body">ستظهر رسالة من أندرويد تقول إن التطبيق يمكنه «مراقبة» الاتصال. تظهر مع أي تطبيق من هذا النوع، ونحن نفحص أسماء المواقع فقط. اضغط «موافق» أو «حسنًا».</string>
+    <string name="consent_action">موافق، شغّل الحماية</string>
+    <string name="consent_denied">لا تعمل الحماية بدون هذه الموافقة. اضغط «شغّل الحماية» وحاول مرة أخرى.</string>
     <string name="enable_failed">تعذّر تشغيل الحماية. أعد فتح التطبيق وحاول مرة أخرى.</string>
     <string name="other_vpn_title">تطبيق VPN آخر يمنع الحماية</string>
-    <string name="other_vpn_body">في هاتفك تطبيق VPN آخر مضبوط ليعمل دائمًا. افتح إعدادات VPN، أوقف «VPN دائم التشغيل» للتطبيق الآخر، ثم ارجع واضغط «تفعيل الحماية».</string>
+    <string name="other_vpn_body">في موبايلك تطبيق VPN آخر يعمل دائمًا. افتح إعدادات VPN، أوقف «VPN دائم التشغيل» للتطبيق الآخر، ثم ارجع واضغط «شغّل الحماية».</string>
     <string name="other_vpn_action">فتح إعدادات VPN</string>
-
-    <string name="notif_permission_title">تنبيهات الحماية</string>
-    <string name="notif_permission_body">لنخبرك إذا توقفت الحماية.</string>
-    <string name="notif_permission_action">السماح بالإشعارات</string>
-    <string name="notif_permission_skip">ليس الآن</string>
 
     <!-- ── Battery ──
          The single biggest cause of protection dying on the phones this app
          exists for. Worth its own card, not a toast. -->
-    <string name="battery_title">حتى تستمر الحماية</string>
-    <string name="battery_body">حتى لا يوقف الهاتف الحماية.</string>
-    <string name="battery_action">السماح بالعمل في الخلفية</string>
-    <string name="battery_action_done">تم السماح</string>
-    <string name="battery_skip">لاحقًا</string>
-    <string name="battery_vendor_title">إعداد إضافي لهاتف %1$s</string>
-    <string name="battery_vendor_body">فعّل «التشغيل التلقائي» لـ Weekaya.</string>
-    <string name="battery_vendor_open">فتح الإعدادات</string>
 
     <!-- ── Settings ── -->
     <string name="settings_title">الإعدادات</string>
     <string name="settings_protection">الحماية</string>
-    <string name="settings_status">الحالة</string>
     <string name="settings_reconnect">إعادة الاتصال</string>
     <string name="settings_account">الحساب</string>
     <string name="settings_sign_out">تسجيل الخروج</string>
     <string name="settings_sign_out_confirm_title">تسجيل الخروج؟</string>
     <string name="settings_sign_out_confirm_body">ستتوقف الحماية على هذا الجهاز.</string>
     <string name="settings_sign_out_confirm">تسجيل الخروج</string>
-    <string name="settings_cancel">إلغاء</string>
-    <string name="settings_locked_note">حمايتك مقفلة. لإيقافها استخدم «إيقاف الحماية» بالأعلى.</string>
+    <string name="settings_cancel">رجوع</string>
+    <string name="settings_locked_note">تسجيل الخروج مقفل ما دامت الحماية مقفلة. لإيقافها استخدم «إيقاف الحماية» بالأعلى.</string>
     <string name="settings_help">المساعدة</string>
     <!-- Appears only after the app has crashed once. -->
     <string name="settings_crash_report">تقرير آخر توقّف للتطبيق</string>
@@ -226,38 +168,35 @@
     <!-- ── Account deletion (Google Play requirement) ── -->
     <string name="delete_account">حذف الحساب</string>
     <string name="delete_confirm_title">حذف حسابك؟</string>
-    <string name="delete_confirm_body">يُحذف حسابك وملفات حمايتك وسجلّها وأجهزتك نهائيًا بعد ٣ أيام، وتتوقف الحماية. يمكنك إلغاء الطلب خلال هذه المدة.</string>
+    <string name="delete_confirm_body">سيُحذف حسابك وإعدادات حمايتك وأجهزتك نهائيًا بعد ٣ أيام، وتتوقف الحماية. تقدر تلغي الطلب خلال هذه المدة.</string>
     <string name="delete_confirm_action">اطلب الحذف</string>
-    <string name="delete_pending">سيُحذف حسابك بعد %1$s.</string>
+    <string name="delete_pending">باقي %1$s على حذف حسابك نهائيًا.</string>
     <string name="delete_cancel">إلغاء الحذف والإبقاء على حسابي</string>
     <!-- ── About ── -->
-    <string name="about_body">Weekaya يحجب المحتوى الإباحي والضار على هاتفك.</string>
+    <string name="about_body">وقاية يحجب المحتوى الإباحي والضار على موبايلك وأجهزة بيتك، مجانًا.</string>
     <string name="about_how_title">خصوصيتك</string>
-    <string name="about_how_body">إنترنتك لا يمر من عندنا. أسماء المواقع تُسجَّل لدى مزوّد الحماية لتظهر لصاحب الحساب في التقارير، ولا نبيعها ولا نشاركها.</string>
+    <string name="about_how_body">إنترنتك لا يمر من عندنا. أسماء المواقع تُسجَّل لدى مزوّد الحجب لتظهر لصاحب الحساب في التقارير، ولا نبيعها ولا نعطيها لأي معلن.</string>
     <string name="about_website">زيارة weekaya.com</string>
 
     <!-- ── FAQ ── -->
     <string name="faq_q1">كيف أوقف الحماية؟</string>
-    <string name="faq_a1">من الإعدادات ← «إيقاف الحماية». تبدأ مدة ٣ أيام، وبعدها يمكنك الإيقاف.</string>
+    <string name="faq_a1">من الإعدادات، اضغط «إيقاف الحماية». تبدأ مدة ٣ أيام، وبعدها يمكنك الإيقاف. ونفس المدة لإيقاف أي حجب من صفحة «الحجب».</string>
     <string name="faq_q2">لماذا لا أستطيع حذف التطبيق؟</string>
     <string name="faq_a2">لتبقى محميًا في لحظات الضعف. اطلب الإيقاف من الإعدادات أولًا.</string>
     <string name="faq_q3">توقفت الحماية. ماذا أفعل؟</string>
-    <string name="faq_a3">افتح التطبيق واضغط «تفعيل الحماية»، ثم أكمل خطوات «قوة الحماية».</string>
+    <string name="faq_a3">افتح التطبيق واضغط «شغّل الحماية»، ثم أكمل خطوات «ثبّت حمايتك».</string>
     <string name="faq_q4">ماذا يُسجَّل من تصفّحي؟</string>
     <string name="faq_a4">إنترنتك لا يمر من عندنا. تُسجَّل أسماء المواقع فقط (لا محتواها) لدى مزوّد الحماية، لتظهر لصاحب الحساب في تقارير الحماية.</string>
-    <string name="faq_q5">هل يبطئ هاتفي أو يستهلك البطارية؟</string>
+    <string name="faq_q5">هل يبطئ موبايلي أو يستهلك البطارية؟</string>
     <string name="faq_a5">لا. أثره ضئيل جدًا.</string>
 
     <!-- ── The phone's own network setting is fighting us ──
          The one state where the app genuinely cannot work. Names the setting the
          user will actually see on their screen, so support resolves it in one
          message, and never blames the user or the phone. -->
-    <string name="dns_conflict_title">إعداد في هاتفك يوقف الحماية</string>
+    <string name="dns_conflict_title">إعداد في موبايلك يوقف الحماية</string>
     <string name="dns_conflict_body">إعداد «DNS خاص» مضبوط على شيء آخر. أوقفه أو اضبطه على حمايتك.</string>
     <string name="dns_conflict_action">فتح إعدادات الشبكة</string>
-
-    <string name="dns_native_title">أنت محمي بالفعل</string>
-    <string name="dns_native_body">هاتفك مضبوط على حمايتك مباشرة — وهذه أفضل طريقة. لا تحتاج تفعيل الحماية من التطبيق هنا.</string>
 
     <!-- ── Notifications ── -->
     <string name="channel_status_name">حالة الحماية</string>
@@ -266,7 +205,7 @@
     <string name="channel_alerts_desc">ننبهك إذا توقفت الحماية.</string>
 
     <string name="notif_running_title">الحماية مفعّلة</string>
-    <string name="notif_running_text">جهازك محمي.</string>
+    <string name="notif_running_text">موبايلك محمي.</string>
     <string name="notif_running_text_profile">محمي بـ: %1$s</string>
     <string name="notif_stopped_title">توقفت الحماية</string>
     <string name="notif_stopped_text">اضغط لإعادة تشغيلها.</string>
@@ -277,22 +216,21 @@
 
     <!-- ── Setup on other devices ("تركيب") ──
          The website's step-by-step guides, for every device in the house. -->
-    <string name="setup_title">تركيب الحماية</string>
+    <string name="setup_title">أجهزة البيت</string>
     <string name="setup_loading">نجهّز خطوات التركيب…</string>
     <string name="setup_error">تعذّر تحميل خطوات التركيب. تأكد من الإنترنت وحاول مرة أخرى.</string>
-    <string name="setup_intro_title">احمِ باقي أجهزة البيت</string>
-    <string name="setup_intro_body">اختر الجهاز واتبع الخطوات بالصور.</string>
-    <string name="setup_your_devices">أجهزتك</string>
+    <string name="setup_intro_body">اختر الجهاز، وامشِ مع الصور خطوة خطوة.</string>
+    <string name="setup_your_devices">الأجهزة التي اخترتها</string>
     <string name="setup_other_devices">أجهزة أخرى</string>
     <string name="setup_other_devices_sub">نفس الحماية تعمل عليها أيضًا — اختر أي جهاز.</string>
-    <string name="setup_android_note">لهاتف أندرويد آخر بدون التطبيق</string>
-    <string name="setup_device_meta">%1$d خطوات · حوالي %2$d دقائق</string>
-    <string name="setup_device_done">تم التركيب ✓</string>
+    <string name="setup_android_note">لموبايل أندرويد آخر بدون التطبيق</string>
+    <string name="setup_device_meta">%1$s، حوالي %2$s</string>
+    <string name="setup_device_done">تم تركيبه</string>
     <string name="setup_send_to_computer">أرسل الخطوات إلى الكمبيوتر</string>
     <string name="setup_step_of">الخطوة %1$d من %2$d</string>
-    <string name="setup_do_then_confirm">نفّذ الخطوة على الجهاز أولًا، ثم اضغط «تم»</string>
+    <string name="setup_do_then_confirm">نفّذ الخطوة على الجهاز، ثم ارجع واضغط «تم».</string>
     <string name="setup_next_step">تم، الخطوة التالية</string>
-    <string name="setup_finish_device">تم! أنهيت هذا الجهاز</string>
+    <string name="setup_finish_device">تم، انتهيت</string>
     <string name="setup_trouble">واجهت مشكلة في هذه الخطوة؟</string>
     <string name="setup_copy">نسخ</string>
     <string name="setup_open">فتح</string>
@@ -301,29 +239,9 @@
     <string name="setup_zoom_hint">قرّب بإصبعين · اضغط للإغلاق</string>
 
     <!-- ── Home: redesigned sections ── -->
-    <string name="home_brand_sub">حمايتك مستمرة</string>
-    <string name="home_protecting">الحماية: %1$s</string>
-    <string name="home_locked_pill">حماية ثابتة</string>
-    <string name="home_setup_cta_title">ركّب الحماية على أجهزة أخرى</string>
-    <string name="home_setup_cta_body">الكمبيوتر، الآيفون، الماك أو الراوتر — خطوات سهلة بالصور.</string>
-    <string name="home_setup_cta_action">تركيب</string>
-    <string name="home_edit_sub">التطبيقات والمواقع</string>
-    <string name="home_help_sub">إجابات سريعة</string>
-    <string name="home_check_title">لتبقى الحماية شغّالة دائمًا</string>
-    <string name="home_check_on">الحماية مفعّلة على هذا الهاتف</string>
-    <string name="home_check_battery">السماح بالعمل في الخلفية</string>
-    <string name="home_check_battery_sub">حتى لا يوقف الهاتف الحماية دون أن تشعر.</string>
-    <string name="home_check_vendor">التشغيل التلقائي في هاتف %1$s</string>
-    <string name="home_check_vendor_sub">فعّل «التشغيل التلقائي» واجعل البطارية «بدون قيود».</string>
-    <string name="home_check_always_on">تشغيل «VPN دائم»</string>
-    <string name="home_check_always_on_sub">تبقى الحماية حتى لو أُغلق التطبيق.</string>
-    <string name="home_check_action">افتح</string>
-    <string name="settings_setup_devices">تركيب الحماية على أجهزة أخرى</string>
+    <string name="home_locked_pill">حماية مقفلة</string>
 
     <!-- ── Tamper resistance: the guard, the admin, the block screen ── -->
-    <string name="guard_service_label">حارس Weekaya</string>
-    <string name="guard_service_summary">يمنع إيقاف الحماية أو حذفها.</string>
-    <string name="guard_service_description">يمنع إيقاف حماية Weekaya أو حذفها.</string>
     <string name="admin_label">منع حذف Weekaya</string>
     <string name="admin_explanation">يمنع حذف Weekaya في لحظة ضعف. يمكنك رفعه لاحقًا من داخل التطبيق.</string>
     <string name="admin_disable_warning">حمايتك مقفلة. لإيقافها اطلب ذلك من داخل التطبيق.</string>
@@ -335,31 +253,31 @@
     <string name="bypass_title">هذا التطبيق يتجاوز الحماية</string>
     <string name="bypass_body">يُستخدم للالتفاف على الحجب، لذلك يبقى مغلقًا ما دامت حمايتك مقفلة.</string>
     <!-- Prominent disclosure for usage access + overlay (Play User Data policy). -->
-    <string name="guard_disclosure">للتوضيح: يعرف Weekaya اسم التطبيق أو الشاشة المفتوحة فقط ليغطّي صفحات إيقاف الحماية وتطبيقات تجاوز الحجب. لا يُحفظ شيء ولا يُرسل خارج هاتفك.</string>
+    <string name="guard_disclosure">للتوضيح: يعرف Weekaya اسم التطبيق أو الشاشة المفتوحة فقط ليغطّي صفحات إيقاف الحماية وتطبيقات تجاوز الحجب. لا يُحفظ شيء ولا يُرسل خارج موبايلك.</string>
     <string name="reenable_title">توقفت حمايتك</string>
     <string name="reenable_body">اضغط الزر لتعود الحماية فورًا.</string>
     <string name="reenable_action">إعادة تشغيل الحماية</string>
 
     <!-- ── Home: protection strength checklist ── -->
-    <string name="strength_title">قوة الحماية</string>
+    <string name="strength_title">ثبّت حمايتك</string>
     <string name="strength_count">%1$d من %2$d</string>
     <string name="strength_full">حمايتك في أقوى حالاتها</string>
     <string name="step_on">تشغيل الحماية</string>
-    <string name="step_admin">منع حذف التطبيق</string>
-    <string name="step_admin_sub">لا يمكن حذفه في لحظة ضعف.</string>
-    <string name="step_guard">تشغيل حارس الحماية</string>
+    <string name="step_admin">امنع حذف التطبيق</string>
+    <string name="step_admin_sub">فلا يُحذف في لحظة ضعف.</string>
+    <string name="step_guard">شغّل حارس الحماية</string>
     <string name="step_guard_sub">يمنع إيقاف الحماية من الإعدادات.</string>
-    <string name="step_battery">العمل في الخلفية</string>
-    <string name="step_battery_sub">حتى لا يوقفها الهاتف.</string>
-    <string name="step_vendor">التشغيل التلقائي</string>
-    <string name="step_vendor_sub">فعّل «التشغيل التلقائي» لـ Weekaya.</string>
-    <string name="step_always_on">تشغيل دائم</string>
-    <string name="step_always_on_sub">تعود الحماية وحدها دائمًا.</string>
+    <string name="step_battery">اسمح لها بالعمل في الخلفية</string>
+    <string name="step_battery_sub">حتى لا يوقفها الموبايل لتوفير البطارية.</string>
+    <string name="step_vendor">فعّل التشغيل التلقائي</string>
+    <string name="step_vendor_sub">حتى تعود الحماية بعد إعادة تشغيل الموبايل.</string>
+    <string name="step_always_on">اجعلها تعمل دائمًا</string>
+    <string name="step_always_on_sub">تعود الحماية وحدها لو توقفت.</string>
     <string name="step_dns">حماية حتى لو حُذف التطبيق</string>
-    <string name="step_dns_sub">خطوة واحدة في إعدادات الهاتف.</string>
-    <string name="step_action">تفعيل</string>
+    <string name="step_dns_sub">إعداد واحد في الموبايل، ننسخه لك.</string>
+    <string name="step_action">ابدأ الخطوة</string>
 
-    <string name="guard_help_title">تشغيل حارس الحماية</string>
+    <string name="guard_help_title">شغّل حارس الحماية</string>
     <!-- The guard's guided setup. Order matters on Android 13+: the greyed-out
          switch must be tapped once before "Allow restricted settings" appears. -->
     <string name="guard_intro">خطوات بسيطة بالترتيب. بعد كل خطوة ارجع هنا وسنريك التالية.</string>
@@ -373,25 +291,23 @@
     <string name="guard_btn_usage">تفعيل بيانات الاستخدام</string>
     <string name="guard_btn_overlay">تفعيل الظهور فوق التطبيقات</string>
     <string name="guard_switch_works">المفتاح يعمل عندي</string>
-    <string name="guard_greyed">الخيار رمادي ولا يمكن تفعيله؟</string>
+    <string name="guard_greyed">المفتاح رمادي ولا يعمل؟</string>
     <string name="guard_locked_note">بعد التفعيل يبقى الحارس شغّالًا ومقفلًا، ولا يمكن إيقافه من الإعدادات.</string>
-    <string name="guard_done">تم تشغيل حارس الحماية ✓</string>
-    <string name="always_on_help_title">تشغيل دائم</string>
+    <string name="always_on_help_title">اجعل الحماية تعمل دائمًا</string>
     <string name="always_on_help_steps">١. اضغط ⚙ بجانب Weekaya.\n٢. فعّل «VPN دائم التشغيل».</string>
     <string name="dns_help_title">حماية حتى لو حُذف التطبيق</string>
     <string name="dns_help_steps">١. نسخنا لك اسم حمايتك.\n٢. في الإعدادات ابحث عن «DNS خاص».\n٣. اختر «اسم المضيف»، الصق الاسم، ثم «حفظ».</string>
     <string name="dns_help_copied">تم نسخ اسم حمايتك</string>
     <string name="action_open_settings">فتح الإعدادات</string>
-    <string name="action_cancel">إلغاء</string>
 
     <string name="home_unlocked_title">الحماية غير مقفلة</string>
     <string name="home_unlocked_body">يمكن إيقافها بضغطة. اقفلها لتبقى ثابتة.</string>
     <string name="home_unlocked_action">قفل الحماية</string>
     <string name="home_reports">تقارير الحماية</string>
-    <string name="home_reports_sub">كم مرة حمتك الحماية</string>
+    <string name="home_reports_sub">شاهد ما حجبناه، على موقعنا</string>
 
     <!-- ── Share: a gentle, faith-rooted invitation to pass the protection on ── -->
-    <string name="share_badge">صدقة جارية بضغطة</string>
+    <string name="share_badge">صدقة جارية</string>
     <string name="share_ayah">﴿يَا أَيُّهَا الَّذِينَ آمَنُوا قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا﴾</string>
     <string name="share_ayah_ref">سورة التحريم: ٦</string>
     <string name="share_hadith_1">«مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ»</string>
@@ -400,30 +316,189 @@
     <string name="share_hadith_2_ref">رواه مسلم</string>
     <string name="share_hadith_3">«كُلُّكُمْ رَاعٍ، وَكُلُّكُمْ مَسْئُولٌ عَنْ رَعِيَّتِهِ»</string>
     <string name="share_hadith_3_ref">متفق عليه</string>
-    <string name="share_body">تخيّل: كل بيت يتحصّن بسببك، وكل نظرة يحفظها الله بها، وكل طفل ينشأ نقيًّا… لك مثل أجره.</string>
-    <string name="share_action">شارك وقاية مع من تحب</string>
-    <string name="share_whatsapp">واتساب</string>
+    <string name="share_action">مشاركة</string>
+    <string name="share_whatsapp">أرسلها على واتساب</string>
     <string name="share_footer">ابدأ بأقرب الناس: أخ، صديق، أو أب يخاف على أولاده.</string>
-    <string name="share_message">«مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ» ﷺ\n\nأنصحك بتطبيق «وقاية» 🛡️\nيحجب الإباحية والمحتوى الضار على هاتفك وأجهزة بيتك، مجاني بالكامل، ولا يرى ما تتصفّحه.\n\n﴿قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا﴾\nاحمِ نفسك وأولادك من هنا 👇\nhttps://weekaya.com</string>
-    <string name="dash_duration_dh">%1$d يوم %2$d س</string>
+    <string name="share_message">«مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ» ﷺ\n\nأنصحك بتطبيق «وقاية» 🛡️\nيحجب الإباحية والمحتوى الضار على موبايلك وأجهزة بيتك، مجاني بالكامل، ولا يبيع بياناتك.\n\n﴿قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا﴾\nاحمِ نفسك وأولادك من هنا 👇\nhttps://weekaya.com</string>
 
     <!-- ── Leaving: the waiting period ── -->
     <string name="settings_stop">إيقاف الحماية</string>
     <string name="stop_request_title">إيقاف الحماية؟</string>
-    <string name="stop_request_body">ستبقى الحماية تعمل ٣ أيام، وبعدها يمكنك إيقافها. يمكنك إلغاء الطلب في أي وقت.</string>
-    <string name="stop_request_confirm">ابدأ العدّ</string>
-    <string name="stop_pending">يمكنك الإيقاف بعد %1$s</string>
-    <string name="stop_cancel">إلغاء الطلب</string>
-    <string name="stop_ready">انتهت المدة. يمكنك الإيقاف الآن.</string>
+    <string name="stop_request_body">ستبقى الحماية تعمل ٣ أيام، وبعدها يمكنك إيقافها. تقدر تلغي الطلب في أي وقت.</string>
+    <string name="stop_request_confirm">ابدأ مدة الانتظار</string>
+    <string name="stop_pending">باقي %1$s، والحماية تعمل حتى ذلك الوقت.</string>
+    <string name="stop_cancel">إلغاء الطلب وإبقاء الحماية</string>
+    <string name="stop_ready">يمكنك الإيقاف الآن، أو الاستمرار.</string>
     <string name="stop_now">إيقاف الحماية الآن</string>
-    <string name="stop_now_body">سيتوقف الحجب على هذا الهاتف ويمكن حذف التطبيق.</string>
+    <string name="stop_now_body">سيتوقف الحجب على هذا الموبايل ويمكن حذف التطبيق.</string>
     <string name="stop_need_internet">تحتاج اتصالًا بالإنترنت. حاول مرة أخرى.</string>
     <string name="stop_too_early">لم تنتهِ المدة بعد.</string>
 
     <!-- ── Shared ── -->
     <string name="error_network">تعذّر الاتصال بالإنترنت.</string>
-    <string name="error_generic">حدث خطأ. حاول مرة أخرى.</string>
     <string name="action_retry">إعادة المحاولة</string>
     <string name="action_back">رجوع</string>
     <string name="action_close">إغلاق</string>
+    <!-- ── Added with the 2.0 design ── -->
+    <string name="trust_names_only">أسماء المواقع فقط، لا محتواها، تُسجَّل لدى مزوّد الحجب، ويراها صاحب الحساب في التقارير.</string>
+    <string name="trust_no_selling">لا نبيع بياناتك ولا نشاركها مع أي معلن.</string>
+    <string name="brand_wordmark">وقاية</string>
+    <string name="q_apps_skip">تخطَّ، لا أريد حجب تطبيقات</string>
+    <string name="q_extra_title">حماية إضافية</string>
+    <string name="q_summary">سنحجب لك %1$s</string>
+    <string name="q_summary_apps">و%1$s</string>
+    <string name="q_password_hint">٨ أحرف أو أرقام على الأقل</string>
+    <string name="login_no_account">أول مرة معنا؟</string>
+    <string name="login_forgot">نسيت كلمة المرور؟ اطلب المساعدة</string>
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_blocking">الحجب</string>
+    <string name="tab_devices">الأجهزة</string>
+    <string name="home_family">احمِ أجهزة البيت</string>
+    <string name="home_family_sub">كمبيوتر، آيفون، راوتر</string>
+    <string name="strength_next">الخطوة التالية</string>
+    <string name="strength_all">كل الخطوات</string>
+    <string name="strength_hide">إخفاء الخطوات</string>
+    <string name="strength_full_sub">كل خطوات التثبيت مكتملة.</string>
+    <string name="step_done">تم</string>
+    <string name="step_open">لم تتم بعد</string>
+    <string name="consent_sample_title">طلب اتصال</string>
+    <string name="consent_sample_ok">موافق</string>
+    <string name="consent_sample_cancel">إلغاء</string>
+    <string name="blocking_tab_content">المحتوى</string>
+    <string name="blocking_tab_apps">التطبيقات</string>
+    <string name="blocking_tab_sites">المواقع</string>
+    <string name="blocking_tab_safety">الأمان</string>
+    <string name="recustomize_leave_title">تحفظ التغييرات أولًا؟</string>
+    <string name="recustomize_leave_body">لو خرجت الآن لن تُطبَّق تغييراتك.</string>
+    <string name="recustomize_discard">خروج بدون حفظ</string>
+    <string name="recustomize_loading">نحمّل إعدادات الحجب…</string>
+    <string name="app_blocked">محجوب</string>
+    <string name="app_allowed">مسموح</string>
+    <string name="domain_invalid">اكتب اسم الموقع كاملًا، مثل: example.com</string>
+    <string name="settings_reconnect_sub">لو المواقع لا تفتح، جرّب هذا أولًا.</string>
+    <string name="settings_stop_sub">بعد مدة انتظار ٣ أيام.</string>
+    <string name="settings_support">تواصل معنا</string>
+    <string name="settings_stay">إبقاء الحماية</string>
+    <string name="stop_pending_title">طلبت إيقاف الحماية</string>
+    <string name="stop_ready_title">انتهت مدة الانتظار</string>
+    <string name="delete_keep">إبقاء حسابي</string>
+    <string name="delete_pending_title">حسابك في انتظار الحذف</string>
+    <string name="setup_all_devices">اختر الجهاز</string>
+
+    <!-- Counted nouns, in every form Arabic needs. -->
+    <plurals name="days">
+        <item quantity="zero">أقل من يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="zero">أقل من ساعة</item>
+        <item quantity="one">ساعة</item>
+        <item quantity="two">ساعتان</item>
+        <item quantity="few">%1$d ساعات</item>
+        <item quantity="many">%1$d ساعة</item>
+        <item quantity="other">%1$d ساعة</item>
+    </plurals>
+    <plurals name="minutes">
+        <item quantity="zero">أقل من دقيقة</item>
+        <item quantity="one">دقيقة</item>
+        <item quantity="two">دقيقتان</item>
+        <item quantity="few">%1$d دقائق</item>
+        <item quantity="many">%1$d دقيقة</item>
+        <item quantity="other">%1$d دقيقة</item>
+    </plurals>
+    <string name="duration_and">%1$s و%2$s</string>
+    <plurals name="content_types">
+        <item quantity="zero">المحتوى الضار</item>
+        <item quantity="one">نوعًا واحدًا من المحتوى</item>
+        <item quantity="two">نوعين من المحتوى</item>
+        <item quantity="few">%1$d أنواع من المحتوى</item>
+        <item quantity="many">%1$d نوعًا من المحتوى</item>
+        <item quantity="other">%1$d نوع من المحتوى</item>
+    </plurals>
+    <plurals name="apps_count">
+        <item quantity="zero">بدون تطبيقات</item>
+        <item quantity="one">تطبيقًا واحدًا</item>
+        <item quantity="two">تطبيقين</item>
+        <item quantity="few">%1$d تطبيقات</item>
+        <item quantity="many">%1$d تطبيقًا</item>
+        <item quantity="other">%1$d تطبيق</item>
+    </plurals>
+    <plurals name="steps_count">
+        <item quantity="zero">بدون خطوات</item>
+        <item quantity="one">خطوة واحدة</item>
+        <item quantity="two">خطوتان</item>
+        <item quantity="few">%1$d خطوات</item>
+        <item quantity="many">%1$d خطوة</item>
+        <item quantity="other">%1$d خطوة</item>
+    </plurals>
+    <string name="lock_disclosure">بعد التشغيل تُقفل الحماية: لإيقافها، أو لإيقاف أي حجب اخترته، تطلب ذلك وتنتظر ٣ أيام، حتى لا تتوقف في لحظة ضعف.</string>
+    <string name="consent_sample_body">يريد Weekaya إعداد اتصال VPN يتيح له مراقبة حركة البيانات على الشبكة…</string>
+    <string name="register_error_invalid_phone">رقم الموبايل غير صحيح. اكتبه هكذا: 01001234567</string>
+    <string name="q_recommend_self">اخترنا لك ما يناسبك.</string>
+    <string name="q_recommend_child">اخترنا ما يناسب طفلًا.</string>
+    <string name="q_recommend_teen">اخترنا ما يناسب المراهقين.</string>
+    <string name="q_recommend_family">اخترنا ما يناسب كل العائلة.</string>
+    <string name="q_recommend_other">اخترنا حماية تناسب الجميع.</string>
+    <string name="q_this_phone">هذه الحماية ستعمل على هذا الموبايل. لو تريدها على موبايل آخر، ثبّت التطبيق عليه.</string>
+    <string name="q_apps_covered">بعض التطبيقات محجوبة بالفعل ضمن اختيارك في الخطوة السابقة.</string>
+    <string name="recustomize_apps_covered">بعض التطبيقات محجوبة ضمن اختياراتك في صفحة «المحتوى».</string>
+    <string name="recustomize_allowlist_locked">إضافة مواقع مسموحة مقفلة ما دامت الحماية مقفلة. موقع مفيد محجوب بالخطأ؟ راسلنا.</string>
+    <string name="vendor_steps">١. ابحث عن Weekaya في القائمة.\n٢. شغّل المفتاح بجانبه.\n٣. ارجع إلى هنا.</string>
+    <string name="vendor_steps_samsung">١. افتح «حدود الاستخدام في الخلفية».\n٢. تأكد أن Weekaya ليس ضمن التطبيقات النائمة.\n٣. ارجع إلى هنا.</string>
+    <string name="step_confirm_yes">نعم، تم</string>
+    <string name="step_confirm_again">ليس بعد، افتح الإعدادات</string>
+    <string name="strength_done">أكملت %1$d من %2$d</string>
+    <string name="strength_full_unlocked">خطوات التثبيت مكتملة</string>
+    <string name="settings_locked_note_pending">تسجيل الخروج متاح بعد انتهاء مدة الانتظار وإيقاف الحماية.</string>
+    <string name="faq_q6">هل الحجب كامل ١٠٠٪؟</string>
+    <string name="faq_a6">لا يوجد حجب كامل. نحجب المواقع والتطبيقات، ولا نرى الصور المرسلة داخل واتساب أو غيره.</string>
+    <plurals name="days_after">
+        <item quantity="zero">أقل من يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومين</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <plurals name="hours_after">
+        <item quantity="zero">أقل من ساعة</item>
+        <item quantity="one">ساعة</item>
+        <item quantity="two">ساعتين</item>
+        <item quantity="few">%1$d ساعات</item>
+        <item quantity="many">%1$d ساعة</item>
+        <item quantity="other">%1$d ساعة</item>
+    </plurals>
+    <plurals name="minutes_after">
+        <item quantity="zero">أقل من دقيقة</item>
+        <item quantity="one">دقيقة</item>
+        <item quantity="two">دقيقتين</item>
+        <item quantity="few">%1$d دقائق</item>
+        <item quantity="many">%1$d دقيقة</item>
+        <item quantity="other">%1$d دقيقة</item>
+    </plurals>
+    <plurals name="people">
+        <item quantity="zero">لا أحد</item>
+        <item quantity="one">شخص واحد</item>
+        <item quantity="two">شخصان</item>
+        <item quantity="few">أشخاص</item>
+        <item quantity="many">شخصًا</item>
+        <item quantity="other">شخص</item>
+    </plurals>
+
+    <!-- Switching one block off while protection is locked. -->
+    <string name="off_request_title">إيقاف «%1$s»؟</string>
+    <string name="off_request_title_block">إلغاء حجب «%1$s»؟</string>
+    <string name="off_request_body">لن يتغيّر شيء قبل ٣ أيام. بعدها ارجع هنا لتأكيد الإيقاف. تقدر تلغي الطلب في أي وقت.</string>
+    <string name="off_pending_title">طلبت إيقاف «%1$s»</string>
+    <string name="off_ready_body">يمكنك إيقاف «%1$s» الآن، أو الاستمرار.</string>
+    <string name="off_now">إيقاف الآن</string>
+    <string name="off_waiting">طلبت إيقافه، باقي %1$s</string>
+    <string name="off_ready">انتهت المدة، يمكنك إيقافه</string>
+    <string name="off_tile_waiting">قيد الانتظار</string>
+    <string name="off_tile_ready">انتهت المدة</string>
+    <string name="off_save_note">بعد الحفظ، إيقاف أي حجب يحتاج انتظار ٣ أيام.</string>
 </resources>

@@ -60,7 +60,7 @@ data class HomeUiState(
     val hasFailed: Boolean get() = protection is ProtectionState.Failed
 }
 
-enum class HomeDialog { Guard, AlwaysOn, Dns }
+enum class HomeDialog { Guard, Vendor, AlwaysOn, Dns }
 
 /**
  * The guard's setup, in the only order that works on Android 13+ for an app
@@ -120,7 +120,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { store.locked.collect { v -> local.update { it.copy(locked = v) } } }
         viewModelScope.launch { store.vendorDone.collect { v -> local.update { it.copy(vendorDone = v) } } }
         viewModelScope.launch { controller.otherVpn.collect { v -> local.update { it.copy(otherVpn = v) } } }
-        // Before API 29 Always-on can't be read back, so a visit counts.
+        // Before API 29 Always-on can't be read back, so the user's word counts.
         viewModelScope.launch {
             store.alwaysOnDone.collect { v ->
                 local.update { it.copy(alwaysOn = v && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) }
@@ -247,15 +247,27 @@ class HomeViewModel @Inject constructor(
 
     fun openVendorSettings(activity: Context) {
         oem.openAutoStartSettings(activity)
+    }
+
+    /** No phone lets us read this setting back, so the user's word is what counts. */
+    fun confirmVendor() {
+        local.update { it.copy(dialog = null) }
         viewModelScope.launch { store.setVendorDone() }
     }
 
     fun openAlwaysOn(activity: Context) {
-        local.update { it.copy(dialog = null) }
+        if (alwaysOnReadable) local.update { it.copy(dialog = null) }
         guard.allowSetupScreens(Guard.SetupScreen.Vpn)
         runCatching { activity.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
+    }
+
+    fun confirmAlwaysOn() {
+        local.update { it.copy(dialog = null) }
         viewModelScope.launch { store.setAlwaysOnDone() }
     }
+
+    /** Before API 29 Always-on can't be read back, so we ask. */
+    val alwaysOnReadable: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
     /** Copy the profile's name, then take the user to network settings. */
     fun openPrivateDns(activity: Context) {

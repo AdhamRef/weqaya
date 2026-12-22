@@ -1,164 +1,126 @@
 package com.weqaya.protect.ui.onboarding
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.weqaya.protect.R
 import com.weqaya.protect.ui.components.GradientButton
-import com.weqaya.protect.ui.components.TrustCard
-import com.weqaya.protect.ui.components.auroraBackground
-import com.weqaya.protect.ui.theme.Ink500
+import com.weqaya.protect.ui.components.Mascot
+import com.weqaya.protect.ui.components.Mood
+import com.weqaya.protect.ui.components.SecondaryButton
+import com.weqaya.protect.ui.components.TrustLines
+import com.weqaya.protect.ui.components.starPattern
+import com.weqaya.protect.ui.theme.Brand800
+import com.weqaya.protect.ui.theme.Brand900
+import com.weqaya.protect.ui.theme.Canvas
+import com.weqaya.protect.ui.theme.Mint300
+import com.weqaya.protect.ui.theme.Teal600
 
 /**
- * The first thing a fresh install shows: a plain question that sorts the two
- * kinds of people who open this app.
+ * The first thing a fresh install shows: what this is, that it's free, and one
+ * obvious way to begin.
  *
- *  - Someone who already set up protection on the website just needs to log in.
- *  - Someone brand new needs the website's full journey — the questionnaire that
- *    builds their block-list and creates their NextDNS profile — which lives on
- *    the site and provisions server-side. We send them straight into it rather
- *    than rebuild it here (where it would drift and couldn't create profiles),
- *    then they come back and log in.
- *
- * The language is deliberately non-technical: no "NextDNS", no "profile", no
- * "DNS" — just "have you set this up before, or are you new?".
+ * "Start" leads because a fresh install is nearly always a new person; whoever
+ * set protection up on the website has the second button.
  */
 @Composable
 fun OnboardingScreen(
     onHaveAccount: () -> Unit,
     onNewUser: () -> Unit,
     viewModel: OnboardingViewModel = hiltViewModel(),
-) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .auroraBackground()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .padding(top = 56.dp, bottom = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Image(
-            painter = painterResource(R.drawable.weqaya_logo),
-            contentDescription = stringResource(R.string.app_name),
-            modifier = Modifier.height(84.dp),
-        )
+) = OnboardingContent(
+    onStart = {
+        viewModel.markSeen()
+        onNewUser()
+    },
+    onHaveAccount = {
+        viewModel.markSeen()
+        onHaveAccount()
+    },
+)
 
-        Spacer(Modifier.height(20.dp))
-
-        Text(
-            text = stringResource(R.string.onboarding_title),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.onboarding_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Ink500,
-            textAlign = TextAlign.Center,
-        )
-
-        Spacer(Modifier.height(28.dp))
-
-        Text(
-            text = stringResource(R.string.onboarding_question),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-
-        Spacer(Modifier.height(20.dp))
-
-        // Returning user — the primary, most-common action.
-        GradientButton(
-            text = stringResource(R.string.onboarding_have_account),
-            onClick = {
-                viewModel.markSeen()
-                onHaveAccount()
-            },
-            leadingIcon = {
-                Icon(
-                    Icons.Filled.CheckCircle,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp),
+@Composable
+fun OnboardingContent(onStart: () -> Unit, onHaveAccount: () -> Unit) {
+    // A short phone gets a smaller face, so the promises below stay in sight.
+    val height = LocalConfiguration.current.screenHeightDp
+    val face = when {
+        height < 640 -> 96.dp
+        height < 840 -> 128.dp
+        else -> 164.dp
+    }
+    Column(Modifier.fillMaxSize().background(Canvas)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(bottomStart = 40.dp, bottomEnd = 40.dp))
+                    .background(Brush.verticalGradient(listOf(Brand900, Brand800, Teal600)))
+                    .starPattern(Color.White.copy(alpha = 0.12f))
+                    .statusBarsPadding()
+                    .padding(top = 16.dp, bottom = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(stringResource(R.string.brand_wordmark), style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                Box(
+                    Modifier.size(face * 1.36f).drawBehind {
+                        drawCircle(Brush.radialGradient(listOf(Mint300.copy(alpha = 0.36f), Color.Transparent)))
+                    },
+                    contentAlignment = Alignment.Center,
+                ) { Mascot(Mood.Wink, Modifier.height(face)) }
+                Text(
+                    stringResource(R.string.onboarding_title),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 24.dp).semantics { heading() },
                 )
-            },
-        )
-
-        Spacer(Modifier.height(14.dp))
-
-        // New user — straight into the native questionnaire + sign-up.
-        OutlinedButton(
-            onClick = {
-                viewModel.markSeen()
-                onNewUser()
-            },
-            shape = RoundedCornerShape(18.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp),
-        ) {
-            Icon(
-                Icons.AutoMirrored.Filled.OpenInNew,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.size(10.dp))
-            Text(
-                stringResource(R.string.onboarding_new_user),
-                style = MaterialTheme.typography.labelLarge,
-            )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.onboarding_subtitle),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White.copy(alpha = 0.9f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 32.dp),
+                )
+            }
+            TrustLines(Modifier.padding(horizontal = 28.dp, vertical = 26.dp), disclosureFirst = height < 640)
         }
 
-        Spacer(Modifier.height(10.dp))
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
+        // Outside the scroll: on a short phone the way in is still on screen.
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 16.dp, top = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = stringResource(R.string.onboarding_new_user_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = Ink500,
-                textAlign = TextAlign.Center,
-            )
+            GradientButton(stringResource(R.string.onboarding_new_user), onStart)
+            Spacer(Modifier.height(10.dp))
+            SecondaryButton(stringResource(R.string.onboarding_have_account), onHaveAccount)
         }
-
-        Spacer(Modifier.height(28.dp))
-
-        TrustCard()
-
-        Spacer(Modifier.height(16.dp))
     }
 }
