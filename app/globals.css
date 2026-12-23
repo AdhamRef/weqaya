@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The Android app holds no web styles, and its build files change constantly. */
+@source not "../vpn-app";
 
 /*
   ============================================================

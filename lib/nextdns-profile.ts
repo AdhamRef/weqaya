@@ -54,7 +54,9 @@ function cleanDomains(arr: unknown): string[] {
 /* ── Delayed allowlist ─────────────────────────────────
    The allowlist beats every block at NextDNS — the locked porn category
    included — so an instant allowlist would be a one-tap way around the whole
-   commitment. New entries therefore wait ALLOWLIST_DELAY_MS before going live.
+   commitment. Only support (an admin) can add one, on request: waiting alone would
+   let anyone open a porn site by asking today and coming back tomorrow. What an
+   admin adds still waits ALLOWLIST_DELAY_MS before going live.
    Removing entries (stricter) is instant. Pending entries are applied whenever
    the profile is read or saved, and by the device heartbeat. */
 
@@ -148,11 +150,16 @@ export async function loadProfileSettings(
 
 /**
  * Decide what the allowlist may be right now: entries already live stay,
- * removals happen at once, and anything new is queued for later. Returns
+ * removals happen at once, and anything new is queued for later when the caller
+ * may add sites (`mayAllow`) and ignored otherwise. Returns
  * null when it can't be decided safely (no DB, NextDNS unreadable) — the
  * allowlist is then left untouched rather than opened up.
  */
-async function allowlistToWrite(nextDnsId: string, requested: string[]): Promise<string[] | null> {
+async function allowlistToWrite(
+  nextDnsId: string,
+  requested: string[],
+  mayAllow: boolean,
+): Promise<string[] | null> {
   const db = getDb();
   if (!db) return null;
   const res = await nextdns("GET", `/profiles/${nextDnsId}/allowlist`);
@@ -171,7 +178,7 @@ async function allowlistToWrite(nextDnsId: string, requested: string[]): Promise
     if (row && row.dueAt.getTime() <= now) {
       write.push(domain);
       await db.allowlistRequest.delete({ where: { id: row.id } });
-    } else if (!row) {
+    } else if (!row && mayAllow) {
       await db.allowlistRequest.create({
         data: { nextDnsId, domain, dueAt: new Date(now + ALLOWLIST_DELAY_MS) },
       });
@@ -190,14 +197,18 @@ async function allowlistToWrite(nextDnsId: string, requested: string[]): Promise
  *
  * The locked protections are forced ON first — this is THE enforcement point:
  * no client, tampered request, or relapse can disable them.
+ *
+ * `mayAllow` is for admins only. It defaults to off so a new caller can't open
+ * the allowlist by forgetting about it.
  */
 export async function saveProfileSettings(
   nextDnsId: string,
   settings: unknown,
+  { mayAllow = false }: { mayAllow?: boolean } = {},
 ): Promise<{ ok: boolean }> {
   const s = enforceLockedSettings((settings ?? {}) as Partial<EditableSettings>);
   const base = `/profiles/${nextDnsId}`;
-  const allowlist = await allowlistToWrite(nextDnsId, cleanDomains(s.allowlist)).catch(() => null);
+  const allowlist = await allowlistToWrite(nextDnsId, cleanDomains(s.allowlist), mayAllow).catch(() => null);
 
   const results = await Promise.all([
     nextdns(

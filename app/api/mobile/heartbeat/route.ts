@@ -1,14 +1,15 @@
 import { getDb } from "@/lib/prisma";
-import { getMobileUser, UNAUTHORIZED, NO_DB, apiError, readJson } from "@/lib/mobile-auth";
+import { getMobileUser, renewedToken, UNAUTHORIZED, NO_DB, apiError, readJson } from "@/lib/mobile-auth";
 import { claimDevice, HEARTBEAT_STALE_MS, type DeviceReport } from "@/lib/devices";
 import { applyDueAllowlist } from "@/lib/nextdns-profile";
 import { reviewPulse } from "@/lib/reviews";
+import { unreadReplyAt } from "@/lib/messages";
 
 /** While a request is open, so a decision reaches the phone within a minute or so. */
 const WAITING_HEARTBEAT_MS = 60_000;
 
 /*
-  POST /api/mobile/heartbeat  →  { ok, nextHeartbeatMs, syncRequests }
+  POST /api/mobile/heartbeat  →  { ok, nextHeartbeatMs, syncRequests, replyAtMs, token? }
 
   Called every few minutes while protection is up. This is a liveness ping and
   nothing more: it carries no browsing data, because the app never sees any —
@@ -59,6 +60,8 @@ export async function POST(req: Request) {
       ok: true,
       nextHeartbeatMs: pulse?.waiting ? WAITING_HEARTBEAT_MS : HEARTBEAT_STALE_MS / 3,
       syncRequests: pulse?.needsSync ?? false,
+      replyAtMs: await unreadReplyAt(db, user.id).catch(() => null),
+      token: await renewedToken(req, user),
     });
   } catch (err) {
     console.error("mobile heartbeat failed:", err);

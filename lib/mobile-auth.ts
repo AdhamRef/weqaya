@@ -21,6 +21,16 @@ import { getSessionSecret } from "@/lib/session-config";
 
 const MOBILE_TOKEN_TTL = "30d";
 
+/**
+ * How long after its end a token still counts. A phone that was off or offline for
+ * weeks must not come back locked with no way to ask for a stop: signing in again
+ * isn't offered while protection is locked. The heartbeat renews it at once.
+ */
+const LATE_S = 180 * 24 * 60 * 60;
+
+/** Older than this, the heartbeat hands the phone a fresh one. */
+const RENEW_AFTER_S = 7 * 24 * 60 * 60;
+
 /** AUTH_SECRET, domain-separated. One-way, so this can't leak the web secret. */
 const secret: Uint8Array = createHash("sha256")
   .update(Buffer.from(getSessionSecret()))
@@ -56,6 +66,7 @@ export async function getMobileUser(req: Request): Promise<MobileUser | null> {
   try {
     const { payload } = await jwtVerify(token, secret, {
       audience: "weqaya-mobile",
+      clockTolerance: LATE_S,
     });
     if (!payload.sub) return null;
     return {
@@ -65,6 +76,25 @@ export async function getMobileUser(req: Request): Promise<MobileUser | null> {
     };
   } catch {
     return null;
+  }
+}
+
+/**
+ * A new token for a phone whose current one is getting old, or undefined. Call only
+ * after `getMobileUser` accepted the request.
+ *
+ * Without it every phone was signed out after 30 days, and while protection is locked
+ * the app offers no sign-out or sign-in: the person could no longer ask to stop.
+ */
+export async function renewedToken(req: Request, user: MobileUser): Promise<string | undefined> {
+  const token = (req.headers.get("authorization") ?? "").split(" ")[1];
+  if (!token) return undefined;
+  try {
+    const { payload } = await jwtVerify(token, secret, { audience: "weqaya-mobile", clockTolerance: LATE_S });
+    const age = Date.now() / 1000 - (payload.iat ?? 0);
+    return age > RENEW_AFTER_S ? await signMobileToken(user) : undefined;
+  } catch {
+    return undefined;
   }
 }
 

@@ -273,18 +273,22 @@ export function ProfileSettings({
               </Panel>
               <Panel
                 title="مواقع مسموحة دائمًا"
-                desc="تفتح حتى لو كانت ضمن محتوى محجوب. كل موقع جديد يعمل بعد ٢٤ ساعة من الحفظ، حتى لا يُفتح في لحظة ضعف."
+                desc={
+                  isAdmin
+                    ? "تفتح حتى لو كانت ضمن محتوى محجوب. كل موقع جديد يعمل بعد ٢٤ ساعة من الحفظ."
+                    : "تفتح حتى لو كانت ضمن محتوى محجوب. لو وجدت موقعًا نافعًا محجوبًا، راسلنا من صفحة المساعدة ونراجعه، حتى لا يُفتح شيء في لحظة ضعف."
+                }
                 flush
               >
                 <SiteList
                   label="اسمح بموقع"
                   items={s.allowlist}
-                  onAdd={(d) => addSite("allowlist", d)}
+                  onAdd={isAdmin ? (d) => addSite("allowlist", d) : undefined}
                   onRemove={(d) => removeSite("allowlist", d)}
                   mark={(d) =>
                     markOf(`allowlist:${d}`) ?? (liveSites.includes(d) ? undefined : { tone: "wait", text: "يعمل خلال ٢٤ ساعة" })
                   }
-                  empty="لم تضف أي موقع. أضف هنا موقعًا تثق به وتجده محجوبًا."
+                  empty="لا توجد مواقع مسموحة."
                 />
               </Panel>
             </>

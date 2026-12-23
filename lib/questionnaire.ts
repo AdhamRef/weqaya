@@ -13,8 +13,6 @@ export interface QuestionOption {
   label: string;
   description?: string;
   icon: string;
-  /** Renders a divider before this option, splitting it into a second group. */
-  separated?: boolean;
 }
 
 export interface Question {
@@ -32,25 +30,23 @@ export interface Question {
 export const QUESTIONS: Question[] = [
   {
     id: "audience",
-    eyebrow: "لنتعرف عليك",
-    title: "من الذي تريد حمايته؟",
-    subtitle: "سنبني توصيتنا حول من يهمك أمره.",
+    eyebrow: "من نحمي",
+    title: "من تريد أن تحمي؟",
+    subtitle: "نقترح لك حماية تناسبه، وأنت تعدّلها كما تريد.",
     type: "single",
     options: [
-      { value: "self", label: "نفسي", description: "أريد أن أحمي نفسي بصدق", icon: "User" },
+      { value: "self", label: "نفسي", description: "التزام مني لنفسي", icon: "User" },
       { value: "child", label: "طفل", description: "طفل صغير في المنزل", icon: "Baby" },
       { value: "teen", label: "مراهق", description: "ابن أو ابنة في سن المراهقة", icon: "GraduationCap" },
       { value: "family", label: "عائلتي بالكامل", description: "كل من في المنزل", icon: "Users" },
       // { value: "organization", label: "مؤسسة", description: "مكتب أو مدرسة أو جهة عمل", icon: "Building2" },
-      { value: "someone_else", label: "لشخص آخر", description: "أجهّز الحماية لشخص أعرفه", icon: "UserPlus", separated: true },
-      { value: "another_family", label: "لعائلة أخرى", description: "أحمي عائلة قريب أو صديق", icon: "HeartHandshake" },
     ],
   },
   {
     id: "block",
-    eyebrow: "الحماية",
-    title: "ما الذي تريد حجبه؟",
-    subtitle: "اختر كل ما ينطبق — يمكنك تحديد أكثر من فئة.",
+    eyebrow: "ما نحجبه",
+    title: "ماذا نحجب؟",
+    subtitle: "اخترنا الأنسب. اضغط على أي نوع لتشغيله أو إيقافه.",
     type: "multi",
     min: 1,
     options: [
@@ -66,9 +62,9 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "devices",
-    eyebrow: "أجهزتك",
-    title: "ما الأجهزة التي تريد حمايتها؟",
-    subtitle: "اختر كل ما لديك حتى نغطّيها جميعًا.",
+    eyebrow: "الأجهزة",
+    title: "على أي أجهزة؟",
+    subtitle: "اختر كل ما عندك. لكل جهاز خطوات تركيب سهلة.",
     type: "multi",
     min: 1,
     options: [

@@ -29,3 +29,14 @@ Nothing invented: every number on a page comes from the data.
 - Every list has an empty state that says why it's empty. A failed load never looks like an empty list.
 - Motion: 150–300ms on hover and opening only.
 - Works at 360px wide, and with right-to-left layout (`ps/pe/ms/me/inset-s`, never `left/right`).
+
+## The questionnaire
+`components/questionnaire/`: `questionnaire.tsx` (state and steps), `parts.tsx`, `steps.tsx`, `plan-panel.tsx`.
+- For the person or their home only: self, child, teen, family. Older audience values stay in `lib/types.ts` for existing accounts and older app versions.
+- One memorable idea: on wide screens the protection builds up on navy, answer by answer, and every line can be edited.
+- We recommend first, then they add. Pornography is always on.
+- Only the first question moves on by itself.
+
+## Messages
+`/admin/messages` answers what people write in the app's «تواصل معنا» (`lib/messages.ts`). One conversation per account.
+A message that arrives while a reply is being written keeps the conversation waiting. Test: `node --test scripts/messages.test.mjs`.

@@ -133,7 +133,8 @@ export function SiteList({
 }: {
   label: string;
   items: string[];
-  onAdd: (site: string) => void;
+  /** Left out when this person can only look and remove. */
+  onAdd?: (site: string) => void;
   onRemove: (site: string) => void;
   mark: (site: string) => Mark;
   empty: string;
@@ -147,13 +148,13 @@ export function SiteList({
     const problem = siteError(value, items);
     setError(problem);
     if (problem) return;
-    onAdd(cleanDomain(value)!);
+    onAdd?.(cleanDomain(value)!);
     setValue("");
   }
 
   return (
     <>
-      <form onSubmit={add} noValidate className="px-5 pb-5">
+      {onAdd && <form onSubmit={add} noValidate className="px-5 pb-5">
         <label htmlFor={id} className="mb-1.5 block text-sm font-bold text-ink-700">
           {label}
         </label>
@@ -185,7 +186,7 @@ export function SiteList({
             {error}
           </p>
         )}
-      </form>
+      </form>}
       {items.length === 0 ? (
         <p className="border-t border-border px-5 py-5 text-sm text-ink-600">{empty}</p>
       ) : (

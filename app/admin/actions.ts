@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
 import { nextdns, profileExists } from "@/lib/nextdns-api";
 import { decideReview } from "@/lib/reviews";
+import { closeThread, replyToThread } from "@/lib/messages";
 
 /**
  * Admin-only server actions: deleting NextDNS protection profiles (single +
@@ -125,5 +126,34 @@ export async function answerReview(
   } catch (err) {
     console.error("review decision failed:", err);
     return { ok: false, error: "تعذّر تنفيذ القرار. حاول مرة أخرى." };
+  }
+}
+
+/** Answer a message from the app, or (with no text) take it off the waiting list. */
+export async function answerMessage(
+  id: unknown,
+  text: unknown,
+  seenLastAtMs: unknown,
+): Promise<{ ok: boolean; newer?: boolean; error?: string }> {
+  await assertAdmin();
+  if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id) || !Number.isSafeInteger(seenLastAtMs))
+    return { ok: false, error: "طلب غير صالح." };
+  const db = getDb();
+  if (!db) return { ok: false, error: "قاعدة البيانات غير متاحة." };
+  const seen = new Date(seenLastAtMs as number);
+  try {
+    if (text === null) {
+      const closed = await closeThread(db, id, seen);
+      revalidatePath("/admin", "layout");
+      return closed ? { ok: true } : { ok: false, error: "وصلت رسالة جديدة. اقرأها أولًا." };
+    }
+    const result = await replyToThread(db, id, text, seen);
+    revalidatePath("/admin", "layout");
+    if (result === "empty") return { ok: false, error: "اكتب ردك أولًا." };
+    if (result === "gone") return { ok: false, error: "حُذف حساب صاحب الرسالة." };
+    return { ok: true, newer: result === "newer" };
+  } catch (err) {
+    console.error("message reply failed:", err);
+    return { ok: false, error: "تعذّر إرسال الرد. حاول مرة أخرى." };
   }
 }

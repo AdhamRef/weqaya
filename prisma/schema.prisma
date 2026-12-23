@@ -234,3 +234,29 @@ model ReviewRequest {
   @@index([status])
   @@map("review_requests")
 }
+
+/// «تواصل معنا»: one conversation per account, written in the app and answered in
+/// the dashboard (app/admin/messages). Rules in lib/messages.ts.
+model SupportThread {
+  /// The user's own id: one thread each, with no extra index to keep unique.
+  id       String           @id @map("_id") @db.ObjectId
+  messages SupportMessage[]
+  /// The person wrote last and nobody has answered or closed it.
+  waiting  Boolean          @default(true)
+  /// They haven't opened our latest reply yet.
+  unread   Boolean          @default(false)
+  lastAt   DateTime
+  /// When we last replied; the phone announces each value once.
+  repliedAt DateTime?
+
+  @@map("support_threads")
+}
+
+type SupportMessage {
+  /// Chosen by the sender, so a retry after a lost connection isn't a second message.
+  id       String
+  fromTeam Boolean
+  topic    String
+  text     String
+  at       DateTime
+}

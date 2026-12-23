@@ -7,6 +7,7 @@ import { UserLink } from "@/components/admin/users-table";
 import { counted, devicesLabel, helpGreeting, PEOPLE, timeLabel } from "@/components/admin/words";
 import { btn, ContactButtons, Empty, Notice, num, PageHeader, Panel, PhoneText, Pill, Stat } from "@/components/app-ui/kit";
 import { listReviews } from "@/lib/admin-reviews";
+import { listThreads } from "@/lib/messages";
 import { nowMs, timeSince } from "@/lib/protection-status";
 import { getDb } from "@/lib/prisma";
 import { BLOCK_LABELS, type BlockCategory } from "@/lib/types";
@@ -28,9 +29,10 @@ export default async function AdminTodayPage() {
   const db = getDb();
   if (!db) return <DbNotice />;
 
-  const [reviews, help, users, protections, asked] = await Promise.all([
+  const [reviews, help, messages, users, protections, asked] = await Promise.all([
     load("reviews", listReviews(db, { status: "pending" })),
     load("help", db.guidedRequest.findMany({ where: { status: "new" }, orderBy: { createdAt: "asc" }, take: 200 })),
+    load("messages", listThreads(db, true)),
     load(
       "users",
       db.user.findMany({ orderBy: { createdAt: "desc" }, select: { id: true, name: true, phone: true, role: true, createdAt: true } }),
@@ -60,10 +62,19 @@ export default async function AdminTodayPage() {
       quoted: false,
       at: g.createdAt.toISOString(),
     })),
+    ...(messages ?? []).map((m) => ({
+      id: m.id,
+      kind: "message" as const,
+      name: m.name,
+      phone: m.phone,
+      note: m.text,
+      quoted: true,
+      at: m.at.toISOString(),
+    })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   // One person may have asked for two things.
   const people = new Set(queue.map((w) => w.phone || w.id)).size;
-  const blind = reviews === null || help === null;
+  const blind = reviews === null || help === null || messages === null;
 
   const byUser = new Map<string, number>();
   for (const { userId } of protections ?? []) if (userId) byUser.set(userId, (byUser.get(userId) ?? 0) + 1);
@@ -87,11 +98,13 @@ export default async function AdminTodayPage() {
             tone="bad"
             icon={CircleAlert}
             title={
-              reviews === null && help === null
+              [reviews, help, messages].filter((x) => x === null).length > 1
                 ? "تعذّر تحميل قائمة المنتظرين"
                 : reviews === null
                   ? "تعذّر تحميل طلبات الإيقاف والحذف"
-                  : "تعذّر تحميل طلبات المساعدة"
+                  : help === null
+                    ? "تعذّر تحميل طلبات المساعدة"
+                    : "تعذّر تحميل الرسائل"
             }
             action={
               // A plain link on purpose: it asks the server again.
@@ -104,7 +117,7 @@ export default async function AdminTodayPage() {
           </Notice>
         )}
 
-        {(queue.length > 0 || !blind) && <Queue items={queue} people={people} reviews={reviews?.length ?? 0} help={help?.length ?? 0} now={now} />}
+        {(queue.length > 0 || !blind) && <Queue items={queue} people={people} reviews={reviews?.length ?? 0} help={help?.length ?? 0} messages={messages?.length ?? 0} now={now} />}
 
         <section aria-label="أرقام" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Stat label="المستخدمون" value={figure(users?.length)} hint={users ? "كل من أنشأ حسابًا" : MISSING} href="/admin/users" />
@@ -204,7 +217,7 @@ const figure = (n: number | null | undefined) => (n === null || n === undefined 
 
 interface Waiting {
   id: string;
-  kind: "stop" | "delete" | "help";
+  kind: "stop" | "delete" | "help" | "message";
   name: string;
   phone: string;
   note: string;
@@ -217,10 +230,25 @@ const KIND = {
   stop: { label: "إيقاف الحماية", tone: "wait" },
   delete: { label: "حذف الحساب", tone: "bad" },
   help: { label: "مساعدة", tone: "info" },
+  message: { label: "رسالة", tone: "info" },
 } as const;
 
 /** The page's one hero: how many people wait, then the people. */
-function Queue({ items, people, reviews, help, now }: { items: Waiting[]; people: number; reviews: number; help: number; now: number }) {
+function Queue({
+  items,
+  people,
+  reviews,
+  help,
+  messages,
+  now,
+}: {
+  items: Waiting[];
+  people: number;
+  reviews: number;
+  help: number;
+  messages: number;
+  now: number;
+}) {
   const first = items[0];
   const shown = items.slice(0, QUEUE_LIMIT);
   return (
@@ -245,7 +273,7 @@ function Queue({ items, people, reviews, help, now }: { items: Waiting[]; people
             </span>
             <div>
               <h2 className="text-xl font-extrabold sm:text-2xl">لا أحد ينتظر ردك الآن</h2>
-              <p className="mt-1 leading-7 text-brand-100">من يطلب إيقاف الحماية أو حذف حسابه أو المساعدة، يظهر هنا أولًا.</p>
+              <p className="mt-1 leading-7 text-brand-100">من يطلب إيقاف الحماية أو حذف حسابه أو المساعدة، ومن يراسلنا، يظهر هنا أولًا.</p>
             </div>
           </div>
         )}
@@ -255,7 +283,7 @@ function Queue({ items, people, reviews, help, now }: { items: Waiting[]; people
         <>
           <ul className="divide-y divide-border">
             {shown.map((w, i) => (
-              <li key={w.id} className="flex flex-col gap-3 px-4 py-4 sm:px-7 md:flex-row md:items-center md:gap-6">
+              <li key={w.kind + w.id} className="flex flex-col gap-3 px-4 py-4 sm:px-7 md:flex-row md:items-center md:gap-6">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                     <h3 className="font-extrabold text-brand-800">{w.name}</h3>
@@ -271,8 +299,8 @@ function Queue({ items, people, reviews, help, now }: { items: Waiting[]; people
                   {w.kind === "help" ? (
                     <ContactButtons phone={w.phone} message={helpGreeting(w.name)} />
                   ) : (
-                    <Link href={`/admin/reviews#r-${w.id}`} className={btn(i === 0 ? "primary" : "soft", "flex-1 md:min-w-42")}>
-                      اقرأ الطلب وردّ
+                    <Link href={w.kind === "message" ? `/admin/messages/${w.id}` : `/admin/reviews#r-${w.id}`} className={btn(i === 0 ? "primary" : "soft", "flex-1 md:min-w-42")}>
+                      {w.kind === "message" ? "افتح الرسالة وردّ" : "اقرأ الطلب وردّ"}
                     </Link>
                   )}
                 </div>
@@ -280,8 +308,9 @@ function Queue({ items, people, reviews, help, now }: { items: Waiting[]; people
             ))}
           </ul>
           <div className="flex flex-col border-t border-border bg-surface-muted/60 sm:flex-row sm:gap-8 sm:px-7">
-            {reviews > 0 && <More href="/admin/reviews" label="طلبات الإيقاف والحذف" n={reviews} />}
-            {help > 0 && <More href="/admin/requests" label="طلبات المساعدة" n={help} className={cn(reviews > 0 && "border-t border-border sm:border-0")} />}
+            {messages > 0 && <More href="/admin/messages" label="الرسائل" n={messages} />}
+            {reviews > 0 && <More href="/admin/reviews" label="طلبات الإيقاف والحذف" n={reviews} className={cn(messages > 0 && "border-t border-border sm:border-0")} />}
+            {help > 0 && <More href="/admin/requests" label="طلبات المساعدة" n={help} className={cn(reviews + messages > 0 && "border-t border-border sm:border-0")} />}
           </div>
         </>
       )}

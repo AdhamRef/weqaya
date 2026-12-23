@@ -2,6 +2,7 @@
 import type { PrismaClient } from "@prisma/client";
 import type { NavIcon } from "@/components/app-shell/app-shell";
 import { countWaiting } from "@/lib/admin-reviews";
+import { countThreadsWaiting } from "@/lib/messages";
 
 export interface NavItem {
   href: string;
@@ -29,21 +30,23 @@ export interface AppNav {
 
 /** Admins keep the same menu everywhere, also while looking at someone's protection. */
 export async function adminNav(db: PrismaClient | null): Promise<AppNav> {
-  const [waiting, help] = db
+  const [waiting, help, messages] = db
     ? await Promise.all([
         countWaiting(db).catch(() => 0),
         db.guidedRequest.count({ where: { status: "new" } }).catch(() => 0),
+        countThreadsWaiting(db).catch(() => 0),
       ])
-    : [0, 0];
+    : [0, 0, 0];
   return {
     home: "/admin",
     subtitle: "لوحة الإدارة",
-    tabs: ["/admin", "/admin/reviews", "/admin/requests", "/admin/users"],
+    tabs: ["/admin", "/admin/messages", "/admin/reviews", "/admin/requests"],
     groups: [
       { items: [{ href: "/admin", label: "اليوم", icon: "overview", exact: true }] },
       {
         title: "ينتظرون ردك",
         items: [
+          { href: "/admin/messages", label: "الرسائل", icon: "messages", badge: messages },
           { href: "/admin/reviews", label: "الإيقاف والحذف", short: "الإيقاف", icon: "reviews", badge: waiting },
           { href: "/admin/requests", label: "طلبات المساعدة", short: "المساعدة", icon: "help", badge: help },
         ],

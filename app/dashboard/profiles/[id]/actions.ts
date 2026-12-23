@@ -110,7 +110,7 @@ export async function saveNextDnsSettings(
   if (typeof nextDnsId !== "string" || !(await canManage(nextDnsId)))
     return { ok: false };
   const user = await getCurrentUser();
-  if (user?.role === "admin") return saveProfileSettings(nextDnsId, settings);
+  if (user?.role === "admin") return saveProfileSettings(nextDnsId, settings, { mayAllow: true });
   return saveKeepingBlocks(nextDnsId, settings).catch(() => ({ ok: false }));
 }
 

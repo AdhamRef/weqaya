@@ -24,7 +24,7 @@ registerHooks({
 process.env.NEXTDNS_API_KEY = "test";
 
 /* ── Stand-ins ── */
-let profile, traffic, rows, devices, dbDown;
+let profile, traffic, rows, devices, dbDown, allowRows;
 const match = (r, w = {}) =>
   Object.entries(w).every(([k, v]) => (v && typeof v === "object" && v.in ? v.in.includes(r[k]) : r[k] === v));
 const table = (get, set) => ({
@@ -35,7 +35,7 @@ const table = (get, set) => ({
 });
 globalThis.__weqayaPrisma = {
   blockRequest: table(() => rows, (v) => { rows = v; }),
-  allowlistRequest: table(() => [], () => {}),
+  allowlistRequest: table(() => allowRows, (v) => { allowRows = v; }),
   device: table(() => devices, () => {}),
   assessment: table(() => [], () => {}),
 };
@@ -57,7 +57,7 @@ globalThis.fetch = async (url, { method, body }) => {
 };
 
 const { saveKeepingBlocks, blockStep, listBlockWaits, isCommitted } = await import("../lib/block-requests.ts");
-const { loadProfileSettings } = await import("../lib/nextdns-profile.ts");
+const { loadProfileSettings, saveProfileSettings } = await import("../lib/nextdns-profile.ts");
 const { BLOCK_WAIT_MS, formatWait } = await import("../lib/block-wait.ts");
 
 const on = (...ids) => ids.map((id) => ({ id, active: true }));
@@ -72,7 +72,7 @@ beforeEach(() => {
     denylist: on("bad.com"),
     allowlist: [],
   };
-  traffic = true; rows = []; devices = []; dbDown = false;
+  traffic = true; rows = []; devices = []; dbDown = false; allowRows = [];
 });
 
 test("a save can add blocks but not drop saved ones", async () => {
@@ -155,6 +155,27 @@ test("an outage never opens the way out", async () => {
   profile = null;
   assert.equal(await isCommitted("p1"), true);
   assert.equal((await saveKeepingBlocks("p1", {})).ok, false);
+});
+
+test("only support can open a site the filter blocks", async () => {
+  await saveKeepingBlocks("p1", { allowlist: ["porn.example"] });
+  await saveProfileSettings("p1", { allowlist: ["porn.example"] }); // the phone's route
+  traffic = false; // not even before protection is first used
+  await saveKeepingBlocks("p1", { allowlist: ["porn.example"] });
+  assert.equal(allowRows.length, 0);
+  assert.deepEqual((await load()).allowlist, []);
+
+  await saveProfileSettings("p1", { allowlist: ["clinic.example"] }, { mayAllow: true });
+  assert.deepEqual(allowRows.map((r) => r.domain), ["clinic.example"]);
+  assert.deepEqual(profile.allowlist, []); // still waits
+  allowRows[0].dueAt = new Date(Date.now() - 1);
+  await load();
+  assert.deepEqual(profile.allowlist.map((r) => r.id), ["clinic.example"]);
+  // A save by the person keeps what support opened, and may take it away.
+  await saveKeepingBlocks("p1", { allowlist: ["clinic.example", "porn.example"] });
+  assert.deepEqual((await load()).allowlist, ["clinic.example"]);
+  await saveKeepingBlocks("p1", { allowlist: [] });
+  assert.deepEqual((await load()).allowlist, []);
 });
 
 test("time left reads as Arabic", () => {
