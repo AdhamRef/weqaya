@@ -1,42 +1,50 @@
 "use client";
 
-import { useTransition } from "react";
-import { Loader2 } from "lucide-react";
+import { useOptimistic, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { HELP_STATUS, helpStatusLabel } from "@/components/admin/words";
+import { toast } from "@/components/ui/toast";
 import { updateGuidedStatus } from "@/lib/admin-actions";
 import { cn } from "@/lib/utils";
 
-const OPTIONS = [
-  { value: "new", label: "جديد" },
-  { value: "contacted", label: "تم التواصل" },
-  { value: "scheduled", label: "مجدول" },
-  { value: "done", label: "منجز" },
-];
+/** All four stages side by side: one tap moves the request. */
+export function GuidedStatus({ id, status, name }: { id: string; status: string; name: string }) {
+  const [pending, start] = useTransition();
+  const [shown, setShown] = useOptimistic(status);
+  const router = useRouter();
 
-export function GuidedStatus({ id, status }: { id: string; status: string }) {
-  const [pending, startTransition] = useTransition();
+  function move(to: string) {
+    if (to === shown) return;
+    start(async () => {
+      setShown(to);
+      const res = await updateGuidedStatus(id, to).catch(() => ({ ok: false }));
+      if (res.ok) toast(`طلب ${name}: ${helpStatusLabel(to)}`);
+      else toast("لم تتغيّر الحالة. حاول مرة أخرى.", "error");
+      router.refresh();
+    });
+  }
 
   return (
-    <div className="inline-flex items-center gap-2">
-      {pending && <Loader2 className="size-4 animate-spin text-ink-400" />}
-      <select
-        defaultValue={status}
-        disabled={pending}
-        onChange={(e) =>
-          startTransition(async () => {
-            await updateGuidedStatus(id, e.target.value);
-          })
-        }
-        className={cn(
-          "rounded-full border-2 border-border bg-white px-3 py-1.5 text-sm font-bold text-brand-700 outline-none transition-colors focus:border-teal-400",
-          pending && "opacity-60",
-        )}
-      >
-        {OPTIONS.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+    <div role="group" aria-label={`حالة طلب ${name}`} aria-busy={pending} className="grid grid-cols-4 gap-1 rounded-xl bg-ink-100 p-1">
+      {HELP_STATUS.map((s) => (
+        <button
+          key={s.value}
+          type="button"
+          aria-pressed={s.value === shown}
+          disabled={pending}
+          onClick={() => move(s.value)}
+          className={cn(
+            "min-h-11 whitespace-nowrap rounded-lg px-1.5 text-sm font-bold transition-colors sm:px-3",
+            s.value === shown
+              ? s.value === "new"
+                ? "bg-amber-100 text-amber-900 shadow-soft"
+                : "bg-white text-brand-800 shadow-soft"
+              : "text-ink-600 hover:bg-white/60 hover:text-brand-700",
+          )}
+        >
+          {s.label}
+        </button>
+      ))}
     </div>
   );
 }

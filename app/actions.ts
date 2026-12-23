@@ -146,10 +146,11 @@ export interface GuidedRequestInput {
   assessmentId?: string;
 }
 
+const HELP_NOT_SAVED = "لم يصلنا طلبك بسبب مشكلة عندنا. انتظر دقيقة ثم أرسله مرة أخرى.";
+
 /**
- * Submit a request for a human to complete the setup. Validated, then
- * persisted best-effort. Returns ok:true even without a DB so the user still
- * gets a confirmation — the vision's promise is that no one is left stuck.
+ * Submit a request for a human to complete the setup. It says "received" only
+ * when it was really saved: otherwise the person waits for a call nobody will make.
  */
 export async function requestGuidedHelp(
   input: GuidedRequestInput,
@@ -165,7 +166,7 @@ export async function requestGuidedHelp(
 
   const known = new Set(PROVIDERS.map((p) => p.id));
   const db = getDb();
-  if (!db) return { ok: true, persisted: false };
+  if (!db) return { ok: false, persisted: false, error: HELP_NOT_SAVED };
 
   try {
     await db.guidedRequest.create({
@@ -184,8 +185,8 @@ export async function requestGuidedHelp(
       },
     });
     return { ok: true, persisted: true };
-  } catch {
-    // Persistence failed but we never leave the user stuck.
-    return { ok: true, persisted: false };
+  } catch (e) {
+    console.error("requestGuidedHelp: saving failed", e instanceof Error ? e.message : e);
+    return { ok: false, persisted: false, error: HELP_NOT_SAVED };
   }
 }

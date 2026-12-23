@@ -1,0 +1,108 @@
+/** What the signed-in menu holds, for admins and for everyone else. */
+import type { PrismaClient } from "@prisma/client";
+import type { NavIcon } from "@/components/app-shell/app-shell";
+import { countWaiting } from "@/lib/admin-reviews";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  /** A shorter name for the phone's tabs. */
+  short?: string;
+  icon: NavIcon;
+  /** People waiting there. Shown only above zero. */
+  badge?: number;
+  /** Only this exact address, not the pages under it. */
+  exact?: boolean;
+  /** Other addresses that belong to this item. */
+  also?: string[];
+  /** The phone tab to light up when this item has none of its own. */
+  under?: string;
+}
+
+export interface AppNav {
+  home: string;
+  subtitle: string;
+  groups: { title?: string; items: NavItem[] }[];
+  /** Up to four addresses for the phone's tabs. */
+  tabs: string[];
+}
+
+/** Admins keep the same menu everywhere, also while looking at someone's protection. */
+export async function adminNav(db: PrismaClient | null): Promise<AppNav> {
+  const [waiting, help] = db
+    ? await Promise.all([
+        countWaiting(db).catch(() => 0),
+        db.guidedRequest.count({ where: { status: "new" } }).catch(() => 0),
+      ])
+    : [0, 0];
+  return {
+    home: "/admin",
+    subtitle: "لوحة الإدارة",
+    tabs: ["/admin", "/admin/reviews", "/admin/requests", "/admin/users"],
+    groups: [
+      { items: [{ href: "/admin", label: "اليوم", icon: "overview", exact: true }] },
+      {
+        title: "ينتظرون ردك",
+        items: [
+          { href: "/admin/reviews", label: "الإيقاف والحذف", short: "الإيقاف", icon: "reviews", badge: waiting },
+          { href: "/admin/requests", label: "طلبات المساعدة", short: "المساعدة", icon: "help", badge: help },
+        ],
+      },
+      {
+        title: "الناس والحماية",
+        items: [
+          { href: "/admin/users", label: "المستخدمون", icon: "users" },
+          { href: "/admin/profiles", label: "ملفات الحماية", icon: "shield", also: ["/dashboard/profiles"] },
+          { href: "/admin/beneficiaries", label: "المستفيدون", icon: "people" },
+        ],
+      },
+      {
+        items: [
+          { href: "/dashboard", label: "حماياتي", icon: "home", exact: true },
+          { href: "/dashboard/account", label: "حسابي", icon: "account", also: ["/account/delete"] },
+        ],
+      },
+    ],
+  };
+}
+
+export async function userNav(db: PrismaClient | null, userId: string): Promise<AppNav> {
+  const rows = db
+    ? await db.assessment
+        .findMany({
+          where: { userId, nextDnsId: { not: null } },
+          orderBy: { createdAt: "desc" },
+          select: { nextDnsId: true, profileName: true, beneficiaryName: true },
+        })
+        .catch(() => [])
+    : [];
+  return {
+    home: "/dashboard",
+    subtitle: "حماية من تحب",
+    tabs: ["/dashboard", "/start", "/help", "/dashboard/account"],
+    groups: [
+      { items: [{ href: "/dashboard", label: "حماياتي", icon: "home", exact: rows.length > 1, also: rows.length > 1 ? [] : ["/dashboard/profiles"] }] },
+      {
+        title: "من تحميهم",
+        items: [
+          // With a single one, «حماياتي» already opens it.
+          ...(rows.length > 1
+            ? rows.map((r): NavItem => ({
+                href: `/dashboard/profiles/${r.nextDnsId}`,
+                label: r.beneficiaryName || r.profileName || "الحماية",
+                icon: "shield",
+                under: "/dashboard",
+              }))
+            : []),
+          { href: "/start", label: "أضف حماية", short: "أضف", icon: "add" },
+        ],
+      },
+      {
+        items: [
+          { href: "/help", label: "المساعدة", icon: "help" },
+          { href: "/dashboard/account", label: "حسابي", icon: "account", also: ["/account/delete"] },
+        ],
+      },
+    ],
+  };
+}

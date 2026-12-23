@@ -1,67 +1,68 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, ShieldCheck, ShieldOff } from "lucide-react";
+import { ShieldCheck, ShieldOff } from "lucide-react";
 import { setUserRole } from "@/app/admin/actions";
+import { btn } from "@/components/app-ui/kit";
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { toast } from "@/components/ui/toast";
-import { cn } from "@/lib/utils";
 
-/** Grant/revoke admin rights for a user (hidden for your own account). */
-export function RoleToggle({
-  userId,
-  role,
-  isSelf,
-}: {
-  userId: string;
-  role: "user" | "admin";
-  isSelf: boolean;
-}) {
+/** Grant or revoke admin rights (never for your own account), after a question. */
+export function RoleToggle({ userId, name, role, isSelf }: { userId: string; name: string; role: "user" | "admin"; isSelf: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
   const isAdmin = role === "admin";
 
   if (isSelf) {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-600">
-        <ShieldCheck className="size-4" />
-        أنت (مدير)
-      </span>
-    );
+    return <p className="text-sm leading-6 text-ink-600">هذا حسابك. لا يمكنك إزالة صلاحياتك عن نفسك.</p>;
   }
 
-  function toggle() {
+  function change() {
+    setError(null);
     start(async () => {
-      const res = await setUserRole(userId, isAdmin ? "user" : "admin");
-      if (res.ok) {
-        toast(isAdmin ? "تمت إزالة صلاحية الإدارة" : "تم منح صلاحية الإدارة");
-        router.refresh();
-      } else {
-        toast(res.error ?? "تعذّر تحديث الصلاحية");
-      }
+      const res = await setUserRole(userId, isAdmin ? "user" : "admin").catch(() => ({
+        ok: false,
+        error: "تعذّر الاتصال. حاول مرة أخرى.",
+      }));
+      if (!res.ok) return setError(res.error ?? "تعذّر تحديث الصلاحية.");
+      toast(isAdmin ? "تمت إزالة صلاحية الإدارة" : "تم منح صلاحية الإدارة");
+      setOpen(false);
+      router.refresh();
     });
   }
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      disabled={pending}
-      className={cn(
-        "inline-flex items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-bold transition-colors disabled:opacity-60",
-        isAdmin
-          ? "border-amber-200 bg-white text-amber-600 hover:bg-amber-50"
-          : "border-brand-200 bg-white text-brand-600 hover:bg-brand-50",
-      )}
-    >
-      {pending ? (
-        <Loader2 className="size-4 animate-spin" />
-      ) : isAdmin ? (
-        <ShieldOff className="size-4" />
-      ) : (
-        <ShieldCheck className="size-4" />
-      )}
-      {isAdmin ? "إزالة صلاحية الإدارة" : "ترقية إلى مدير"}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setError(null);
+          setOpen(true);
+        }}
+        className={btn("outline", "w-full")}
+      >
+        {isAdmin ? <ShieldOff className="size-4.5" /> : <ShieldCheck className="size-4.5" />}
+        {isAdmin ? "إزالة صلاحية الإدارة" : "اجعله مديرًا"}
+      </button>
+      <ConfirmDialog
+        open={open}
+        pending={pending}
+        error={error}
+        tone={isAdmin ? "danger" : "primary"}
+        icon={isAdmin ? ShieldOff : ShieldCheck}
+        title={isAdmin ? `إزالة صلاحية الإدارة من ${name}؟` : `منح ${name} صلاحية الإدارة؟`}
+        message={
+          isAdmin
+            ? "لن يفتح لوحة الإدارة بعد الآن. حسابه وحماياته تبقى كما هي."
+            : "سيرى كل المستخدمين وأرقامهم، ويردّ على طلباتهم، ويستطيع حذف الحمايات والحسابات. امنحها لمن تثق به فقط."
+        }
+        confirmLabel={isAdmin ? "أزل الصلاحية" : "امنحه الصلاحية"}
+        onConfirm={change}
+        onCancel={() => setOpen(false)}
+      />
+    </>
   );
 }

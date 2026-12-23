@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getCurrentUser } from "@/lib/auth";
 import { Questionnaire } from "@/components/questionnaire/questionnaire";
 
 export const metadata: Metadata = {
@@ -8,6 +9,6 @@ export const metadata: Metadata = {
     "أجب عن أسئلة بسيطة سريعة لنجهّز لك أفضل حماية لعائلتك من المحتوى الضار.",
 };
 
-export default function StartPage() {
-  return <Questionnaire />;
+export default async function StartPage() {
+  return <Questionnaire signedIn={Boolean(await getCurrentUser())} />;
 }

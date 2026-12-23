@@ -1,0 +1,31 @@
+# Dashboard: design and behaviour
+
+Covers every signed-in page: `/dashboard/*` (people who protect a home) and `/admin/*` (us).
+The app's rules in `vpn-app/DESIGN.md` apply here too: same shield, same words, same promises.
+
+## Direction: "safe home, clear desk"
+A navy side menu with the faint star lattice frames calm white pages on a cool canvas.
+Navy is the frame and the one hero. Everything else is white, quiet and quick to read.
+
+- **User pages answer "is everyone safe?" first.** Then "what do I do now?". Numbers come third.
+- **Admin pages answer "who is waiting for me?" first.** Lists of people, then figures.
+- One primary button per view. Gold (amber) means "waiting for you". Red is only for deleting, refusing and failures.
+- State is words + dot or icon, never colour alone (`Pill`).
+- One hero per page at most. No gradient on anything else, no blurred blobs, no icon above every number.
+- No card inside a card. Group with space and hairlines.
+
+## Words
+Plain warm Arabic, short sentences, no jargon: not «ملف NextDNS», «استعلام», «DNS», «هارت بيت» on user pages.
+Counts and dates in Arabic digits (`num`, `fmtDate`, `timeSince`). Phone numbers, site names and codes in Latin, `dir="ltr"`.
+Never claim that nobody can see what is browsed: site names are processed by the filtering service.
+Nothing invented: every number on a page comes from the data.
+
+## Building
+- Shared parts: `components/app-ui/kit.tsx`. Use them before writing new markup.
+- Frame: `components/app-shell/app-shell.tsx`. Menu contents: `lib/app-nav.ts`.
+- Pinned bars sit on `bottom: var(--app-bottom)` and start after `var(--app-side)`.
+- Body text at least `text-sm`, `ink-500` or darker on white. Touch targets at least 44px (`min-h-11`).
+- Lists of people are rows that open, not tables that scroll sideways on a phone.
+- Every list has an empty state that says why it's empty. A failed load never looks like an empty list.
+- Motion: 150–300ms on hover and opening only.
+- Works at 360px wide, and with right-to-left layout (`ps/pe/ms/me/inset-s`, never `left/right`).

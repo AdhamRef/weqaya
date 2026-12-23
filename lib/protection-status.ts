@@ -85,11 +85,12 @@ function arCount(
 ): string {
   if (n === 1) return one;
   if (n === 2) return two;
-  if (n >= 3 && n <= 10) return `${n} ${few}`;
-  return `${n} ${many}`;
+  const digits = n.toLocaleString("ar-EG");
+  if (n >= 3 && n <= 10) return `${digits} ${few}`;
+  return `${digits} ${many}`;
 }
 
-/** Human, timezone-independent "how long ago" in Arabic, e.g. "منذ 3 ساعات". */
+/** Human, timezone-independent "how long ago" in Arabic, e.g. "منذ ٣ ساعات". */
 export function timeSince(iso: string | null, now: number): string | null {
   if (!iso) return null;
   const t = Date.parse(iso);
@@ -108,9 +109,9 @@ export function timeSince(iso: string | null, now: number): string | null {
   return "منذ " + arCount(d, "يوم", "يومين", "أيام", "يومًا");
 }
 
-/** Thousands-separated count for the stats tiles (kept in Latin digits). */
+/** Thousands-separated count for the stats tiles in Arabic digits. */
 export function formatCount(n: number): string {
-  return n.toLocaleString("en-US");
+  return n.toLocaleString("ar-EG");
 }
 
 /** Current epoch ms. Wrapped so server components can read "now" for relative

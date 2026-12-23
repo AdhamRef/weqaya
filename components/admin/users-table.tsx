@@ -1,150 +1,114 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
-import {
-  Search,
-  ShieldCheck,
-  ChevronLeft,
-  Users as UsersIcon,
-} from "lucide-react";
-import { fmtDate, type AdminUserRow } from "@/components/admin/types";
-import { cn } from "@/lib/utils";
+import { ChevronLeft, Users as UsersIcon } from "lucide-react";
+import { FilterTabs, NoMatch, SearchBox, SortSelect, useAddressState, usePaged } from "@/components/admin/list-tools";
+import type { AdminUserRow } from "@/components/admin/types";
+import { matcher, protectionCount } from "@/components/admin/words";
+import { Avatar, Empty, Panel, PhoneText, Pill } from "@/components/app-ui/kit";
+
+const SHOW: Record<string, (u: AdminUserRow) => boolean> = {
+  all: () => true,
+  none: (u) => u.role === "user" && u.profiles === 0,
+  new: (u) => u.isNew,
+  admins: (u) => u.role === "admin",
+};
+const SORTS: Record<string, (a: AdminUserRow, b: AdminUserRow) => number> = {
+  newest: (a, b) => b.joinedAt - a.joinedAt,
+  oldest: (a, b) => a.joinedAt - b.joinedAt,
+  name: (a, b) => a.name.localeCompare(b.name, "ar"),
+  most: (a, b) => b.profiles - a.profiles || b.joinedAt - a.joinedAt,
+};
+const DEFAULTS = { q: "", show: "all", sort: "newest" };
 
 export function UsersTable({ users }: { users: AdminUserRow[] }) {
-  const [q, setQ] = useState("");
+  const [{ q, show, sort }, set] = useAddressState(DEFAULTS);
 
-  const filtered = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return users;
-    return users.filter(
-      (u) =>
-        u.name.toLowerCase().includes(needle) ||
-        u.phone.toLowerCase().includes(needle),
-    );
+  const found = useMemo(() => {
+    const match = matcher(q);
+    return users.filter((u) => match({ texts: [u.name], phones: [u.phone] }));
   }, [q, users]);
+  const list = useMemo(
+    () => found.filter(SHOW[show] ?? SHOW.all).sort(SORTS[sort] ?? SORTS.newest),
+    [found, show, sort],
+  );
+  const page = usePaged(list, `${q}|${show}|${sort}`);
+  const tab = (value: string, label: string) => ({ value, label, count: found.filter(SHOW[value]).length });
 
   return (
-    <div className="rounded-3xl border border-border bg-white shadow-soft">
-      {/* Toolbar */}
-      <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="relative w-full sm:max-w-xs">
-          <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="ابحث بالاسم أو رقم الهاتف…"
-            className="w-full rounded-xl border-2 border-border bg-surface-muted py-2.5 pe-4 ps-9 text-sm text-brand-800 outline-none transition-colors placeholder:text-ink-300 focus:border-teal-400 focus:bg-white"
-          />
-        </div>
-        <span className="text-sm font-bold text-ink-400">
-          <span className="font-latin">{filtered.length}</span> من{" "}
-          <span className="font-latin">{users.length}</span> مستخدم
-        </span>
+    <div className="space-y-4">
+      <div className="flex gap-2.5">
+        <SearchBox label="الاسم أو رقم الموبايل" value={q} onChange={(q) => set({ q })} className="min-w-0 flex-1 sm:max-w-md" />
+        <SortSelect
+          value={sort}
+          onChange={(sort) => set({ sort })}
+          items={[
+            { value: "newest", label: "الأحدث" },
+            { value: "oldest", label: "الأقدم" },
+            { value: "name", label: "الاسم" },
+            { value: "most", label: "الأكثر حماية" },
+          ]}
+        />
       </div>
-
-      {filtered.length === 0 ? (
-        <p className="p-10 text-center text-sm text-ink-400">لا يوجد مستخدمون مطابقون.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-160 text-right">
-            <thead>
-              <tr className="border-b border-border text-xs font-bold text-ink-400">
-                <Th>المستخدم</Th>
-                <Th>الصلاحية</Th>
-                <Th center>ملفات الحماية</Th>
-                <Th center>مفعّلة</Th>
-                <Th>انضمّ</Th>
-                <Th> </Th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((u) => (
-                <tr
-                  key={u.id}
-                  className="group border-b border-border/70 transition-colors last:border-0 hover:bg-brand-50/40"
-                >
-                  <td className="px-4 py-3.5">
-                    <Link href={`/admin/users/${u.id}`} className="flex items-center gap-3">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand-500 to-teal-400 text-sm font-extrabold text-white">
-                        {u.name.trim().charAt(0) || "؟"}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate font-bold text-brand-800">
-                          {u.name}
-                        </span>
-                        <span className="block font-latin text-xs text-ink-400" dir="ltr">
-                          {u.phone}
-                        </span>
-                      </span>
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3.5">
-                    {u.role === "admin" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-extrabold text-amber-700">
-                        <ShieldCheck className="size-3.5" />
-                        مدير
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-bold text-ink-500">
-                        مستخدم
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3.5 text-center">
-                    <span className="font-latin text-lg font-extrabold text-brand-800">
-                      {u.profiles}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3.5 text-center">
-                    <span
-                      className={cn(
-                        "font-latin text-lg font-extrabold",
-                        u.activated > 0 ? "text-mint-600" : "text-ink-300",
-                      )}
-                    >
-                      {u.activated}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-sm text-ink-500">
-                    {fmtDate(u.createdAt)}
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <Link
-                      href={`/admin/users/${u.id}`}
-                      className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-bold text-brand-600 transition-colors hover:bg-brand-50"
-                    >
-                      عرض
-                      <ChevronLeft className="size-4" />
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <FilterTabs
+        label="تصفية المستخدمين"
+        value={SHOW[show] ? show : "all"}
+        onChange={(show) => set({ show })}
+        items={[tab("all", "الكل"), tab("none", "بدون حماية"), tab("new", "جدد هذا الأسبوع"), tab("admins", "المديرون")]}
+      />
+      <Panel flush>
+        {list.length === 0 ? (
+          <NoMatch what="لا يوجد مستخدم بهذه المواصفات" onReset={() => set(DEFAULTS)} />
+        ) : (
+          <ul className="divide-y divide-border">
+            {page.rows.map((u) => (
+              <li key={u.id}>
+                <UserLink u={u} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {page.more}
+      </Panel>
     </div>
   );
 }
 
-function Th({ children, center }: { children: React.ReactNode; center?: boolean }) {
+/** The whole row opens the person. */
+export function UserLink({ u }: { u: Pick<AdminUserRow, "id" | "name" | "phone" | "role" | "joined" | "profiles"> }) {
   return (
-    <th className={cn("px-4 py-3 font-bold", center ? "text-center" : "text-right")}>
-      {children}
-    </th>
+    <Link
+      href={`/admin/users/${u.id}`}
+      className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface-muted focus-visible:-outline-offset-2 sm:px-5"
+    >
+      <Avatar name={u.name} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span className="truncate font-bold text-brand-800">{u.name}</span>
+          {u.role === "admin" && (
+            <Pill tone="info" dot={false}>
+              مدير
+            </Pill>
+          )}
+        </span>
+        <span className="flex flex-col items-start gap-x-3 text-sm leading-6 text-ink-600 sm:flex-row">
+          <PhoneText phone={u.phone} />
+          <span>{u.joined}</span>
+        </span>
+      </span>
+      {(u.role === "user" || u.profiles > 0) && <Pill dot={false}>{protectionCount(u.profiles)}</Pill>}
+      <ChevronLeft className="hidden size-5 shrink-0 text-ink-400 transition-transform group-hover:-translate-x-0.5 sm:block" />
+    </Link>
   );
 }
 
-/** Empty-state helper exported for reuse by the users page. */
 export function UsersEmpty() {
   return (
-    <div className="rounded-3xl border border-border bg-white p-12 text-center shadow-soft">
-      <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-500">
-        <UsersIcon className="size-7" />
-      </span>
-      <p className="mt-4 font-bold text-brand-800">لا يوجد مستخدمون بعد</p>
-      <p className="mt-1 text-sm text-ink-500">سيظهر المستخدمون هنا بمجرد تسجيلهم.</p>
-    </div>
+    <Panel flush>
+      <Empty icon={UsersIcon} title="لا يوجد مستخدمون بعد">
+        يظهر هنا كل من ينشئ حسابًا من الموقع أو التطبيق.
+      </Empty>
+    </Panel>
   );
 }

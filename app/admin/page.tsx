@@ -1,292 +1,311 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  Users,
-  ClipboardCheck,
-  ShieldCheck,
-  Headset,
-  Database,
-  HeartHandshake,
-  ChevronLeft,
-  Hourglass,
-} from "lucide-react";
-import { countWaiting } from "@/lib/admin-reviews";
+import { ChevronLeft, CircleAlert, ShieldCheck, Users } from "lucide-react";
+import { DbNotice } from "@/components/admin/db-notice";
+import { fmtDate } from "@/components/admin/types";
+import { UserLink } from "@/components/admin/users-table";
+import { counted, devicesLabel, helpGreeting, PEOPLE, timeLabel } from "@/components/admin/words";
+import { btn, ContactButtons, Empty, Notice, num, PageHeader, Panel, PhoneText, Pill, Stat } from "@/components/app-ui/kit";
+import { listReviews } from "@/lib/admin-reviews";
+import { nowMs, timeSince } from "@/lib/protection-status";
 import { getDb } from "@/lib/prisma";
 import { BLOCK_LABELS, type BlockCategory } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "لوحة الإدارة" };
+export const metadata: Metadata = { title: "اليوم" };
 
-const STATUS_LABELS: Record<string, string> = {
-  new: "جديد",
-  contacted: "تم التواصل",
-  scheduled: "مجدول",
-  done: "منجز",
-};
+const WEEK = 7 * 24 * 3600_000;
+const QUEUE_LIMIT = 8;
 
-export default async function AdminOverviewPage() {
+/** Null means "we couldn't tell", which must never read as zero. */
+const load = <T,>(what: string, query: Promise<T>): Promise<T | null> =>
+  query.catch((err) => {
+    console.error(`admin today, ${what}:`, err);
+    return null;
+  });
+
+export default async function AdminTodayPage() {
   const db = getDb();
   if (!db) return <DbNotice />;
 
-  const [
-    users,
-    assessments,
-    activated,
-    newRequests,
-    beneficiaries,
-    reviews,
-    recentReqs,
-    recentRows,
-  ] = await Promise.all([
-    db.user.count().catch(() => 0),
-    db.assessment.count().catch(() => 0),
-    db.assessment.count({ where: { activated: true } }).catch(() => 0),
-    db.guidedRequest.count({ where: { status: "new" } }).catch(() => 0),
-    db.beneficiary.count().catch(() => 0),
-    countWaiting(db).catch(() => 0),
-    db.guidedRequest
-      .findMany({ orderBy: { createdAt: "desc" }, take: 6 })
-      .catch(() => []),
-    db.assessment
-      .findMany({ orderBy: { createdAt: "desc" }, take: 500 })
-      .catch(() => []),
+  const [reviews, help, users, protections, asked] = await Promise.all([
+    load("reviews", listReviews(db, { status: "pending" })),
+    load("help", db.guidedRequest.findMany({ where: { status: "new" }, orderBy: { createdAt: "asc" }, take: 200 })),
+    load(
+      "users",
+      db.user.findMany({ orderBy: { createdAt: "desc" }, select: { id: true, name: true, phone: true, role: true, createdAt: true } }),
+    ),
+    load("protections", db.assessment.findMany({ where: { nextDnsId: { not: null } }, select: { userId: true } })),
+    load("asked", db.assessment.findMany({ orderBy: { createdAt: "desc" }, take: 500, select: { block: true } })),
   ]);
+  const now = nowMs();
 
-  // Block-category demand across recent assessments (what people ask to block).
-  const blockDemand = new Map<string, number>();
-  for (const r of recentRows) {
-    for (const b of r.block) blockDemand.set(b, (blockDemand.get(b) ?? 0) + 1);
-  }
-  const topBlocks = [...blockDemand.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6);
+  // One queue, whoever has waited longest first.
+  const queue: Waiting[] = [
+    ...(reviews ?? []).map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      name: r.user?.name ?? "حساب محذوف",
+      phone: r.user?.phone ?? "",
+      note: r.details || r.reason,
+      quoted: Boolean(r.details),
+      at: r.createdAt,
+    })),
+    ...(help ?? []).map((g) => ({
+      id: g.id,
+      kind: "help" as const,
+      name: g.name,
+      phone: g.phone,
+      note: [devicesLabel(g.devices), g.preferredTime && `يناسبه الاتصال: ${timeLabel(g.preferredTime)}`].filter(Boolean).join("، "),
+      quoted: false,
+      at: g.createdAt.toISOString(),
+    })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  // One person may have asked for two things.
+  const people = new Set(queue.map((w) => w.phone || w.id)).size;
+  const blind = reviews === null || help === null;
 
-  const activationRate =
-    assessments > 0 ? Math.round((activated / assessments) * 100) : 0;
+  const byUser = new Map<string, number>();
+  for (const { userId } of protections ?? []) if (userId) byUser.set(userId, (byUser.get(userId) ?? 0) + 1);
+  const fresh = users?.filter((u) => now - u.createdAt.getTime() < WEEK).length;
+  const bare = users && protections ? users.filter((u) => u.role !== "admin" && !byUser.has(u.id)).length : null;
+
+  const demand = new Map<string, number>();
+  for (const r of asked ?? []) for (const b of r.block) demand.set(b, (demand.get(b) ?? 0) + 1);
+  const topBlocks = [...demand].sort((a, b) => b[1] - a[1]).slice(0, 6);
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-extrabold text-brand-800 sm:text-3xl">
-          لوحة الإدارة
-        </h1>
-        <p className="mt-1 text-ink-500">القلب التشغيلي لمنصة وقاية.</p>
-      </div>
+    <>
+      <PageHeader
+        title="اليوم"
+        desc={new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long" }).format(now)}
+      />
 
-      {/* Someone is waiting for a decision: before any number. */}
-      {reviews > 0 && (
-        <Link
-          href="/admin/reviews"
-          className="group flex items-center gap-4 rounded-3xl border border-amber-200 bg-amber-50 p-5 transition-colors hover:bg-amber-100"
-        >
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-400 text-brand-900">
-            <Hourglass className="size-6" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-extrabold text-brand-800">
-              طلبات إيقاف أو حذف تنتظر ردك: {reviews.toLocaleString("ar-EG")}
-            </span>
-            <span className="block text-sm leading-6 text-ink-700">
-              لا يستطيع أصحابها إيقاف الحماية قبل ردك.
-            </span>
-          </span>
-          <ChevronLeft className="size-5 shrink-0 text-amber-700 transition-transform group-hover:-translate-x-1" />
-        </Link>
-      )}
+      <div className="space-y-6 sm:space-y-8">
+        {blind && (
+          <Notice
+            tone="bad"
+            icon={CircleAlert}
+            title={
+              reviews === null && help === null
+                ? "تعذّر تحميل قائمة المنتظرين"
+                : reviews === null
+                  ? "تعذّر تحميل طلبات الإيقاف والحذف"
+                  : "تعذّر تحميل طلبات المساعدة"
+            }
+            action={
+              // A plain link on purpose: it asks the server again.
+              <a href="/admin" className={btn("outline")}>
+                أعد المحاولة
+              </a>
+            }
+          >
+            قد يكون هناك من ينتظرك ولا يظهر هنا.
+          </Notice>
+        )}
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <Stat icon={ClipboardCheck} label="التقييمات" value={assessments} tone="brand" />
-        <Stat
-          icon={ShieldCheck}
-          label="تفعيلات مكتملة"
-          value={activated}
-          hint={`${activationRate}% معدل التفعيل`}
-          tone="mint"
-        />
-        <Stat icon={Headset} label="طلبات مساعدة جديدة" value={newRequests} tone="teal" />
-        <Stat icon={Users} label="المستخدمون" value={users} tone="brand" />
-        <Stat
-          icon={HeartHandshake}
-          label="المستفيدون"
-          value={beneficiaries}
-          tone="teal"
-        />
-      </div>
+        {(queue.length > 0 || !blind) && <Queue items={queue} people={people} reviews={reviews?.length ?? 0} help={help?.length ?? 0} now={now} />}
 
-      {/* Management shortcuts */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <ManageCard
-          href="/admin/users"
-          icon={Users}
-          title="إدارة المستخدمين"
-          desc="استعرض كل المستخدمين وملفات الحماية التي يملكونها، وتحكّم بالصلاحيات."
-          tone="brand"
-        />
-        <ManageCard
-          href="/admin/profiles"
-          icon={ShieldCheck}
-          title="إدارة ملفات الحماية"
-          desc="كل ملفات NextDNS: التحليلات، الإعدادات، والحذف الفردي أو الجماعي."
-          tone="mint"
-        />
-      </div>
+        <section aria-label="أرقام" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <Stat label="المستخدمون" value={figure(users?.length)} hint={users ? "كل من أنشأ حسابًا" : MISSING} href="/admin/users" />
+          <Stat
+            label="جدد هذا الأسبوع"
+            value={figure(fresh)}
+            hint={users ? "سجّلوا في آخر ٧ أيام" : MISSING}
+            href="/admin/users?show=new"
+          />
+          <Stat
+            label="الحمايات"
+            value={figure(protections?.length)}
+            hint={!protections ? MISSING : protections.length === 0 ? "لم يجهّز أحد حماية بعد" : `جهّزها ${counted(byUser.size, PEOPLE)}`}
+            href="/admin/profiles"
+          />
+          <Stat
+            label="بدون حماية"
+            value={figure(bare)}
+            hint={bare === null ? MISSING : "سجّلوا ولم يجهّزوا حماية"}
+            href="/admin/users?show=none"
+          />
+        </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Recent guided requests */}
-        <div className="rounded-3xl border border-border bg-white p-6 shadow-soft">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-extrabold text-brand-800">أحدث طلبات المساعدة</h2>
-            <Link
-              href="/admin/requests"
-              className="text-sm font-bold text-brand-600 hover:text-brand-700"
-            >
-              عرض الكل
-            </Link>
-          </div>
-          {recentReqs.length === 0 ? (
-            <Empty text="لا توجد طلبات بعد." />
-          ) : (
-            <ul className="mt-4 divide-y divide-border">
-              {recentReqs.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-3 py-3">
-                  <div>
-                    <div className="font-bold text-brand-800">{r.name}</div>
-                    <div className="font-latin text-sm text-ink-400" dir="ltr">
-                      {r.phone}
-                    </div>
-                  </div>
-                  <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-600">
-                    {STATUS_LABELS[r.status] ?? r.status}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Block-category demand */}
-        <div className="rounded-3xl border border-border bg-white p-6 shadow-soft">
-          <h2 className="text-lg font-extrabold text-brand-800">
-            أكثر الفئات طلبًا للحجب
-          </h2>
-          {topBlocks.length === 0 ? (
-            <Empty text="لا توجد بيانات بعد." />
-          ) : (
-            <ul className="mt-4 space-y-3">
-              {topBlocks.map(([id, count]) => {
-                const pct = Math.round((count / recentRows.length) * 100);
-                return (
-                  <li key={id}>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-bold text-brand-800">
-                        {BLOCK_LABELS[id as BlockCategory] ?? id}
-                      </span>
-                      <span className="font-latin text-ink-400">{count}</span>
-                    </div>
-                    <div className="mt-1.5 h-2 rounded-full bg-ink-100">
-                      <div
-                        className="h-full rounded-full bg-linear-to-l from-mint-300 to-teal-400"
-                        style={{ width: `${pct}%` }}
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <Panel
+            flush
+            title="أحدث المسجّلين"
+            action={
+              <Link href="/admin/users" className="-my-2 inline-flex min-h-11 items-center text-sm font-bold text-brand-600 hover:underline">
+                كل المستخدمين
+              </Link>
+            }
+          >
+            {!users ? (
+              <Failed />
+            ) : users.length === 0 ? (
+              <Empty icon={Users} title="لا يوجد مستخدمون بعد" />
+            ) : (
+              <ul className="divide-y divide-border border-t border-border">
+                {users.slice(0, 5).map((u) => (
+                  <li key={u.id}>
+                    {protections ? (
+                      <UserLink
+                        u={{
+                          id: u.id,
+                          name: u.name,
+                          phone: u.phone,
+                          role: u.role === "admin" ? "admin" : "user",
+                          joined: timeSince(u.createdAt.toISOString(), now) ?? fmtDate(u.createdAt.toISOString()),
+                          profiles: byUser.get(u.id) ?? 0,
+                        }}
                       />
+                    ) : (
+                      <Link href={`/admin/users/${u.id}`} className="block px-5 py-4 font-bold text-brand-800 hover:bg-surface-muted">
+                        {u.name}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
+          <Panel
+            title="أكثر ما يطلبون حجبه"
+            desc={asked && topBlocks.length > 0 ? `من اختيارات الناس في آخر ${counted(asked.length, TIMES)}` : undefined}
+          >
+            {!asked ? (
+              <Failed />
+            ) : topBlocks.length === 0 ? (
+              <p className="py-6 text-center text-ink-600">لم يختر أحد شيئًا بعد.</p>
+            ) : (
+              <ul className="space-y-4">
+                {topBlocks.map(([id, n]) => (
+                  <li key={id}>
+                    <div className="flex items-baseline justify-between gap-3 text-sm">
+                      <span className="font-bold text-brand-800">{BLOCK_LABELS[id as BlockCategory] ?? id}</span>
+                      <span className="shrink-0 text-ink-600">{counted(n, TIMES)}</span>
+                    </div>
+                    <div aria-hidden className="mt-1.5 h-2 rounded-full bg-ink-100">
+                      <div className="h-full rounded-full bg-teal-400" style={{ width: `${(n / asked.length) * 100}%` }} />
                     </div>
                   </li>
-                );
-              })}
-            </ul>
-          )}
+                ))}
+              </ul>
+            )}
+          </Panel>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: number;
-  hint?: string;
-  tone: "brand" | "mint" | "teal";
-}) {
-  const toneClass =
-    tone === "mint"
-      ? "bg-mint-100 text-mint-700"
-      : tone === "teal"
-        ? "bg-teal-100 text-teal-700"
-        : "bg-brand-50 text-brand-600";
+const MISSING = "تعذّر التحميل";
+const TIMES = { one: "مرة واحدة", two: "مرتين", few: "مرات", many: "مرة" };
+const figure = (n: number | null | undefined) => (n === null || n === undefined ? "—" : num(n));
+
+interface Waiting {
+  id: string;
+  kind: "stop" | "delete" | "help";
+  name: string;
+  phone: string;
+  note: string;
+  /** Their own words, not a choice from our list. */
+  quoted: boolean;
+  at: string;
+}
+
+const KIND = {
+  stop: { label: "إيقاف الحماية", tone: "wait" },
+  delete: { label: "حذف الحساب", tone: "bad" },
+  help: { label: "مساعدة", tone: "info" },
+} as const;
+
+/** The page's one hero: how many people wait, then the people. */
+function Queue({ items, people, reviews, help, now }: { items: Waiting[]; people: number; reviews: number; help: number; now: number }) {
+  const first = items[0];
+  const shown = items.slice(0, QUEUE_LIMIT);
   return (
-    <div className="rounded-3xl border border-border bg-white p-5 shadow-soft">
-      <span className={"flex size-11 items-center justify-center rounded-2xl " + toneClass}>
-        <Icon className="size-6" />
-      </span>
-      <div className="mt-4 font-latin text-3xl font-extrabold text-brand-800">
-        {value}
+    <section aria-label="من ينتظر ردك" className="overflow-hidden rounded-2xl border border-border bg-white shadow-soft">
+      <div className="relative bg-brand-800 px-5 py-6 text-white sm:px-7 sm:py-7">
+        <div className="bg-stars pointer-events-none absolute inset-0" />
+        {first ? (
+          <div className="relative">
+            <h2 className="text-2xl font-extrabold leading-tight sm:text-3xl">
+              {counted(people, PEOPLE)} {people === 1 ? "ينتظر" : people === 2 ? "ينتظران" : "ينتظرون"} ردك
+            </h2>
+            <p className="mt-2 leading-7 text-brand-100">
+              {people === 1 ? "" : "الأطول انتظارًا: "}
+              {first.name}، {timeSince(first.at, now)}.
+              {reviews > 0 && " من طلب الإيقاف أو الحذف لا يتغيّر شيء عنده قبل ردك."}
+            </p>
+          </div>
+        ) : (
+          <div className="relative flex items-center gap-4">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-mint-300 text-brand-900">
+              <ShieldCheck className="size-7" />
+            </span>
+            <div>
+              <h2 className="text-xl font-extrabold sm:text-2xl">لا أحد ينتظر ردك الآن</h2>
+              <p className="mt-1 leading-7 text-brand-100">من يطلب إيقاف الحماية أو حذف حسابه أو المساعدة، يظهر هنا أولًا.</p>
+            </div>
+          </div>
+        )}
       </div>
-      <div className="text-sm font-bold text-ink-500">{label}</div>
-      {hint && <div className="mt-0.5 text-xs text-ink-400">{hint}</div>}
-    </div>
+
+      {first && (
+        <>
+          <ul className="divide-y divide-border">
+            {shown.map((w, i) => (
+              <li key={w.id} className="flex flex-col gap-3 px-4 py-4 sm:px-7 md:flex-row md:items-center md:gap-6">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                    <h3 className="font-extrabold text-brand-800">{w.name}</h3>
+                    <Pill tone={KIND[w.kind].tone} dot={false}>
+                      {KIND[w.kind].label}
+                    </Pill>
+                    <span className="text-sm text-ink-600">{timeSince(w.at, now)}</span>
+                  </div>
+                  <p className="mt-1 line-clamp-2 break-words leading-7 text-ink-700">{w.quoted ? `«${w.note}»` : w.note}</p>
+                  {w.kind === "help" && <PhoneText phone={w.phone} />}
+                </div>
+                <div className="grid shrink-0 auto-cols-fr grid-flow-col gap-2">
+                  {w.kind === "help" ? (
+                    <ContactButtons phone={w.phone} message={helpGreeting(w.name)} />
+                  ) : (
+                    <Link href={`/admin/reviews#r-${w.id}`} className={btn(i === 0 ? "primary" : "soft", "flex-1 md:min-w-42")}>
+                      اقرأ الطلب وردّ
+                    </Link>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-col border-t border-border bg-surface-muted/60 sm:flex-row sm:gap-8 sm:px-7">
+            {reviews > 0 && <More href="/admin/reviews" label="طلبات الإيقاف والحذف" n={reviews} />}
+            {help > 0 && <More href="/admin/requests" label="طلبات المساعدة" n={help} className={cn(reviews > 0 && "border-t border-border sm:border-0")} />}
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 
-function ManageCard({
-  href,
-  icon: Icon,
-  title,
-  desc,
-  tone,
-}: {
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  desc: string;
-  tone: "brand" | "mint";
-}) {
-  const toneClass =
-    tone === "mint" ? "from-mint-500 to-teal-500" : "from-brand-500 to-teal-400";
+function More({ href, label, n, className }: { href: string; label: string; n: number; className?: string }) {
   return (
     <Link
       href={href}
-      className="group flex items-center gap-4 rounded-3xl border border-border bg-white p-5 shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-card"
+      className={cn("inline-flex min-h-12 items-center gap-1.5 px-4 text-sm font-bold text-brand-600 hover:underline sm:px-0", className)}
     >
-      <span
-        className={
-          "flex size-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-white shadow-soft " +
-          toneClass
-        }
-      >
-        <Icon className="size-6" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="font-extrabold text-brand-800">{title}</p>
-        <p className="mt-0.5 text-sm leading-6 text-ink-500">{desc}</p>
-      </div>
-      <ChevronLeft className="size-5 shrink-0 text-ink-300 transition-transform group-hover:-translate-x-1 group-hover:text-brand-400" />
+      {label} ({num(n)})
+      <ChevronLeft className="ms-auto size-4.5 sm:ms-0" />
     </Link>
   );
 }
 
-function Empty({ text }: { text: string }) {
-  return <p className="mt-6 text-center text-sm text-ink-400">{text}</p>;
-}
-
-function DbNotice() {
+function Failed() {
   return (
-    <div className="mx-auto max-w-lg rounded-3xl border border-amber-200 bg-amber-50 p-8 text-center">
-      <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-amber-500 text-white">
-        <Database className="size-7" />
-      </div>
-      <h1 className="mt-5 text-xl font-extrabold text-brand-800">
-        قاعدة البيانات غير مهيّأة
-      </h1>
-      <p className="mt-2 text-sm leading-6 text-ink-600">
-        لعرض بيانات الإدارة، اضبط متغيّر <code className="font-latin">DATABASE_URL</code>{" "}
-        على عنوان MongoDB. عندها ستظهر التقييمات وطلبات المساعدة والمستخدمون هنا.
-      </p>
-    </div>
+    <p className="flex items-center justify-center gap-2 px-5 py-8 font-bold text-red-700">
+      <CircleAlert className="size-5" />
+      تعذّر التحميل. حدّث الصفحة.
+    </p>
   );
 }

@@ -114,7 +114,7 @@ export function MobileMenu({
                 onClick={() => setOpen(false)}
                 className="group flex items-center justify-between gap-2 rounded-xl px-4 py-3 font-bold text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-700"
               >
-                حسابي
+                حماياتي
                 <ChevronLeft className="size-4 text-ink-300 transition-transform group-hover:-translate-x-0.5 group-hover:text-brand-400" />
               </Link>
             ) : (

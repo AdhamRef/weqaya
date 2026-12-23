@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { CheckCircle2, Clock, MessageSquareText, Trash2 } from "lucide-react";
+import { CheckCircle2, Clock, MessageSquareText, Trash2, UserRound } from "lucide-react";
+import { Notice, PageHeader, Panel, btn, field } from "@/components/app-ui/kit";
+import { personName, protectionOf } from "@/components/dashboard/safety";
+import { PageFrame } from "@/components/dashboard/frames";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
 import { MAX_TEXT, REASONS } from "@/lib/review-reasons";
@@ -76,119 +79,148 @@ export default async function DeleteAccountPage({
   const request = state?.requests.find((r) => r.kind === "delete");
   const error = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
 
+  const protections = user && db && !state?.accountDeleted
+    ? await db.assessment
+        .findMany({
+          where: { userId: user.id },
+          orderBy: { createdAt: "desc" },
+          select: { nextDnsId: true, activated: true, beneficiaryName: true, profileName: true },
+        })
+        .catch(() => [])
+    : [];
+  const names = [...new Set(protections.filter((p) => p.activated).map((p) => protectionOf(personName(p))))];
+  const ids = protections.flatMap((p) => p.nextDnsId ?? []);
+
+  // Once the account is gone its menu leads nowhere, so the public frame takes over.
+  const member = state?.accountDeleted ? null : user;
+
   return (
-    <main className="mx-auto max-w-2xl px-5 py-14">
-      <h1 className="text-3xl font-extrabold text-brand-800">حذف الحساب</h1>
-      <p className="mt-3 leading-8 text-ink-600">
-        يمكنك طلب حذف حسابك وكل بياناته من هنا، أو من التطبيق: الإعدادات ← «حذف الحساب».
-      </p>
+    <PageFrame user={member}>
+      <div className="mx-auto max-w-3xl">
+        <PageHeader
+          title="حذف الحساب"
+          desc="اطلب حذف حسابك وكل بياناته من هنا، أو من التطبيق: الإعدادات ← «حذف الحساب»."
+          back={member ? { href: "/dashboard/account", label: "حسابي" } : undefined}
+        />
+        <div className="space-y-5 sm:space-y-6">
+          {state?.accountDeleted ? (
+            <Notice tone="good" icon={CheckCircle2} title="تم حذف حسابك وكل بياناتك">
+              نسأل الله أن يحفظك ويحفظ أهلك.
+            </Notice>
+          ) : request?.status === "pending" ? (
+            <Notice
+              tone="wait"
+              icon={Clock}
+              title="طلبك وصلنا، ونراجعه الآن"
+              action={
+                <form action={cancelAction}>
+                  <button className={btn("outline")}>إلغاء الطلب والإبقاء على حسابي</button>
+                </form>
+              }
+            >
+              حسابك وحمايتك كما هما حتى نرد عليك.
+              {request.reply && (
+                <span className="mt-3 block whitespace-pre-wrap break-words">
+                  <strong className="block">رد فريق وقاية</strong>
+                  {request.reply}
+                </span>
+              )}
+            </Notice>
+          ) : null}
 
-      <section className="mt-8 rounded-3xl border border-border bg-white p-6">
-        <h2 className="text-lg font-extrabold text-brand-800">ما الذي يُحذف</h2>
-        <ul className="mt-3 list-disc space-y-2 ps-5 leading-7 text-ink-700">
-          {WHAT_IS_DELETED.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
-        <h2 className="mt-6 text-lg font-extrabold text-brand-800">كيف يتم الحذف</h2>
-        <p className="mt-2 leading-7 text-ink-700">
-          تكتب السبب، ونراجع طلبك بأنفسنا. بعد الموافقة يُحذف كل شيء نهائيًا ولا يمكن استرجاعه، وتتوقف الحماية على
-          أجهزتك ويمكنك حذف التطبيق. لو أضفت «DNS خاص» على جهاز آخر، احذفه منه.
-        </p>
-      </section>
-
-      {!user ? (
-        <div className="mt-8 rounded-3xl border border-border bg-surface-muted p-6">
-          <p className="leading-7 text-ink-700">سجّل الدخول برقم هاتفك وكلمة المرور لتطلب حذف حسابك.</p>
-          <Link
-            href={`/login?next=${PATH}`}
-            className="mt-4 inline-flex min-h-11 items-center rounded-full bg-brand-500 px-6 font-bold text-white hover:bg-brand-600"
-          >
-            تسجيل الدخول
-          </Link>
-        </div>
-      ) : state?.accountDeleted ? (
-        <div className="mt-8 flex items-start gap-3 rounded-3xl border border-mint-200 bg-mint-50 p-6">
-          <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-mint-700" />
-          <p className="font-bold leading-7 text-mint-700">
-            تم حذف حسابك وكل بياناتك. نسأل الله أن يحفظك ويحفظ أهلك.
-          </p>
-        </div>
-      ) : request?.status === "pending" ? (
-        <div className="mt-8 rounded-3xl border border-amber-200 bg-amber-50 p-6">
-          <div className="flex items-start gap-3">
-            <Clock className="mt-0.5 size-6 shrink-0 text-amber-700" />
-            <div>
-              <p className="font-extrabold text-brand-800">طلبك وصلنا، ونراجعه الآن</p>
-              <p className="mt-1 leading-7 text-ink-700">حسابك وحمايتك كما هما حتى نرد عليك.</p>
-            </div>
-          </div>
-          <Reply text={request.reply} />
-          <form action={cancelAction} className="mt-5">
-            <button className="min-h-11 rounded-full border-2 border-border bg-white px-6 font-bold text-ink-700 hover:border-brand-200">
-              إلغاء الطلب والإبقاء على حسابي
-            </button>
-          </form>
-        </div>
-      ) : (
-        <form action={requestAction} className="mt-8 rounded-3xl border border-border bg-white p-6">
-          {request?.status === "declined" && (
-            <div className="mb-6 rounded-2xl bg-surface-muted p-4">
-              <p className="font-extrabold text-brand-800">لم نوافق على طلبك السابق</p>
-              <Reply text={request.reply} />
-            </div>
-          )}
-          <fieldset>
-            <legend className="text-lg font-extrabold text-brand-800">لماذا تريد حذف حساب {user.name}؟</legend>
-            <div className="mt-3 space-y-2">
-              {Object.entries(REASONS.delete).map(([key, label]) => (
-                <label
-                  key={key}
-                  className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border px-4 font-bold text-ink-700 has-checked:border-brand-500 has-checked:bg-brand-50"
-                >
-                  <input type="radio" name="reason" value={key} required className="size-5 accent-brand-500" />
-                  {label}
-                </label>
+          <Panel title="ما الذي يُحذف">
+            <ul className="list-disc space-y-1.5 ps-5 leading-7 text-ink-700 marker:text-ink-400">
+              {WHAT_IS_DELETED.map((x) => (
+                <li key={x}>{x}</li>
               ))}
-            </div>
-          </fieldset>
-          <label htmlFor="details" className="mt-5 block font-bold text-ink-700">
-            احكِ لنا أكثر
-          </label>
-          <textarea
-            id="details"
-            name="details"
-            rows={3}
-            maxLength={MAX_TEXT}
-            className="mt-1.5 w-full rounded-2xl border-2 border-border px-4 py-3 leading-7 outline-none focus:border-teal-400"
-          />
-          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 font-bold text-ink-700">
-            <input type="checkbox" name="help" className="size-5 accent-brand-500" />
-            تواصلوا معي على رقمي لمساعدتي
-          </label>
-          {error && (
-            <p role="alert" className="mt-4 rounded-2xl bg-red-50 px-4 py-3 font-bold text-red-700">
-              {error}
+            </ul>
+            <h2 className="mt-6 text-lg font-extrabold text-brand-800">كيف يتم الحذف</h2>
+            <p className="mt-1.5 leading-7 text-ink-700">
+              تكتب السبب، ونراجع طلبك بأنفسنا. بعد الموافقة يُحذف كل شيء نهائيًا ولا يمكن استرجاعه، وتتوقف الحماية على
+              الأجهزة ويمكنك حذف التطبيق. لو أضفت «DNS خاص» على جهاز آخر، احذفه منه.
             </p>
-          )}
-          <button className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-red-600 px-6 font-bold text-white hover:bg-red-700">
-            <Trash2 className="size-5" /> أرسل طلب الحذف
-          </button>
-        </form>
-      )}
-    </main>
-  );
-}
+            {names.length > 0 && (
+              <>
+                <p className="mt-4 font-bold text-brand-800">الحمايات التي ستتوقف:</p>
+                <ul className="mt-1.5 list-disc space-y-1 ps-5 leading-7 text-ink-700 marker:text-ink-400">
+                  {names.map((n) => (
+                    <li key={n}>
+                      <bdi>{n}</bdi>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Panel>
 
-function Reply({ text }: { text: string }) {
-  if (!text) return null;
-  return (
-    <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-white p-4">
-      <MessageSquareText className="mt-1 size-5 shrink-0 text-teal-600" />
-      <div>
-        <p className="text-sm font-bold text-ink-500">رد فريق وقاية</p>
-        <p className="whitespace-pre-wrap leading-7 text-ink-700">{text}</p>
+          {!user ? (
+            <Notice
+              icon={UserRound}
+              title="سجّل الدخول أولًا"
+              action={
+                <Link href={`/login?next=${PATH}`} className={btn("primary")}>
+                  تسجيل الدخول
+                </Link>
+              }
+            >
+              برقم هاتفك وكلمة المرور، لنعرف أي حساب نحذف.
+            </Notice>
+          ) : state?.accountDeleted || request?.status === "pending" ? null : (
+            <Panel>
+              <form action={requestAction}>
+                {request?.status === "declined" && (
+                  <div className="mb-6">
+                    <Notice tone="quiet" icon={MessageSquareText} title="لم نوافق على طلبك السابق">
+                      {request.reply && <span className="whitespace-pre-wrap">{request.reply}</span>}
+                    </Notice>
+                  </div>
+                )}
+                {ids.length > 0 && (
+                  <p className="mb-6 rounded-xl bg-brand-50 px-4 py-3 leading-7 text-ink-700">
+                    تريد فتح تطبيق أو موقع واحد فقط؟ لا تحتاج إلى حذف حسابك.{" "}
+                    <Link
+                      href={ids.length === 1 ? `/dashboard/profiles/${ids[0]}/settings#apps` : "/dashboard"}
+                      className="font-bold text-brand-600 underline underline-offset-4 hover:text-brand-800"
+                    >
+                      {ids.length === 1 ? "غيّر ما تحجبه من الإعدادات" : "اختر الحماية وغيّر إعداداتها"}
+                    </Link>
+                  </p>
+                )}
+                <fieldset>
+                  <legend className="text-lg font-extrabold text-brand-800">لماذا تريد حذف حساب {user.name}؟</legend>
+                  <div className="mt-3 space-y-2">
+                    {Object.entries(REASONS.delete).map(([key, label]) => (
+                      <label
+                        key={key}
+                        className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-ink-300! px-4 py-2 font-bold text-ink-700 transition-colors has-checked:border-brand-500! has-checked:bg-brand-50 has-checked:text-brand-800"
+                      >
+                        <input type="radio" name="reason" value={key} required className="size-5 shrink-0 accent-brand-500" />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <label htmlFor="details" className="mt-6 block font-bold text-brand-800">
+                  احكِ لنا أكثر
+                </label>
+                <textarea id="details" name="details" rows={3} maxLength={MAX_TEXT} className={`${field} mt-1.5 block py-3 leading-7`} />
+                <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 font-bold text-ink-700">
+                  <input type="checkbox" name="help" className="size-5 shrink-0 accent-brand-500" />
+                  تواصلوا معي على رقمي لمساعدتي
+                </label>
+                {error && (
+                  <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 font-bold leading-7 text-red-700">
+                    {error}
+                  </p>
+                )}
+                <button className={btn("danger", "mt-5 min-h-12 w-full sm:w-auto")}>
+                  <Trash2 className="size-5" /> أرسل طلب الحذف
+                </button>
+              </form>
+            </Panel>
+          )}
+        </div>
       </div>
-    </div>
+    </PageFrame>
   );
 }

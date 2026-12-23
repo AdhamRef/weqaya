@@ -36,6 +36,7 @@ import { APP_SERVICES, needsNextDns } from "@/lib/nextdns";
 import { presetForAudience } from "@/lib/protection-presets";
 import { AUDIENCE_LABELS } from "@/lib/types";
 import { encodeAnswers } from "@/lib/answers";
+import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
@@ -56,7 +57,7 @@ type Phase =
   | { kind: "details" }
   | { kind: "beneficiaries" };
 
-export function Questionnaire() {
+export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<Draft>({});
@@ -262,7 +263,17 @@ export function Questionnaire() {
       {/* Top bar: logo + progress */}
       <header className="sticky top-0 z-10 border-b border-white/40 glass">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
-          <Logo />
+          <div className="flex items-center gap-3">
+            <Logo />
+            {signedIn && (
+              <Link
+                href="/dashboard"
+                className="inline-flex min-h-[44px] items-center px-2 text-sm font-bold text-ink-700 underline underline-offset-4"
+              >
+                حماياتي
+              </Link>
+            )}
+          </div>
           <span className="font-latin text-sm font-bold text-ink-500">
             {Math.min(step + 1, totalSteps)}
             <span className="mx-1 text-ink-300">/</span>

@@ -3,301 +3,249 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Search,
-  Trash2,
-  LayoutDashboard,
-  SlidersHorizontal,
-  Ban,
-  Loader2,
-  ShieldCheck,
-} from "lucide-react";
+import { ChartNoAxesColumn, SlidersHorizontal, Trash2 } from "lucide-react";
 import { deleteProfiles } from "@/app/admin/actions";
-import { toast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { DeleteProfileButton } from "@/components/admin/delete-profile-button";
-import { stateBadge, fmtDate, type AdminProfileRow } from "@/components/admin/types";
-import { formatCount } from "@/lib/protection-status";
+import { FilterTabs, NoMatch, SearchBox, useAddressState, usePaged } from "@/components/admin/list-tools";
+import { coverage, profileState, type AdminProfileRow } from "@/components/admin/types";
+import { counted, DEVICES, matcher, PROTECTIONS_AFTER } from "@/components/admin/words";
+import { btn, iconBtn, num, Panel, PhoneText, Pill } from "@/components/app-ui/kit";
+import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
+const GROUPS = [
+  { value: "active", label: "تعمل الآن" },
+  { value: "check", label: "راجع الجهاز" },
+  { value: "off", label: "لم تُركّب" },
+  { value: "unmeasured", label: "حالتها غير معروفة" },
+];
+const DEFAULTS = { q: "", state: "all" };
+/** One line per protection on wide screens, a card everywhere else. */
+const COLS = "xl:grid-cols-[2.75rem_minmax(0,1.3fr)_minmax(0,1.2fr)_10.5rem_5rem_6.5rem_9.5rem] xl:gap-x-4";
+/** With its name on cards, an icon alone in the table. */
+const ACTION = cn(iconBtn, "w-auto flex-1 gap-2 text-sm font-bold sm:max-w-36 xl:size-11 xl:flex-none");
+
 export function ProfilesTable({ profiles }: { profiles: AdminProfileRow[] }) {
-  const [q, setQ] = useState("");
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [{ q, state }, set] = useAddressState(DEFAULTS);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
 
-  const filtered = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return profiles;
-    return profiles.filter(
-      (p) =>
-        p.name.toLowerCase().includes(needle) ||
-        p.ownerName.toLowerCase().includes(needle) ||
-        p.ownerPhone.toLowerCase().includes(needle) ||
-        p.nextDnsId.toLowerCase().includes(needle),
-    );
+  const found = useMemo(() => {
+    const match = matcher(q);
+    return profiles.filter((p) => match({ texts: [p.name, p.forWhom, p.ownerName, p.nextDnsId], phones: [p.ownerPhone] }));
   }, [q, profiles]);
+  const list = GROUPS.some((g) => g.value === state) ? found.filter((p) => profileState(p).group === state) : found;
+  const page = usePaged(list, `${q}|${state}`);
+  const tabs = GROUPS.map((g) => ({ ...g, count: found.filter((p) => profileState(p).group === g.value).length })).filter(
+    (g) => g.value !== "unmeasured" || g.count > 0 || state === "unmeasured",
+  );
 
-  const allVisibleSelected =
-    filtered.length > 0 && filtered.every((p) => selected.has(p.nextDnsId));
+  // Only what still exists: a deleted one must not linger in the count.
+  const chosen = profiles.filter((p) => picked.has(p.nextDnsId));
+  // Only rows the reader can see, never the ones behind «اعرض المزيد».
+  const allPicked = page.rows.length > 0 && page.rows.every((p) => picked.has(p.nextDnsId));
+  const hidden = chosen.filter((p) => !page.rows.includes(p)).length;
 
-  function toggle(id: string) {
-    setSelected((prev) => {
+  const pick = (ids: string[], on: boolean) =>
+    setPicked((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      ids.forEach((id) => (on ? next.add(id) : next.delete(id)));
       return next;
     });
-  }
 
-  function toggleAll() {
-    setSelected((prev) => {
-      if (allVisibleSelected) {
-        const next = new Set(prev);
-        filtered.forEach((p) => next.delete(p.nextDnsId));
-        return next;
-      }
-      return new Set([...prev, ...filtered.map((p) => p.nextDnsId)]);
-    });
-  }
-
-  function runBulkDelete() {
-    const ids = [...selected];
+  function removeChosen() {
+    setError(null);
     start(async () => {
-      const res = await deleteProfiles(ids);
-      setConfirmOpen(false);
-      if (res.deleted > 0) {
-        toast(
-          res.failed > 0
-            ? `حُذف ${res.deleted} ملفًا، وتعذّر حذف ${res.failed}.`
-            : `تم حذف ${res.deleted} ملف حماية.`,
-        );
-        setSelected(new Set());
-        router.refresh();
-      } else {
-        toast("تعذّر حذف الملفات المحددة.");
-      }
+      const res = await deleteProfiles(chosen.map((p) => p.nextDnsId)).catch(() => null);
+      if (!res || res.deleted === 0) return setError("تعذّر حذف الحمايات المحددة، ولم يُحذف شيء. حاول مرة أخرى.");
+      setAsking(false);
+      setPicked(new Set());
+      if (res.failed > 0) toast(`حُذفت ${num(res.deleted)}، وتعذّر حذف ${num(res.failed)}.`, "error");
+      else toast(`تم حذف ${counted(res.deleted, PROTECTIONS_AFTER)}`);
+      router.refresh();
     });
   }
-
-  const count = selected.size;
 
   return (
-    <div className="rounded-3xl border border-border bg-white shadow-soft">
-      {/* Toolbar */}
-      <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="relative w-full sm:max-w-xs">
-          <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="ابحث بالاسم أو المالك أو المعرّف…"
-            className="w-full rounded-xl border-2 border-border bg-surface-muted py-2.5 pe-4 ps-9 text-sm text-brand-800 outline-none transition-colors placeholder:text-ink-300 focus:border-teal-400 focus:bg-white"
-          />
-        </div>
+    <div className="space-y-4">
+      <SearchBox
+        label="اسم الحماية أو صاحبها أو رقمه"
+        value={q}
+        onChange={(q) => set({ q })}
+        className="sm:max-w-md"
+      />
+      <FilterTabs
+        label="تصفية الحمايات"
+        value={tabs.some((t) => t.value === state) ? state : "all"}
+        onChange={(state) => set({ state })}
+        items={[{ value: "all", label: "الكل", count: found.length }, ...tabs]}
+      />
 
-        {count > 0 ? (
-          <button
-            type="button"
-            onClick={() => setConfirmOpen(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-red-500 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-red-600 active:scale-[0.98]"
-          >
-            <Trash2 className="size-4" />
-            حذف المحدد (<span className="font-latin">{count}</span>)
-          </button>
+      <Panel flush>
+        {list.length === 0 ? (
+          <NoMatch what="لا توجد حماية بهذه المواصفات" onReset={() => set(DEFAULTS)} />
         ) : (
-          <span className="text-sm font-bold text-ink-400">
-            <span className="font-latin">{filtered.length}</span> ملف حماية
-          </span>
-        )}
-      </div>
-
-      {filtered.length === 0 ? (
-        <p className="p-10 text-center text-sm text-ink-400">لا توجد ملفات مطابقة.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-215 text-right">
-            <thead>
-              <tr className="border-b border-border text-xs font-bold text-ink-400">
-                <th className="w-10 px-4 py-3">
-                  <Checkbox checked={allVisibleSelected} onChange={toggleAll} label="تحديد الكل" />
-                </th>
-                <th className="px-4 py-3 font-bold">الملف</th>
-                <th className="px-4 py-3 font-bold">المالك</th>
-                <th className="px-4 py-3 font-bold">الحالة</th>
-                <th className="px-4 py-3 text-center font-bold">أجهزة</th>
-                <th className="px-4 py-3 text-center font-bold">محجوبة (٢٤س)</th>
-                <th className="px-4 py-3 font-bold">أُنشئ</th>
-                <th className="px-4 py-3 font-bold">إجراءات</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((p) => {
-                const badge = stateBadge(p.state, p.activated);
-                const isSel = selected.has(p.nextDnsId);
-                const dashHref = `/dashboard/profiles/${p.nextDnsId}`;
+          <>
+            <div className={cn("flex items-center border-b border-border bg-surface-muted px-2 text-sm font-bold text-ink-600 xl:grid xl:px-3", COLS)}>
+              <Check
+                checked={allPicked}
+                onChange={(on) => pick(page.rows.map((p) => p.nextDnsId), on)}
+                label="تحديد كل المعروض"
+                text="تحديد الكل"
+              />
+              <span className="hidden xl:block">الحماية</span>
+              <span className="hidden xl:block">صاحب الحساب</span>
+              <span className="hidden xl:block">الحالة</span>
+              <span className="hidden xl:block">الأجهزة</span>
+              <span className="hidden leading-5 xl:block">محجوبة ٢٤ ساعة</span>
+              <span className="hidden xl:block" />
+            </div>
+            <ul className="divide-y divide-border">
+              {page.rows.map((p) => {
+                const s = profileState(p);
+                const on = picked.has(p.nextDnsId);
+                const href = `/dashboard/profiles/${p.nextDnsId}`;
                 return (
-                  <tr
-                    key={p.nextDnsId}
+                  <li
+                    key={p.id}
                     className={cn(
-                      "border-b border-border/70 transition-colors last:border-0",
-                      isSel ? "bg-brand-50/50" : "hover:bg-brand-50/30",
+                      "grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-1 px-2 py-3 transition-colors xl:items-center xl:px-3",
+                      COLS,
+                      on ? "bg-brand-50" : "xl:hover:bg-surface-muted",
                     )}
                   >
-                    <td className="px-4 py-3.5">
-                      <Checkbox
-                        checked={isSel}
-                        onChange={() => toggle(p.nextDnsId)}
-                        label={`تحديد ${p.name}`}
-                      />
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={cn(
-                            "flex size-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-white",
-                            p.state === "active"
-                              ? "from-mint-400 to-teal-500"
-                              : p.state === "stale"
-                                ? "from-amber-400 to-amber-500"
-                                : "from-brand-500 to-teal-400",
-                          )}
-                        >
-                          <ShieldCheck className="size-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <span className="block truncate font-bold text-brand-800">
-                            {p.name}
-                          </span>
-                          {p.forWhom && (
-                            <span className="block truncate text-[11px] font-bold text-ink-400">
-                              لـ {p.forWhom}
-                            </span>
-                          )}
-                        </div>
+                    <Check checked={on} onChange={(v) => pick([p.nextDnsId], v)} label={`تحديد ${p.name}، ${p.ownerName}`} />
+                    <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1.5 pe-2 pt-2 xl:block xl:p-0">
+                      <div className="min-w-0">
+                        <Link href={href} className="font-bold leading-6 text-brand-800 hover:underline">
+                          {p.name}
+                        </Link>
+                        <p className="text-sm leading-6 text-ink-600">
+                          {coverage(p)}، <span className="whitespace-nowrap">{p.created}</span>
+                        </p>
                       </div>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <Link
-                        href={`/admin/users/${p.ownerId}`}
-                        className="block min-w-0 hover:text-brand-600"
-                      >
-                        <span className="block truncate text-sm font-bold text-brand-700">
-                          {p.ownerName}
-                        </span>
-                        <span className="block font-latin text-xs text-ink-400" dir="ltr">
-                          {p.ownerPhone}
-                        </span>
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ring-1",
-                          badge.cls,
-                        )}
-                      >
-                        <span className={cn("size-1.5 rounded-full", badge.dot)} />
-                        {badge.label}
+                      <span className="xl:hidden">
+                        <Pill tone={s.tone}>{s.label}</Pill>
                       </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-center font-latin font-bold text-brand-800">
-                      {p.devices}
-                    </td>
-                    <td className="px-4 py-3.5 text-center">
-                      {p.blocked === null ? (
-                        <span className="text-ink-300">—</span>
+                    </div>
+                    <div className="col-start-2 min-w-0 pe-2 pt-1 text-sm leading-6 xl:col-start-auto xl:p-0">
+                      {p.ownerId ? (
+                        <Link href={`/admin/users/${p.ownerId}`} className="font-bold text-brand-600 hover:underline">
+                          {p.ownerName}
+                        </Link>
                       ) : (
-                        <span className="inline-flex items-center gap-1 font-latin font-bold text-brand-800">
-                          {p.blocked > 0 && <Ban className="size-3.5 text-mint-500" />}
-                          {formatCount(p.blocked)}
-                        </span>
+                        <span className="text-ink-600">بدون حساب</span>
+                      )}{" "}
+                      <PhoneText phone={p.ownerPhone} className="xl:block xl:w-fit" />
+                    </div>
+                    <div className="hidden xl:block">
+                      <Pill tone={s.tone}>{s.label}</Pill>
+                      {p.lastSeenLabel && s.group !== "active" && (
+                        <span className="mt-1 block text-sm text-ink-600">{p.lastSeenLabel}</span>
                       )}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-sm text-ink-500">
-                      {fmtDate(p.createdAt)}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-1.5">
-                        <Link
-                          href={dashHref}
-                          aria-label={`تحليلات ${p.name}`}
-                          className="flex size-9 items-center justify-center rounded-xl border border-border bg-white text-brand-600 transition-colors hover:border-brand-200 hover:bg-brand-50"
-                        >
-                          <LayoutDashboard className="size-4" />
-                        </Link>
-                        <Link
-                          href={`${dashHref}/settings`}
-                          aria-label={`إعدادات ${p.name}`}
-                          className="flex size-9 items-center justify-center rounded-xl border border-border bg-white text-brand-600 transition-colors hover:border-brand-200 hover:bg-brand-50"
-                        >
-                          <SlidersHorizontal className="size-4" />
-                        </Link>
-                        <DeleteProfileButton nextDnsId={p.nextDnsId} name={p.name} />
-                      </div>
-                    </td>
-                  </tr>
+                    </div>
+                    <p className="col-start-2 text-sm leading-6 text-ink-600 xl:hidden">
+                      {[
+                        counted(p.devices, DEVICES),
+                        p.blocked ? `${num(p.blocked)} محجوبة في ٢٤ ساعة` : null,
+                        p.lastSeenLabel && s.group !== "active" ? `آخر نشاط ${p.lastSeenLabel}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join("، ")}
+                    </p>
+                    <span className="hidden font-bold text-ink-700 xl:block">{num(p.devices)}</span>
+                    <span className="hidden font-bold text-ink-700 xl:block">
+                      {p.blocked === null ? <span className="font-normal text-ink-500">غير معروف</span> : num(p.blocked)}
+                    </span>
+                    <div className="col-start-2 mt-2.5 flex gap-2 pe-2 xl:col-start-auto xl:m-0 xl:justify-end xl:p-0">
+                      <Link href={href} aria-label={`نشاط ${p.name}`} title="النشاط" className={ACTION}>
+                        <ChartNoAxesColumn className="size-4.5" />
+                        <span className="xl:hidden">النشاط</span>
+                      </Link>
+                      <Link href={`${href}/settings`} aria-label={`إعدادات ${p.name}`} title="الإعدادات" className={ACTION}>
+                        <SlidersHorizontal className="size-4.5" />
+                        <span className="xl:hidden">الإعدادات</span>
+                      </Link>
+                      <DeleteProfileButton nextDnsId={p.nextDnsId} name={p.name} />
+                    </div>
+                  </li>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
+            </ul>
+          </>
+        )}
+        {page.more}
+      </Panel>
+
+      {chosen.length > 0 && (
+        <>
+          <div className="h-20" />
+          <div className="fixed inset-e-0 mb-0 inset-s-(--app-side) bottom-(--app-bottom) z-30 border-t border-border bg-white/95 px-4 py-3 shadow-lift backdrop-blur sm:px-6 lg:px-10">
+            <div className="mx-auto flex max-w-6xl items-center gap-2">
+              <p role="status" className="min-w-0 flex-1 text-sm font-bold leading-5 text-brand-800">
+                حدّدت {counted(chosen.length, PROTECTIONS_AFTER)}
+                {hidden > 0 && <span className="block font-normal text-ink-600">منها {num(hidden)} خارج القائمة المعروضة</span>}
+              </p>
+              <button type="button" onClick={() => setPicked(new Set())} className={btn("outline", "px-3 sm:px-5")}>
+                إلغاء التحديد
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setAsking(true);
+                }}
+                className={btn("danger", "px-4 sm:px-5")}
+              >
+                <Trash2 className="size-4.5" />
+                حذف
+              </button>
+            </div>
+          </div>
+        </>
       )}
 
       <ConfirmDialog
-        open={confirmOpen}
+        open={asking}
         pending={pending}
-        title={`حذف ${count} ملف حماية؟`}
+        error={error}
+        title={`حذف ${counted(chosen.length, PROTECTIONS_AFTER)}؟`}
         message={
           <>
-            سيتم حذف <span className="font-bold text-brand-700">{count}</span> ملف حماية
-            نهائيًا من NextDNS ومن سجلّاتنا، وتتوقّف الحماية على أجهزتها. لا يمكن
-            التراجع عن هذا الإجراء.
+            <p>تُحذف نهائيًا من NextDNS ومن سجلاتنا، وتتوقف الحماية على الأجهزة المرتبطة بها. لا يمكن التراجع.</p>
+            <ul className="mt-3 max-h-48 list-disc overflow-y-auto ps-5 text-sm leading-7">
+              {chosen.map((p) => (
+                <li key={p.id}>
+                  <span className="font-bold text-brand-800">{p.name}</span>، حساب {p.ownerName}
+                </li>
+              ))}
+            </ul>
           </>
         }
-        confirmLabel={pending ? "جارٍ الحذف…" : "نعم، احذف المحدد"}
-        onConfirm={runBulkDelete}
-        onCancel={() => !pending && setConfirmOpen(false)}
+        confirmLabel={pending ? "جارٍ الحذف…" : "احذف نهائيًا"}
+        onConfirm={removeChosen}
+        onCancel={() => setAsking(false)}
       />
     </div>
   );
 }
 
-function Checkbox({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: () => void;
-  label: string;
-}) {
+/** A native checkbox with a full-size touch area. */
+function Check({ checked, onChange, label, text }: { checked: boolean; onChange: (on: boolean) => void; label: string; text?: string }) {
   return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={onChange}
-      className={cn(
-        "flex size-5 items-center justify-center rounded-md border-2 transition-colors",
-        checked
-          ? "border-brand-500 bg-brand-500 text-white"
-          : "border-ink-300 bg-white hover:border-brand-300",
-      )}
-    >
-      {checked && (
-        <svg viewBox="0 0 24 24" className="size-3.5" fill="none">
-          <path
-            d="M20 6 L9 17 L4 12"
-            stroke="currentColor"
-            strokeWidth={3}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      )}
-    </button>
+    <label className="flex min-h-11 min-w-11 cursor-pointer items-center self-start ps-3 xl:self-center">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        aria-label={label}
+        className="size-5 cursor-pointer accent-brand-500"
+      />
+      {text && <span className="ms-2.5 xl:hidden">{text}</span>}
+    </label>
   );
 }

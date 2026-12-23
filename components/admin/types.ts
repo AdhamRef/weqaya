@@ -1,3 +1,4 @@
+import type { Tone } from "@/components/app-ui/kit";
 import type { ProtectionState } from "@/lib/protection-status";
 
 /** A user row for the admin users table. */
@@ -6,12 +7,13 @@ export interface AdminUserRow {
   name: string;
   phone: string;
   role: "user" | "admin";
-  /** ISO date. */
-  createdAt: string;
+  joined: string;
+  /** Epoch ms, for sorting. */
+  joinedAt: number;
+  /** Signed up in the last 7 days. */
+  isNew: boolean;
   /** Provisioned NextDNS protection profiles owned by this user. */
   profiles: number;
-  /** How many of their profiles are activated. */
-  activated: number;
 }
 
 /** A protection-profile row for the admin profiles table + user detail. */
@@ -23,14 +25,16 @@ export interface AdminProfileRow {
   ownerId: string;
   ownerName: string;
   ownerPhone: string;
-  /** Human audience label. */
+  /** Whom it protects, as a phrase: «لطفل»، «لعائلته». */
   audience: string;
   /** Beneficiary (when set up for someone else). */
   forWhom: string | null;
   devices: number;
   activated: boolean;
-  /** ISO date. */
-  createdAt: string;
+  /** Already worded on the server. */
+  created: string;
+  /** False when the filtering service gave no answer, so the state is a guess from our records. */
+  measured: boolean;
   /** Live protection state (from the NextDNS heartbeat), when measured. */
   state: ProtectionState;
   /** Blocked queries in the last 24h, or null when not measured. */
@@ -40,29 +44,40 @@ export interface AdminProfileRow {
 
 /** Arabic short date from an ISO string (deterministic). */
 export function fmtDate(iso: string): string {
-  return new Intl.DateTimeFormat("ar", {
+  return new Intl.DateTimeFormat("ar-EG", {
+    timeZone: "Africa/Cairo",
     year: "numeric",
     month: "short",
     day: "numeric",
   }).format(new Date(iso));
 }
 
-/** Badge styling + label for a protection state. */
-export function stateBadge(state: ProtectionState, activated: boolean): {
-  label: string;
-  dot: string;
-  cls: string;
-} {
-  switch (state) {
-    case "active":
-      return { label: "تعمل الآن", dot: "bg-mint-500", cls: "bg-mint-50 text-mint-700 ring-mint-200" };
-    case "stale":
-      return { label: "تحقّق من الجهاز", dot: "bg-amber-400", cls: "bg-amber-50 text-amber-700 ring-amber-200" };
-    case "silent":
-      return { label: "بانتظار أول نشاط", dot: "bg-brand-400", cls: "bg-brand-50 text-brand-600 ring-brand-200" };
-    default:
-      return activated
-        ? { label: "مفعّلة", dot: "bg-mint-500", cls: "bg-mint-50 text-mint-700 ring-mint-200" }
-        : { label: "غير مفعّلة", dot: "bg-ink-300", cls: "bg-surface-muted text-ink-500 ring-border" };
-  }
+/** The three questions the filters ask, plus "we couldn't tell". */
+export type ProfileGroup = "active" | "check" | "off" | "unmeasured";
+
+/**
+ * A protection's state in words, with the tone and the filter it belongs to.
+ * Only what was measured: without an answer from the filtering service we say so.
+ */
+export function profileState(p: Pick<AdminProfileRow, "state" | "measured">): { label: string; tone: Tone; group: ProfileGroup } {
+  if (!p.measured) return { label: "حالتها غير معروفة", tone: "quiet", group: "unmeasured" };
+  if (p.state === "active") return { label: "تعمل الآن", tone: "good", group: "active" };
+  if (p.state === "stale") return { label: "راجع الجهاز", tone: "wait", group: "check" };
+  if (p.state === "silent") return { label: "لم يصل منها نشاط", tone: "wait", group: "check" };
+  return { label: "لم تُركّب بعد", tone: "quiet", group: "off" };
+}
+
+/** «لـعمر»، or «لعائلته كلها» when no one was named. */
+export const coverage = (p: Pick<AdminProfileRow, "forWhom" | "audience">) => (p.forWhom ? `لـ${p.forWhom}` : p.audience);
+
+/** A beneficiary, with the account that set the protection up. */
+export interface AdminBeneficiaryRow {
+  id: string;
+  name: string;
+  phone: string;
+  kind: "person" | "family";
+  notes: string | null;
+  added: string;
+  protections: number;
+  owner: { id: string; name: string; phone: string } | null;
 }

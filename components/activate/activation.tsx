@@ -13,20 +13,17 @@ import {
   PartyPopper,
   CircleHelp,
   Copy,
-  CheckCheck,
   Headset,
   ZoomIn,
   Images,
   X,
   Wifi,
   MonitorSmartphone,
-  Clock,
-  ListChecks,
-  LayoutGrid,
 } from "lucide-react";
 import { Icon } from "@/components/icon";
 import { LogoMark } from "@/components/ui/logo";
-import { ButtonLink } from "@/components/ui/button";
+import { PageHeader, Panel, Pill, btn, num } from "@/components/app-ui/kit";
+import { ShieldFace } from "@/components/dashboard/shield-face";
 import { toast } from "@/components/ui/toast";
 import { recordActivation, checkActivation } from "@/app/actions";
 import type { DeviceGuide } from "@/lib/guides";
@@ -52,10 +49,16 @@ export function Activation({
   token,
   guides,
   nextDnsId = null,
+  name,
+  workedBefore = false,
 }: {
   token: string;
   guides: DeviceGuide[];
   nextDnsId?: string | null;
+  /** «حماية عمر», when it's one of the reader's own. */
+  name?: string;
+  /** It has run before: this is a fix or one more device, not a start. */
+  workedBefore?: boolean;
 }) {
   // Non-router devices bind to the personal NextDNS profile — those are the ones
   // whose live activity we can detect automatically.
@@ -157,110 +160,45 @@ export function Activation({
     const complete = count === total;
     const started = count > 0 && !complete;
     return (
-      <button
-        key={g.device}
-        type="button"
-        onClick={() => openDevice(guides.indexOf(g))}
-        className={cn(
-          "group relative flex w-full items-center gap-4 overflow-hidden rounded-3xl border-2 p-4 text-right shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-lift active:scale-[0.99] sm:gap-5 sm:p-5",
-          complete
-            ? "border-mint-300 bg-mint-50/60"
-            : "border-border bg-white hover:border-brand-300",
-        )}
-      >
-        {/* Status spine on the leading (right) edge. */}
-        <span
-          className={cn(
-            "absolute inset-y-0 right-0 w-1.5 transition-colors",
-            complete
-              ? "bg-mint-400"
-              : started
-                ? "bg-brand-400"
-                : "bg-transparent",
-          )}
-        />
-
-        <span
-          className={cn(
-            "flex size-12 shrink-0 items-center justify-center rounded-2xl transition-colors sm:size-16",
-            complete
-              ? "bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-soft"
-              : "bg-brand-50 text-brand-600 group-hover:bg-brand-100",
-          )}
+      <li key={g.device}>
+        <button
+          type="button"
+          onClick={() => openDevice(guides.indexOf(g))}
+          className="flex w-full items-center gap-3.5 px-4 py-4 text-start transition-colors hover:bg-surface-muted sm:px-5"
         >
-          {complete ? (
-            <CheckCheck className="size-6 sm:size-8" />
-          ) : (
-            <Icon name={g.icon} className="size-6 sm:size-8" />
-          )}
-        </span>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-lg font-extrabold text-brand-800 sm:text-xl">
-              {g.label}
-            </span>
-            {complete && (
-              <span className="rounded-full bg-mint-100 px-2.5 py-0.5 text-xs font-extrabold text-mint-700">
-                جاهز ✓
-              </span>
+          <span
+            className={cn(
+              "flex size-11 shrink-0 items-center justify-center rounded-xl",
+              complete ? "bg-mint-100 text-mint-700" : "bg-brand-50 text-brand-600",
             )}
-            {started && (
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-700">
-                قيد الإعداد
-              </span>
-            )}
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-bold text-ink-400">
-            <span className="inline-flex items-center gap-1">
-              <ListChecks className="size-4" />
-              <span className="font-latin">{total}</span> خطوات
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="size-4" />
-              حوالي <span className="font-latin">{g.minutes}</span>{" "}
-              دقيقة
-            </span>
-          </div>
-        </div>
-
-        {/* Trailing action — a clear per-device CTA, not a bare arrow. */}
-        {complete ? (
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-mint-400 text-white shadow-soft">
-            <Check className="size-5" strokeWidth={3} />
+          >
+            <Icon name={g.icon} className="size-6" />
           </span>
-        ) : (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-500 px-4 py-2.5 text-sm font-bold text-white shadow-soft transition-colors group-hover:bg-brand-600">
-            {started ? "أكمل" : "أحمي هذا الجهاز"}
-            <ChevronLeft className="size-4" />
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-base font-extrabold text-brand-800 sm:text-lg">{g.label}</span>
+              {complete && <Pill tone="good">جاهز</Pill>}
+              {started && <Pill tone="wait">لم يكتمل</Pill>}
+            </span>
+            <span className="mt-0.5 block text-sm leading-6 text-ink-600">
+              {stepsWord(total)}
+              <span className="hidden sm:inline">، </span>
+              <span className="block sm:inline">حوالي {minutesWord(g.minutes)}</span>
+            </span>
           </span>
-        )}
-      </button>
+          {/* Looks like a button; the whole row is the target. */}
+          <span className={btn(complete ? "outline" : g.chosen === false ? "outline" : "soft", "shrink-0 px-3.5 sm:px-5")}>
+            {complete ? "راجعه" : started ? "أكمل" : "احمِ هذا الجهاز"}
+          </span>
+        </button>
+      </li>
     );
   }
 
   if (view === "success") return <SuccessScreen />;
 
   return (
-    <div className="relative isolate min-h-dvh overflow-hidden bg-aurora">
-      {/* Decorative backdrop — fills the wide side gutters with soft, living
-          brand color and a faint grid, so the page feels rich, not empty.
-          Purely cosmetic: behind the content and non-interactive. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-      >
-        <div className="bg-grid absolute inset-0 opacity-60" />
-        <div className="animate-float absolute -right-32 -top-24 size-[26rem] rounded-full bg-mint-300/25 blur-3xl" />
-        <div className="absolute -left-40 top-[22%] size-[32rem] rounded-full bg-teal-300/20 blur-3xl" />
-        <div
-          className="animate-float absolute -right-40 top-[55%] size-[28rem] rounded-full bg-brand-200/25 blur-3xl"
-          style={{ animationDelay: "2.5s" }}
-        />
-        <div className="absolute -left-32 top-[80%] size-[30rem] rounded-full bg-mint-200/25 blur-3xl" />
-        <div className="absolute -bottom-40 left-1/2 size-[44rem] -translate-x-1/2 rounded-full bg-brand-300/12 blur-3xl" />
-      </div>
-
+    <>
       {zoom && (
         <Lightbox
           images={zoom.images}
@@ -271,7 +209,7 @@ export function Activation({
       )}
 
       {view === "detect" ? (
-        <main className="mx-auto max-w-2xl px-4 pb-14 pt-6 sm:px-6">
+        <main className="mx-auto max-w-2xl px-4 pb-16 pt-6 sm:px-6">
           <DetectScreen
             token={token}
             deviceLabels={autoLabels}
@@ -292,7 +230,7 @@ export function Activation({
           />
         </main>
       ) : view === "verify" ? (
-        <main className="mx-auto max-w-2xl px-4 pb-14 pt-6 sm:px-6">
+        <main className="mx-auto max-w-2xl px-4 pb-16 pt-6 sm:px-6">
           <VerifyScreen
             onSuccess={() => setView("success")}
             onBack={() => {
@@ -303,138 +241,77 @@ export function Activation({
         </main>
       ) : chosen === null ? (
         /* ── Device chooser ─────────────────────────────── */
-        <main className="mx-auto max-w-3xl px-4 pb-14 pt-6 sm:px-6">
-          {/* Hero */}
-          <div className="text-center">
-            <span className="inline-flex items-center gap-2 rounded-full bg-mint-100 px-4 py-1.5 text-sm font-bold text-mint-700">
-              <ShieldCheck className="size-4" />
-              تفعيل حمايتك
-            </span>
-            <h1 className="mt-3 text-2xl font-extrabold text-brand-800 sm:mt-4 sm:text-4xl">
-              أي جهاز تريد حمايته؟
-            </h1>
-            <p className="mx-auto mt-2 max-w-md text-base leading-7 text-ink-500 sm:mt-3 sm:text-lg sm:leading-8">
-              اختر جهازًا لتبدأ. سنرشدك خطوة بخطوة بالصور, الأمر أسهل مما تتوقّع.
-            </p>
-          </div>
+        <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6 sm:pt-8">
+          <PageHeader
+            title={name ? `تركيب ${name}` : "تركيب الحماية"}
+            desc="اختر الجهاز الذي تريد حمايته، وسنرشدك خطوة بخطوة."
+          />
 
-          {/* Devices */}
-          <div className="mt-7">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-lg font-extrabold text-brand-800">
-                <MonitorSmartphone className="size-5 text-brand-500" />
-                أجهزتك
+          <Panel
+            title="أجهزتك"
+            action={
+              devicesDone > 0 && (
+                <span className="shrink-0 pt-1 text-sm text-ink-600">
+                  {num(devicesDone)} من {num(core.length)} جاهز
+                </span>
+              )
+            }
+            flush
+          >
+            <ul className="divide-y divide-border border-t border-border">{core.map((g) => renderDevice(g))}</ul>
+          </Panel>
+
+          {/* Progress and confirmation. Ticking it (or finishing every device)
+              unlocks the check. Someone whose protection already ran came back for
+              one device, so an empty count would only look like starting over. */}
+          {(!workedBefore || anyComplete) && (
+            <div className="mt-5 rounded-2xl border border-border bg-white p-5 shadow-soft sm:mt-6">
+              <h2 className="text-lg font-extrabold text-brand-800">
+                {allComplete ? "كل أجهزتك جاهزة" : anyComplete ? `${num(devicesDone)} من ${num(core.length)} جاهز` : "بعد التركيب"}
               </h2>
-              <span className="text-sm font-bold text-ink-400">
-                <span className="font-latin">{devicesDone}</span> /{" "}
-                <span className="font-latin">{core.length}</span> جاهز
-              </span>
+              <p className="mt-0.5 text-sm leading-6 text-ink-600">
+                {!anyComplete
+                  ? "أكمل خطوات جهاز واحد على الأقل، ثم نتحقّق معًا أن الحماية تعمل."
+                  : readyToApply
+                    ? "بقي أن نتحقّق أن الحماية تعمل."
+                    : "أكمل باقي الأجهزة، أو أكّد أنك انتهيت."}
+              </p>
+              {anyComplete && !allComplete && (
+                <label className="mt-3 flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-ink-300 px-4 py-2 text-sm font-bold leading-6 text-ink-700 has-checked:border-brand-500 has-checked:bg-brand-50 has-checked:text-brand-800">
+                  <input type="checkbox" className="size-5 shrink-0 accent-brand-500" checked={confirmed} onChange={() => setConfirmed((v) => !v)} />
+                  ركّبت الحماية على كل الأجهزة التي أريد حمايتها
+                </label>
+              )}
+              <button
+                type="button"
+                disabled={!readyToApply}
+                onClick={() => {
+                  setView(canAutoDetect ? "detect" : "verify");
+                  scrollUp();
+                }}
+                className={btn("primary", "mt-4 min-h-12 w-full text-base disabled:bg-ink-200 disabled:text-ink-600 disabled:opacity-100 sm:w-auto sm:px-8")}
+              >
+                <ShieldCheck className="size-5" />
+                تحقّق من حمايتي الآن
+              </button>
             </div>
-            <div className="space-y-3">
-              {core.map((g) => renderDevice(g))}
-            </div>
-          </div>
+          )}
 
           {/* Everything else we can guide them through — a new laptop, the
               home router — without having to redo the questionnaire. */}
           {others.length > 0 && (
-            <div className="mt-8">
-              <div className="mb-3">
-                <h2 className="flex items-center gap-2 text-lg font-extrabold text-brand-800">
-                  <LayoutGrid className="size-5 text-brand-500" />
-                  أجهزة أخرى
-                </h2>
-                <p className="mt-1 text-sm leading-6 text-ink-500">
-                  عندك جهاز آخر؟ نفس الحماية تعمل عليه أيضًا — اختره واتبع الخطوات.
-                </p>
-              </div>
-              <div className="space-y-3">
-                {others.map((g) => renderDevice(g))}
-              </div>
-            </div>
+            <Panel title="أجهزة أخرى" desc="الحماية تعمل عليها أيضًا. اختر الجهاز واتبع خطواته." flush className="mt-5 sm:mt-6">
+              <ul className="divide-y divide-border border-t border-border">{others.map((g) => renderDevice(g))}</ul>
+            </Panel>
           )}
 
-          {/* Progress + confirmation — moved BELOW the devices. Ticking it (or
-              finishing every device) flips the whole card to a success state and
-              unlocks the activate button. */}
-          <label
-            className={cn(
-              "mt-7 flex items-center gap-4 rounded-3xl border-2 p-5 shadow-soft transition-all sm:gap-5 sm:p-6",
-              !anyComplete
-                ? "cursor-not-allowed border-border bg-white/80"
-                : readyToApply
-                  ? "cursor-pointer border-mint-400 bg-mint-50/80 shadow-glow"
-                  : "cursor-pointer border-border bg-white hover:border-mint-300",
-            )}
-          >
-            <input
-              type="checkbox"
-              className="sr-only"
-              checked={readyToApply}
-              disabled={!anyComplete || allComplete}
-              onChange={() => setConfirmed((v) => !v)}
-            />
-            <ProgressRing value={devicesDone} total={core.length} />
-            <div className="min-w-0 flex-1">
-              <div className="text-lg font-extrabold text-brand-800 sm:text-xl">
-                {allComplete
-                  ? "كل أجهزتك جاهزة 🎉"
-                  : `${devicesDone} من ${core.length} أجهزة جاهزة`}
-              </div>
-              <p className="mt-1 text-sm leading-6 text-ink-500">
-                {!anyComplete
-                  ? "اختر جهازًا من الأعلى وابدأ الإعداد المُوجّه."
-                  : readyToApply
-                    ? "ممتاز! اضغط زر التفعيل بالأسفل لتشغيل الحماية."
-                    : "أكمل باقي الأجهزة، أو أكّد جاهزيتك من الخيار بالأسفل."}
-              </p>
-              {/* The attestation row — reflects and toggles the hidden checkbox. */}
-              <div className="mt-3 flex items-center gap-2.5 border-t border-border/70 pt-3">
-                <span
-                  className={cn(
-                    "flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-all",
-                    readyToApply
-                      ? "border-mint-500 bg-mint-500 text-white"
-                      : "border-ink-300 text-transparent",
-                  )}
-                >
-                  <Check className="size-4" strokeWidth={3} />
-                </span>
-                <span className="text-[13px] font-bold leading-5 text-brand-800 sm:text-sm">
-                  {anyComplete
-                    ? "طبّقت الحماية على كل الأجهزة التي أريد حمايتها"
-                    : "أكمل إعداد جهاز واحد على الأقل لتفعيل هذا الخيار"}
-                </span>
-              </div>
-            </div>
-          </label>
-
-          <div className="mx-auto mt-6 flex max-w-md flex-col gap-3">
-            <button
-              type="button"
-              disabled={!readyToApply}
-              onClick={() => {
-                setView(canAutoDetect ? "detect" : "verify");
-                scrollUp();
-              }}
-              className="group relative inline-flex w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full bg-[linear-gradient(120deg,var(--color-brand-500),var(--color-teal-400)_55%,var(--color-mint-400))] bg-size-[200%_auto] px-6 py-3 text-lg font-semibold text-white shadow-[0_12px_30px_-12px_rgba(76,160,168,0.85)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_16px_38px_-12px_rgba(76,160,168,0.95)] active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:translate-y-0 disabled:opacity-40 disabled:shadow-none"
-            >
-              {/* Shine sweep on hover */}
-              <span className="text-lg pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
-              <ShieldCheck className="relative size-5 shrink-0" />
-              <span className="relative">
-                {canAutoDetect ? "تأكيد تفعيل الحماية" : "تحقّق من حمايتي الآن"}
-              </span>
-            </button>
-
-            <Link
-              href={`/help?a=${token}`}
-              className="mt-1 inline-flex items-center justify-center gap-2 self-center rounded-full px-5 py-2.5 text-sm font-bold text-ink-500 transition-colors hover:bg-white hover:text-brand-700"
-            >
-              <Headset className="size-4" />
-              لم تستطِع؟ دع فريقنا يفعّلها لك
+          <p className="mt-5 flex flex-wrap items-center gap-x-2 text-sm text-ink-600">
+            <Headset className="size-4.5 text-ink-500" />
+            التركيب صعب عليك؟
+            <Link href={`/help?a=${token}`} className={textLink}>
+              نركّبها معك
             </Link>
-          </div>
+          </p>
         </main>
       ) : (
         /* ── One-step-at-a-time wizard ──────────────────── */
@@ -449,48 +326,14 @@ export function Activation({
           onZoom={(images, index) => setZoom({ images, index })}
         />
       )}
-    </div>
+    </>
   );
 }
 
-/* ── Circular progress ring for the device-chooser overview ─────── */
+const textLink = "inline-flex min-h-11 items-center font-bold text-brand-600 underline underline-offset-4 hover:text-brand-800";
 
-function ProgressRing({ value, total }: { value: number; total: number }) {
-  const pct = total > 0 ? value / total : 0;
-  const r = 26;
-  const circ = 2 * Math.PI * r;
-  return (
-    <div className="relative flex size-16 shrink-0 items-center justify-center">
-      <svg viewBox="0 0 64 64" className="size-16 -rotate-90">
-        <circle
-          cx="32"
-          cy="32"
-          r={r}
-          fill="none"
-          strokeWidth={7}
-          style={{ stroke: "var(--color-brand-100)" }}
-        />
-        <circle
-          cx="32"
-          cy="32"
-          r={r}
-          fill="none"
-          strokeWidth={7}
-          strokeLinecap="round"
-          strokeDasharray={circ}
-          strokeDashoffset={circ * (1 - pct)}
-          style={{
-            stroke: "var(--color-mint-400)",
-            transition: "stroke-dashoffset 0.7s ease",
-          }}
-        />
-      </svg>
-      <span className="absolute font-latin text-base font-extrabold text-brand-700">
-        {Math.round(pct * 100)}%
-      </span>
-    </div>
-  );
-}
+const stepsWord = (n: number) => (n === 1 ? "خطوة واحدة" : n === 2 ? "خطوتان" : `${num(n)} ${n <= 10 ? "خطوات" : "خطوة"}`);
+const minutesWord = (n: number) => (n === 1 ? "دقيقة" : n === 2 ? "دقيقتين" : `${num(n)} ${n <= 10 ? "دقائق" : "دقيقة"}`);
 
 /* ── The step wizard: big picture, big words, one button ─────────── */
 
@@ -522,17 +365,17 @@ function Wizard({
     <main className="mx-auto max-w-2xl px-4 pb-36 pt-6 sm:px-6">
       {/* Where am I? — device + a way back to the chooser. */}
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 font-bold text-brand-700">
-          <span className="flex size-8 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+        <h1 className="flex min-w-0 items-center gap-2.5 text-lg font-extrabold text-brand-800">
+          <span className="flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
             <Icon name={guide.icon} className="size-5" />
           </span>
           {guide.label}
-        </div>
+        </h1>
         {multiDevice && (
           <button
             type="button"
             onClick={onChangeDevice}
-            className="rounded-full px-3 py-1.5 text-sm font-bold text-ink-400 transition-colors hover:bg-white hover:text-brand-600"
+            className={btn("outline", "px-4")}
           >
             تغيير الجهاز
           </button>
@@ -541,15 +384,15 @@ function Wizard({
 
       {/* Big, unmistakable progress. */}
       <div className="mt-5 text-center">
-        <div className="font-latin text-base font-extrabold text-brand-600">
-          الخطوة {stepIndex + 1} من {total}
+        <div className="font-bold text-brand-700">
+          الخطوة {num(stepIndex + 1)} من {num(total)}
         </div>
         <div className="mx-auto mt-2 flex max-w-sm gap-1.5">
           {guide.steps.map((_, d) => (
             <span
               key={d}
               className={cn(
-                "h-2.5 flex-1 rounded-full transition-all",
+                "h-2 flex-1 rounded-full transition-colors",
                 d < stepIndex
                   ? "bg-mint-400"
                   : d === stepIndex
@@ -562,16 +405,16 @@ function Wizard({
       </div>
 
       {/* The one step in focus. */}
-      <div className="mt-6 animate-fade-up rounded-3xl border border-border bg-white p-5 shadow-soft sm:p-8">
+      <div className="mt-5 rounded-2xl border border-border bg-white p-5 shadow-soft sm:p-8">
         {isFirst && guide.intro.length > 0 && (
-          <p className="mb-6 rounded-2xl bg-brand-50 p-4 text-base leading-8 text-brand-800">
+          <p className="mb-6 rounded-xl bg-brand-50 p-4 text-base leading-8 text-brand-800">
             {guide.intro}
           </p>
         )}
 
         <div className="flex items-start gap-4">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand-500 font-latin text-xl font-extrabold text-white shadow-soft sm:size-12 sm:text-2xl">
-            {stepIndex + 1}
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-500 text-lg font-extrabold text-white sm:size-12 sm:text-xl">
+            {num(stepIndex + 1)}
           </span>
           <p className="pt-1 text-xl font-bold leading-9 text-ink-800 sm:text-2xl sm:leading-10">
             <StepText text={step.detail} values={guide.values} />
@@ -589,26 +432,26 @@ function Wizard({
 
       {/* Quiet, on-demand help for this device. */}
       {guide.troubleshooting.length > 0 && (
-        <details className="group mt-4 rounded-2xl border border-border bg-white/70 px-5 py-3">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold text-brand-700">
+        <details className="group mt-4 rounded-2xl border border-border bg-white px-5 shadow-soft">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 font-bold [&::-webkit-details-marker]:hidden text-brand-700">
             <span className="inline-flex items-center gap-2">
               <CircleHelp className="size-5" />
               واجهت مشكلة في هذه الخطوة؟
             </span>
             <ChevronDown className="size-5 text-teal-500 transition-transform group-open:rotate-180" />
           </summary>
-          <div className="mt-3 space-y-3 border-t border-border/60 pt-3">
+          <div className="space-y-4 border-t border-border py-4">
             {guide.troubleshooting.map((t) => (
               <div key={t.q}>
                 <p className="font-bold text-brand-800">{t.q}</p>
-                <p className="mt-1 text-sm leading-7 text-ink-500">
+                <p className="mt-1 text-sm leading-7 text-ink-700">
                   <StepText text={t.a} values={guide.values} />
                 </p>
               </div>
             ))}
             <Link
               href={`/help?a=${token}`}
-              className="inline-flex items-center gap-2 text-sm font-bold text-brand-600"
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-brand-600 underline underline-offset-4"
             >
               <Headset className="size-4" />
               ما زلت عالقًا؟ اطلب مساعدتنا
@@ -618,13 +461,12 @@ function Wizard({
       )}
 
       {/* Sticky action bar — always in reach at the bottom of the screen. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white/95 px-4 py-3 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white px-4 py-3">
         <div className="mx-auto max-w-2xl">
           {/* Plain-language bridge: the step is done ON the device, THEN confirmed
               here — the one thing a non-technical user most often misses. */}
-          <p className="mb-2.5 text-center text-sm font-bold leading-6 text-ink-500">
-            نفّذ الخطوة على جهازك أولًا، ثم اضغط{" "}
-            <span className="text-mint-600">«تم»</span>
+          <p className="mb-2.5 text-center text-sm font-bold leading-6 text-ink-700">
+            نفّذ الخطوة على جهازك أولًا، ثم اضغط «تم»
           </p>
           <div className="flex items-center gap-3">
             {!isFirst && (
@@ -632,7 +474,7 @@ function Wizard({
                 type="button"
                 onClick={onPrev}
                 aria-label="الرجوع للخطوة السابقة"
-                className="inline-flex shrink-0 items-center justify-center gap-1 rounded-full border-2 border-border bg-white px-5 py-4 text-base font-bold text-ink-600 transition-all hover:border-brand-200 active:scale-[0.98]"
+                className={btn("outline", "min-h-13 shrink-0 px-4 text-base")}
               >
                 <ChevronRight className="size-5" />
                 رجوع
@@ -641,10 +483,10 @@ function Wizard({
             <button
               type="button"
               onClick={onNext}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-mint-500 px-6 py-4 text-lg font-extrabold text-white shadow-glow transition-all hover:bg-mint-600 active:scale-[0.98]"
+              className={btn("primary", "min-h-13 flex-1 px-3 text-base")}
             >
-              <Check className="size-6 shrink-0" strokeWidth={3} />
-              {isLast ? "تم! أنهيت هذا الجهاز" : "تم، الخطوة التالية"}
+              <Check className="size-5 shrink-0" strokeWidth={3} />
+              {isLast ? "تم، أنهيت هذا الجهاز" : "تم، الخطوة التالية"}
             </button>
           </div>
         </div>
@@ -744,24 +586,23 @@ function StepShots({
       {many && (
         <p className="flex items-center gap-2 text-base font-bold text-brand-700">
           <Images className="size-5 shrink-0" />
-          اتبع الصور بالترتيب —{" "}
-          <span className="font-latin">{images.length}</span> صور لهذه الخطوة
+          {images.length === 2 ? "صورتان" : `${num(images.length)} صور`} لهذه الخطوة، بالترتيب
         </p>
       )}
       {images.map((img, d) => (
         <div key={img}>
           {many && (
-            <div className="mb-1.5 flex items-center gap-2 font-bold text-ink-500">
-              <span className="flex size-7 items-center justify-center rounded-full bg-brand-100 font-latin text-sm font-extrabold text-brand-700">
-                {d + 1}
+            <div className="mb-1.5 flex items-center gap-2 font-bold text-ink-700">
+              <span className="flex size-7 items-center justify-center rounded-full bg-brand-100 text-sm font-extrabold text-brand-700">
+                {num(d + 1)}
               </span>
-              الصورة {d + 1}
+              الصورة {num(d + 1)}
             </div>
           )}
           <button
             type="button"
             onClick={() => onZoom(d)}
-            className="group relative block w-full cursor-zoom-in overflow-hidden rounded-2xl border-2 border-border bg-white shadow-soft transition hover:border-brand-300"
+            className="group relative block w-full cursor-zoom-in overflow-hidden rounded-xl border border-border bg-white transition-colors hover:border-brand-300"
             aria-label={`تكبير صورة الخطوة ${stepNumber}${many ? ` — ${d + 1}` : ""}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -899,58 +740,56 @@ function VerifyScreen({
   const [failed, setFailed] = useState(false);
 
   return (
-    <div className="mx-auto max-w-xl animate-fade-up py-6 text-center">
-      <div className="mx-auto flex size-16 items-center justify-center rounded-3xl bg-white shadow-lift">
-        <ShieldCheck className="size-8 text-teal-500" />
-      </div>
-      <h1 className="mt-6 text-3xl font-extrabold text-brand-800">
+    <div className="mx-auto max-w-xl py-4 text-center">
+      <ShieldFace mood="happy" className="mx-auto h-auto w-20" />
+      <h1 className="mt-5 text-balance text-2xl font-extrabold text-brand-800 sm:text-3xl">
         لنتأكد أن الحماية تعمل
       </h1>
-      <p className="mx-auto mt-3 max-w-md text-ink-500">
-        اختبار بسيط: افتح تبويبًا جديدًا وحاول زيارة موقع تعرف أنه من النوع الذي
-        طلبت حجبه. إن مُنعت من الوصول أو ظهرت صفحة حظر — فحمايتك تعمل بنجاح.
+      <p className="mx-auto mt-2 max-w-md leading-7 text-ink-600">
+        افتح من الجهاز نفسه موقعًا من النوع الذي طلبت حجبه. إن لم يفتح، أو ظهرت صفحة
+        حجب، فالحماية تعمل.
       </p>
 
-      <div className="mt-8 rounded-3xl border border-border bg-white p-6 text-right shadow-soft">
+      <div className="mt-7 rounded-2xl border border-border bg-white p-5 text-start shadow-soft">
         <p className="font-bold text-brand-800">ماذا حدث عند المحاولة؟</p>
         <div className="mt-4 grid gap-3">
           <button
             type="button"
             onClick={onSuccess}
-            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl bg-mint-400 px-6 py-4 font-bold text-brand-900 shadow-soft transition-all hover:bg-mint-500 active:scale-[0.98]"
+            className={btn("primary", "min-h-13 text-base")}
           >
             <Check className="size-5" strokeWidth={3} />
-            مُنعت من الوصول — الحماية تعمل!
+            لم يفتح، الحماية تعمل
           </button>
           <button
             type="button"
             onClick={() => setFailed(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-border bg-white px-6 py-4 font-bold text-ink-600 transition-colors hover:border-brand-200"
+            className={btn("outline", "min-h-13 text-base")}
           >
             ما زال الموقع يفتح
           </button>
         </div>
 
         {failed && (
-          <div className="mt-4 animate-fade-up rounded-2xl bg-amber-50 p-4 text-sm leading-6 text-amber-800">
-            <p className="font-bold">نصائح سريعة:</p>
+          <div className="mt-4 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+            <p className="font-bold">جرّب هذا:</p>
             <ul className="mt-2 list-inside list-disc space-y-1">
               <li>أعد تشغيل الجهاز أو الراوتر بعد حفظ الإعدادات.</li>
               <li>تأكد أنك أدخلت الأرقام في الجهاز الصحيح المتصل بالإنترنت.</li>
-              <li>امسح ذاكرة التخزين المؤقت للمتصفح ثم جرّب مجددًا.</li>
-              <li>ما زالت المشكلة؟ اطلب مساعدتنا وسنكمل الإعداد عنك.</li>
+              <li>أغلق المتصفح وافتحه، ثم جرّب مرة أخرى.</li>
+              <li>ما زال يفتح؟ اطلب المساعدة ونكمل التركيب معك.</li>
             </ul>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 href="/help"
-                className="rounded-full bg-brand-500 px-4 py-2 text-xs font-bold text-white"
+                className={btn("outline")}
               >
                 اطلب المساعدة
               </Link>
               <button
                 type="button"
                 onClick={onBack}
-                className="rounded-full bg-white px-4 py-2 text-xs font-bold text-brand-600 ring-1 ring-border"
+                className={btn("outline")}
               >
                 راجع الخطوات
               </button>
@@ -962,7 +801,7 @@ function VerifyScreen({
       <button
         type="button"
         onClick={onBack}
-        className="mt-6 text-sm font-bold text-ink-400 hover:text-brand-600"
+        className="mx-auto mt-4 block min-h-11 px-4 text-sm font-bold text-ink-600 hover:text-brand-700"
       >
         العودة للخطوات
       </button>
@@ -985,7 +824,7 @@ function SuccessScreen() {
   }, []);
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-aurora px-4 text-center">
+    <div className="flex min-h-[80dvh] flex-col items-center justify-center px-4 py-10 text-center">
       <div className="relative flex size-32 items-center justify-center">
         <div className="absolute size-32 rounded-full bg-mint-300/40 animate-pulse-ring" />
         <div
@@ -998,25 +837,18 @@ function SuccessScreen() {
       </div>
 
       <h1 className="mt-10 text-balance text-3xl font-extrabold text-brand-800 sm:text-4xl">
-        مبارك! أنت محمي الآن 🎉
+        مبارك، الحماية تعمل
       </h1>
-      <p className="mx-auto mt-3 max-w-md text-lg text-ink-500">
-        أصبح إنترنتك أكثر أمانًا لك ولعائلتك. أحسنت — لقد أتممت الخطوة الأهم.
+      <p className="mx-auto mt-3 max-w-md text-lg leading-8 text-ink-600">
+        أتممت الخطوة الأهم. يمكنك متابعتها وتغيير ما تحجبه من «حماياتي».
       </p>
 
       <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
-        <ButtonLink href="/register" size="lg" className="group">
-          <ShieldCheck className="size-5" />
-          احفظ حمايتك بحساب مجاني
-          <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
-        </ButtonLink>
-        <ButtonLink href="/" variant="outline" size="lg">
-          العودة للرئيسية
-        </ButtonLink>
+        <Link href="/dashboard" className={btn("primary", "min-h-12 px-8 text-base")}>
+          افتح حماياتي
+          <ArrowLeft className="size-5" />
+        </Link>
       </div>
-      <p className="mt-5 max-w-sm text-sm text-ink-400">
-        بحساب مجاني تحفظ إعداداتك، وتتابع حالة حمايتك، وتصلك تذكيرات ونصائح.
-      </p>
     </div>
   );
 }
@@ -1095,7 +927,7 @@ function DetectScreen({
   const deviceName = deviceLabels[0] ?? "جهازك";
 
   return (
-    <div className="mx-auto max-w-xl animate-fade-up py-4 text-center sm:py-6">
+    <div className="mx-auto max-w-xl py-4 text-center sm:py-6">
       {/* Brand loader — the Weqaya shield inside a living, scanning halo with a
           spinning progress ring, so waiting feels active and reassuring. */}
       <div className="relative mx-auto flex size-28 items-center justify-center sm:size-36">
@@ -1111,18 +943,12 @@ function DetectScreen({
       </div>
 
       <h1 className="mt-7 text-2xl font-extrabold text-brand-800 sm:mt-9 sm:text-3xl">
-        {slow ? "اقتربنا من الانتهاء" : "نُفعّل حمايتك الآن"}
+        {slow ? "ما زلنا ننتظر أول نشاط" : "نتحقّق من الحماية"}
       </h1>
-      <p className="mx-auto mt-3 max-w-md px-2 text-[15px] leading-7 text-ink-500 sm:text-base sm:leading-8">
+      <p className="mx-auto mt-3 max-w-md px-2 leading-7 text-ink-600">
         {slow
-          ? `افتح أي موقع أو تطبيق على ${deviceName} — أول اتصال يُشعل الحماية، وسنكتشفه فورًا.`
-          : "ابقَ على هذه الصفحة لحظات — نتأكّد الآن من وصول الحماية إلى جهازك ونُحكم إحاطته بها. لا حاجة لأي إجراء منك."}
-      </p>
-
-      {/* Safety reassurance — quiet, present the whole time. */}
-      <p className="mx-auto mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 sm:text-sm">
-        <ShieldCheck className="size-4 text-teal-500" />
-        اتصالك وبياناتك محمية طوال الوقت
+          ? `افتح أي موقع على ${deviceName}، وسننتقل وحدنا إلى الخطوة التالية عندما يظهر النشاط.`
+          : "اترك هذه الصفحة مفتوحة، وافتح أي موقع من الجهاز الذي ركّبت عليه الحماية."}
       </p>
 
       {deviceLabels.length > 0 && (
@@ -1140,24 +966,24 @@ function DetectScreen({
       )}
 
       {/* Live "listening" strip. */}
-      <div className="mt-7 inline-flex items-center gap-2.5 mx-4 rounded-full bg-mint-50 px-5 py-2.5 text-sm font-bold text-mint-700 ring-1 ring-mint-200">
+      <div className="mt-7 inline-flex items-center gap-2.5 mx-4 rounded-full bg-mint-50 px-5 py-2.5 text-sm font-bold text-mint-800 ring-1 ring-mint-200">
         <span className="relative flex size-2.5">
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-mint-500/70" />
           <span className="relative inline-flex size-2.5 rounded-full bg-mint-500" />
         </span>
-        نستمع لأول نشاط من جهازك…
+        في انتظار أول نشاط
       </div>
 
       {/* After a short wait, a gentle nudge + escape hatches. */}
       {slow && (
-        <div className="mt-7 animate-fade-up rounded-3xl border border-border bg-white p-5 text-right shadow-soft">
+        <div className="mt-7 rounded-2xl border border-border bg-white p-5 text-start shadow-soft">
           <p className="flex items-center gap-2 font-bold text-brand-800">
             <Wifi className="size-4 text-brand-500" />
             لم يظهر نشاط بعد؟
           </p>
-          <ul className="mt-3 list-inside list-disc space-y-1.5 text-sm leading-7 text-ink-600">
+          <ul className="mt-3 list-inside list-disc space-y-1.5 text-sm leading-7 text-ink-700">
             <li>
-              تصفّح أي موقع على <b>{deviceName}</b> لتوليد أول اتصال.
+              افتح أي موقع على <b>{deviceName}</b>.
             </li>
             <li>تأكّد أن الجهاز متصل بالإنترنت وأنك حفظت الإعدادات.</li>
             <li>قد يستغرق ظهور النشاط دقيقة بعد إعادة تشغيل الجهاز.</li>
@@ -1166,13 +992,13 @@ function DetectScreen({
             <button
               type="button"
               onClick={onManual}
-              className="rounded-full bg-brand-500 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-brand-600"
+              className={btn("primary")}
             >
-              أتحقّق يدويًا بدلًا من ذلك
+              سأتحقّق بنفسي
             </button>
             <Link
               href="/help"
-              className="rounded-full bg-white px-4 py-2 text-xs font-bold text-brand-600 ring-1 ring-border transition-colors hover:border-brand-200"
+              className={btn("outline")}
             >
               اطلب المساعدة
             </Link>
@@ -1183,7 +1009,7 @@ function DetectScreen({
       <button
         type="button"
         onClick={onBack}
-        className="mt-6 text-sm font-bold text-ink-400 hover:text-brand-600"
+        className="mx-auto mt-4 block min-h-11 px-4 text-sm font-bold text-ink-600 hover:text-brand-700"
       >
         العودة للخطوات
       </button>

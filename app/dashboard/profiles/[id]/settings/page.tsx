@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, ShieldCheck, ShieldAlert, Info } from "lucide-react";
+import { Lock, TriangleAlert } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
-import { getNextDnsSettings } from "../actions";
+import { getDb } from "@/lib/prisma";
+import { Notice, PageHeader, btn } from "@/components/app-ui/kit";
 import { ProfileSettings } from "@/components/dashboard/profile-settings";
+import { personName, protectionOf } from "@/components/dashboard/safety";
+import { getNextDnsSettings } from "../actions";
 
 export const metadata: Metadata = { title: "إعدادات الحماية" };
 
@@ -17,30 +20,31 @@ export default async function ProfileSettingsPage({
   const { id } = await params;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  const isAdmin = user.role === "admin";
 
   const res = await getNextDnsSettings(id);
+  const temporary = res.reason === "load-failed" || res.reason === "not-configured";
+  const row = res.ok
+    ? await getDb()
+        ?.assessment.findFirst({
+          where: isAdmin ? { nextDnsId: id } : { nextDnsId: id, userId: user.id },
+          select: { beneficiaryName: true, profileName: true, user: { select: { name: true } } },
+        })
+        .catch(() => null)
+    : null;
+  const name = row?.beneficiaryName || row?.profileName || (isAdmin && row?.user?.name) || (row ? personName(row) : res.name);
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Link
-        href={`/dashboard/profiles/${id}`}
-        className="inline-flex items-center gap-1.5 text-sm font-bold text-ink-500 transition-colors hover:text-brand-600"
-      >
-        <ArrowRight className="size-4" />
-        العودة إلى لوحة الملف
-      </Link>
-
-      <div className="mt-4 mb-6 flex items-center gap-4">
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-glow">
-          <ShieldCheck className="size-7" />
-        </span>
-        <div>
-          <h1 className="text-2xl font-extrabold text-brand-800">إعدادات الحماية</h1>
-          <p className="text-sm text-ink-500">
-            تحكّم بما يُسمح به وما يُحجب على أجهزتك.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="الإعدادات"
+        desc={name && protectionOf(name)}
+        back={
+          res.ok || temporary
+            ? { href: `/dashboard/profiles/${id}`, label: "تفاصيل الحماية" }
+            : { href: "/dashboard", label: "حماياتي" }
+        }
+      />
 
       {res.ok && res.settings ? (
         <>
@@ -49,36 +53,38 @@ export default async function ProfileSettingsPage({
             initial={res.settings}
             waitingAllowlist={res.pendingAllowlist}
             blocksLocked={res.blocksLocked}
+            isAdmin={isAdmin}
             initialWaits={res.blockWaits}
           />
-
-          <div className="mt-6 flex items-center gap-2 rounded-2xl border border-border bg-surface-muted px-4 py-3 text-xs text-ink-400">
-            <Info className="size-4 shrink-0" />
-            <span>
-              رقم ملفك:{" "}
-              <code className="font-latin font-semibold text-ink-500">{id}</code>{" "}
-              — قد تحتاجه عند التواصل مع الدعم الفني.
-            </span>
-          </div>
+          <p className="mt-6 text-sm text-ink-600">
+            رقم الحماية عند التواصل معنا:{" "}
+            <code dir="ltr" className="font-latin font-bold text-ink-700">
+              {id}
+            </code>
+          </p>
         </>
       ) : (
-        <div className="flex items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-6">
-          <ShieldAlert className="mt-0.5 size-6 shrink-0 text-amber-500" />
-          <div>
-            <h2 className="font-extrabold text-amber-900">
-              {res.reason === "not-configured"
-                ? "الخدمة غير جاهزة بعد"
-                : "تعذّر فتح الإعدادات"}
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-amber-800">
-              {res.reason === "not-configured"
-                ? "حدث خطأ فني مؤقّت في الخدمة من طرفنا. تواصل معنا وسنصلحه فورًا."
-                : res.reason === "load-failed"
-                  ? "تعذّر تحميل هذه الحماية مؤقتًا — حاول مرة أخرى بعد قليل، أو تواصل معنا إن استمرّت المشكلة."
-                  : "قد لا تملك صلاحية عرض هذه الحماية، أو أن الرابط غير صحيح. تواصل مع الدعم إن استمرّت المشكلة."}
-            </p>
-          </div>
-        </div>
+        <Notice
+          tone="wait"
+          icon={temporary ? TriangleAlert : Lock}
+          title={temporary ? "تعذّر تحميل الإعدادات الآن" : "لا يمكنك فتح هذه الإعدادات"}
+          action={
+            <>
+              {temporary && (
+                <a href={`/dashboard/profiles/${id}/settings`} className={btn("outline")}>
+                  حاول مرة أخرى
+                </a>
+              )}
+              <Link href="/help" className={btn("outline")}>
+                اطلب المساعدة
+              </Link>
+            </>
+          }
+        >
+          {temporary
+            ? "المشكلة عندنا، وليست في الأجهزة. ما تحجبه الآن لم يتغيّر."
+            : "قد يكون الرابط غير صحيح، أو أنها تخص حسابًا آخر."}
+        </Notice>
       )}
     </div>
   );

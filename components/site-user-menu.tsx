@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, LayoutGrid, Compass, LogOut, ShieldPlus } from "lucide-react";
+import { ChevronDown, CircleUserRound, House, LogOut, ShieldPlus } from "lucide-react";
 import { logoutUser } from "@/lib/auth-actions";
 import { cn } from "@/lib/utils";
 
@@ -60,17 +60,20 @@ export function SiteUserMenu({ name }: { name: string }) {
               </div>
             </div>
             <div className="p-2">
-              <MenuLink href="/dashboard" icon={LayoutGrid}>
-                حسابي
+              <MenuLink href="/dashboard" icon={House}>
+                حماياتي
               </MenuLink>
               <MenuLink href="/start" icon={ShieldPlus}>
-                حماية جديدة
+                أضف حماية
+              </MenuLink>
+              <MenuLink href="/dashboard/account" icon={CircleUserRound}>
+                حسابي
               </MenuLink>
             </div>
             <form action={logoutUser} className="border-t border-border p-2">
               <button
                 type="submit"
-                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-red-500 transition-colors hover:bg-red-50"
+                className="flex w-full items-center min-h-11 gap-2 rounded-xl px-3 py-2 text-sm font-bold text-red-500 transition-colors hover:bg-red-50"
               >
                 <LogOut className="size-4" />
                 تسجيل الخروج
@@ -96,7 +99,7 @@ function MenuLink({
     <Link
       href={href}
       role="menuitem"
-      className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-ink-600 transition-colors hover:bg-surface-muted hover:text-brand-700"
+      className="flex items-center min-h-11 gap-2 rounded-xl px-3 py-2 text-sm font-bold text-ink-600 transition-colors hover:bg-surface-muted hover:text-brand-700"
     >
       <Icon className="size-4 text-ink-400" />
       {children}

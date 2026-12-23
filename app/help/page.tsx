@@ -2,12 +2,17 @@ import type { Metadata } from "next";
 import { decodeAnswers } from "@/lib/answers";
 import { recommend } from "@/lib/recommend";
 import { getCurrentUser } from "@/lib/auth";
+import { getDb } from "@/lib/prisma";
+import { nowMs } from "@/lib/protection-status";
+import { cairoDate } from "@/components/dashboard/safety";
+import { LastRequest, type RequestState } from "@/components/help/last-request";
+import { PageFrame } from "@/components/dashboard/frames";
 import { GuidedForm } from "@/components/help/guided-form";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/help" },
-  title: "التفعيل الموجّه — اطلب المساعدة",
-  description: "اترك بياناتك وسيتولّى فريقنا إتمام إعداد الحماية نيابةً عنك.",
+  title: "اطلب المساعدة",
+  description: "اترك رقمك ويتواصل معك فريقنا ليكمل تركيب الحماية معك.",
 };
 
 export default async function HelpPage({
@@ -27,7 +32,29 @@ export default async function HelpPage({
   const current = await getCurrentUser();
   const user = current ? { name: current.name, phone: current.phone } : null;
 
+  const previous: RequestState = current ? await latestRequest(current.phone.trim()) : null;
+
   return (
-    <GuidedForm recommendedId={recommendedId} devices={devices} user={user} />
+    <PageFrame user={current}>
+      <GuidedForm recommendedId={recommendedId} devices={devices} user={user} previous={previous && <LastRequest state={previous} />} />
+    </PageFrame>
   );
+}
+
+/** Their last request, so they don't send it twice. */
+async function latestRequest(phone: string): Promise<RequestState> {
+  const db = getDb();
+  if (!db) return "failed";
+  try {
+    const row = await db.guidedRequest.findFirst({
+      where: { phone },
+      orderBy: { createdAt: "desc" },
+      select: { status: true, createdAt: true },
+    });
+    if (!row) return null;
+    const thisYear = nowMs() - row.createdAt.getTime() < 300 * 24 * 3_600_000;
+    return { status: row.status, date: cairoDate(row.createdAt, !thisYear) };
+  } catch {
+    return "failed";
+  }
 }

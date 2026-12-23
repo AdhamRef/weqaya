@@ -31,7 +31,7 @@ export function toast(message: string, variant: ToastVariant = "success") {
   listeners.forEach((notify) => notify(item));
 }
 
-const DURATION = 2600;
+const DURATION = 4000;
 
 export function Toaster() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);

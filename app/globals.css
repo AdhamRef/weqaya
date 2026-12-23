@@ -150,8 +150,11 @@
   color-scheme: light;
 }
 
-* {
-  border-color: var(--color-border);
+/* In the base layer, so a Tailwind border colour can still override it. */
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
 }
 
 html {
@@ -245,6 +248,38 @@ body {
   mask-image: radial-gradient(65% 65% at 50% 40%, #000 40%, transparent 100%);
 }
 
+/* Faint eight-point stars, for navy surfaces. The app's pattern too. */
+.bg-stars {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='white' stroke-opacity='.09'%3E%3Cpath d='M22 22h28v28H22z'/%3E%3Cpath d='M36 16.2 55.8 36 36 55.8 16.2 36z'/%3E%3Cpath d='M36 0v16.2M36 55.8V72M0 36h16.2M55.8 36H72'/%3E%3C/svg%3E");
+}
+
+/* The signed-in frame: how much room the side menu and the phone's tabs take. */
+.app-frame {
+  --app-side: 0rem;
+  --app-bottom: calc(4rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  .app-frame {
+    --app-side: 16rem;
+    --app-bottom: 0rem;
+  }
+}
+/* Small phones use a 15px base, which would shrink 44px buttons to 41px. */
+@media (max-width: 479.98px) {
+  .app-frame {
+    --spacing: 4px;
+  }
+}
+.app-sheet::backdrop {
+  background: rgba(12, 21, 35, 0.5);
+}
+.app-sheet[open] {
+  animation: sheet-up 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+
 .text-gradient {
   background: linear-gradient(120deg, var(--color-brand-500), var(--color-teal-400) 55%, var(--color-mint-400));
   -webkit-background-clip: text;
@@ -276,7 +311,6 @@ body {
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--color-teal-400);
   outline-offset: 2px;
-  border-radius: 0.5rem;
 }
 
 /*

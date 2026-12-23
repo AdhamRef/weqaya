@@ -3,7 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { TriangleAlert, RotateCw, Loader2, Headset } from "lucide-react";
+import { RotateCw, Loader2, Headset } from "lucide-react";
+import { btn } from "@/components/app-ui/kit";
+import { ShieldFace } from "@/components/dashboard/shield-face";
 import { finalizeAssessment } from "@/app/actions";
 
 /**
@@ -37,30 +39,27 @@ export function ProvisionError({ token }: { token: string }) {
   }
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-aurora px-4 text-center">
-      <div className="flex size-20 items-center justify-center rounded-3xl bg-red-50 text-red-500 shadow-soft">
-        <TriangleAlert className="size-10" />
-      </div>
-      <h1 className="mt-7 text-2xl font-extrabold text-brand-800 sm:text-3xl">
-        حدث خطأ ما
+    <main className="mx-auto flex max-w-xl flex-col items-center px-4 py-12 text-center sm:py-20">
+      <ShieldFace mood="worried" className="h-auto w-24" />
+      <h1 className="mt-6 text-balance text-2xl font-extrabold text-brand-800 sm:text-3xl">
+        تعذّر تجهيز الحماية الآن
       </h1>
-      <p className="mx-auto mt-3 max-w-sm leading-8 text-ink-500">
-        تعذّر تجهيز حمايتك الآن بسبب خطأ مؤقت. لم يكتمل الإعداد، وبياناتك محفوظة —
-        برجاء المحاولة مرة أخرى لاحقًا.
+      <p className="mx-auto mt-3 max-w-sm leading-7 text-ink-600">
+        المشكلة عندنا، وإجاباتك محفوظة. الحماية لا تعمل بعد، فحاول مرة أخرى بعد قليل.
       </p>
 
       {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">
+        <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-bold leading-6 text-red-700">
           {error}
         </p>
       )}
 
-      <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row">
+      <div className="mt-7 flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
         <button
           type="button"
           onClick={retry}
           disabled={retrying}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 px-7 py-3.5 font-bold text-white shadow-soft transition-all hover:bg-brand-600 active:scale-[0.98] disabled:opacity-60"
+          className={btn("primary", "min-h-12")}
         >
           {retrying ? (
             <Loader2 className="size-5 animate-spin" />
@@ -71,7 +70,7 @@ export function ProvisionError({ token }: { token: string }) {
         </button>
         <Link
           href={`/help?a=${token}`}
-          className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-border bg-white px-6 py-3 font-bold text-brand-700 transition-colors hover:border-brand-200"
+          className={btn("outline", "min-h-12")}
         >
           <Headset className="size-5" />
           اطلب المساعدة

@@ -1,429 +1,344 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  ArrowRight,
-  ShieldCheck,
-  ShieldAlert,
-  SlidersHorizontal,
-  Ban,
-  Clock,
-  MonitorSmartphone,
-  Activity,
-} from "lucide-react";
+import { ArrowLeft, Lock, Monitor, SlidersHorizontal, Smartphone, TriangleAlert, Wrench } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
 import { validateAnswers, encodeAnswers } from "@/lib/answers";
 import { getNextDnsSettings } from "./actions";
-import { getProfileInsights, getBlockedCounts } from "@/lib/nextdns-api";
-import { PARENTAL_CATEGORIES } from "@/lib/nextdns-settings";
-import { RANGES, type RangeKey } from "@/lib/nextdns-analytics";
-import { timeSince, nowMs } from "@/lib/protection-status";
-import { AreaChart, BarList } from "@/components/dashboard/charts";
-import { ProtectedHero } from "@/components/dashboard/protected-hero";
+import { getBlockedCounts, getProfileInsights, getProfilesHealth } from "@/lib/nextdns-api";
+import { PARENTAL_CATEGORIES, type EditableSettings } from "@/lib/nextdns-settings";
+import { APP_SERVICES } from "@/lib/nextdns";
+import type { DeviceCount, Series } from "@/lib/nextdns-analytics";
+import { nowMs, timeSince } from "@/lib/protection-status";
+import { Notice, PageHeader, Panel, btn, num } from "@/components/app-ui/kit";
+import { ActivityChart } from "@/components/dashboard/charts";
+import {
+  REQUESTS,
+  audienceLabel,
+  cairoDate,
+  countOf,
+  countWindows,
+  lastActivity,
+  personName,
+  protectionOf,
+  safetyOf,
+} from "@/components/dashboard/safety";
+import { MOOD, SafetyHero, heroBtn } from "@/components/dashboard/safety-hero";
+import { waitsLine } from "@/components/dashboard/blocks";
+import { CheckNow } from "@/components/dashboard/check-now";
+import { WaitingLine } from "@/components/dashboard/waiting-line";
+import { StepList, checkSteps, setupSteps } from "@/components/dashboard/step-list";
 
-export const metadata: Metadata = { title: "حماية طفلك" };
+export const metadata: Metadata = { title: "تفاصيل الحماية" };
 
-const CATEGORY_LABEL = new Map(PARENTAL_CATEGORIES.map((c) => [c.id, c.label]));
+const DAY = 24 * 3_600_000;
 
-export default async function ProfileDashboardPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ [k: string]: string | string[] | undefined }>;
-}) {
+export default async function ProfileDashboardPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await searchParams;
-  // The dashboard now leads with day/week/month/all-time protection counts, so
-  // there's no time-span picker — the activity chart uses a fixed 30-day window.
-  const range: RangeKey = "30d";
-  const now = nowMs();
-
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  const isAdmin = user.role === "admin";
 
-  // getNextDnsSettings gates access (and gives the name + a settings summary).
+  // Gates access, and gives the settings for the summary below.
   const settingsRes = await getNextDnsSettings(id);
-
   if (!settingsRes.ok || !settingsRes.settings) {
-    return (
-      <div className="mx-auto max-w-3xl">
-        <BackLink />
-        <div className="mt-6 flex items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-6">
-          <ShieldAlert className="mt-0.5 size-6 shrink-0 text-amber-500" />
-          <div>
-            <h2 className="font-extrabold text-amber-900">
-              {settingsRes.reason === "not-configured"
-                ? "الخدمة غير مهيّأة بعد"
-                : "تعذّر فتح هذه الحماية"}
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-amber-800">
-              {settingsRes.reason === "not-configured"
-                ? "لم تُضبط الخدمة على هذا الخادم بعد. تواصل معنا وسنساعدك."
-                : "قد يكون الملف غير موجود أو لا تملك صلاحية عرضه. تواصل مع الدعم إن استمرّت المشكلة."}
-            </p>
-          </div>
-        </div>
-      </div>
-    );
+    return <CantOpen reason={settingsRes.reason} href={`/dashboard/profiles/${id}`} back={isAdmin ? ADMIN_BACK : BACK} />;
   }
 
-  const s = settingsRes.settings;
-
-  // Analytics + the owning assessment (child name, activation, guide link) + how
-  // many profiles this parent has (to decide whether "all my children" helps).
   const db = getDb();
-  const [insights, counts, row, profileCount] = await Promise.all([
-    getProfileInsights(id, range).catch(() => null),
+  const now = nowMs();
+  const [insights, counts, health, row, own] = await Promise.all([
+    getProfileInsights(id, "30d").catch(() => null),
     getBlockedCounts(id).catch(() => null),
+    getProfilesHealth([id]).then((r) => r[id] ?? null).catch(() => null),
     db
       ? db.assessment
-          .findFirst({ where: { nextDnsId: id, userId: user.id } })
+          .findFirst({ where: isAdmin ? { nextDnsId: id } : { nextDnsId: id, userId: user.id }, include: { user: { select: { name: true } } } })
           .catch(() => null)
-      : Promise.resolve(null),
-    db
-      ? db.assessment
-          .count({ where: { userId: user.id, nextDnsId: { not: null } } })
-          .catch(() => 2)
-      : Promise.resolve(2),
+      : null,
+    db ? db.assessment.count({ where: { userId: user.id, nextDnsId: { not: null } } }).catch(() => 2) : 2,
   ]);
-  const showBack = user.role === "admin" || profileCount > 1;
 
-  const child = row?.beneficiaryName?.trim();
-  const title = child ? `حماية ${child}` : settingsRes.name || "الحماية";
+  const mine = row?.userId === user.id;
+  const back = isAdmin && !mine ? ADMIN_BACK : own > 1 || isAdmin ? BACK : undefined;
+  const owner = row && !mine ? row.user?.name : undefined;
+  const label = row?.profileName?.trim();
+  const name = row?.beneficiaryName?.trim() || label || owner || (row ? personName(row) : settingsRes.name) || "الحماية";
+  const answers = row && mine ? validateAnswers(row) : null;
+  const installHref = answers ? `/activate?a=${encodeAnswers(answers)}` : null;
+  const settingsHref = `/dashboard/profiles/${id}/settings`;
 
-  const answers = row ? validateAnswers(row) : null;
-  const token = answers ? encodeAnswers(answers) : null;
-  const blocked = insights?.totals.blocked ?? 0;
-  const deviceCount = insights?.devices.length ?? 0;
-  const lastSeen = insights?.lastSeen ?? null;
-  const seenMs = lastSeen ? Date.parse(lastSeen) : NaN;
-  const stale = !Number.isNaN(seenMs) && now - seenMs > 24 * 3600 * 1000;
+  const safety = safetyOf({ nextDnsId: id, activated: row?.activated ?? false }, health, now);
+  const windows = countWindows(counts, health);
+  const started = safety !== "setup" && safety !== "waiting";
+  // The figures come without saying whether loading them failed. Activity somewhere
+  // else means an empty answer here is a failure, not a quiet month.
+  const expectsActivity = !health || health.queries > 0 || (windows.month ?? 1) > 0;
 
-  // Any observed DNS traffic proves the setup landed, even if the flag was never
-  // written — so we show the "installation guide" label rather than "finish setup".
-  const activated =
-    (row?.activated ?? false) || !Number.isNaN(seenMs) || blocked > 0;
-  const sinceLabel = timeSince(lastSeen, now);
+  const since = timeSince(health?.lastSeen ?? null, now);
+  const install = (label: string) =>
+    installHref && (
+      <Link href={installHref} className={heroBtn}>
+        {label}
+        <ArrowLeft className="size-4.5" />
+      </Link>
+    );
+  const hero = {
+    working: { title: "الحماية تعمل", text: `${lastActivity(safety, health, now)}.`, action: null },
+    quiet: {
+      title: `لا نرى نشاطًا ${since ?? ""}`,
+      text: "قد يكون الجهاز مغلقًا، أو توقفت الحماية عليه. ثلاث خطوات تعرّفك.",
+      action: null,
+    },
+    waiting: {
+      title: "في انتظار أول نشاط",
+      text: "اكتمل التركيب، ولم يصلنا نشاط من الجهاز بعد.",
+      action: null,
+    },
+    setup: {
+      title: "بقي تركيب الحماية",
+      text: "اخترت ما تريد حجبه، وبقي أن تركّبها على الجهاز. لا يُحجب شيء قبل ذلك.",
+      action: install("أكمل التركيب"),
+    },
+    unknown: {
+      title: "تعذّر معرفة الحالة الآن",
+      text: "لم نستطع قراءة النشاط. هذا لا يعني أن الحماية توقفت.",
+      action: <a href={`/dashboard/profiles/${id}`} className={heroBtn}>حدّث الصفحة</a>,
+    },
+    untracked: { title: "تم التركيب", text: "", action: null },
+  }[safety];
 
-  // What this parent is blocking, in plain words.
-  const blockedCategories = s.categories
-    .map((c) => CATEGORY_LABEL.get(c))
-    .filter((x): x is string => Boolean(x));
-
-  return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      {showBack && <BackLink />}
-
-      {/* ── Header ── */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <span
-            className={
-              "flex size-14 shrink-0 items-center justify-center rounded-2xl text-white shadow-glow " +
-              (stale
-                ? "bg-linear-to-br from-amber-400 to-amber-500"
-                : "bg-linear-to-br from-mint-400 to-teal-500")
-            }
-          >
-            <ShieldCheck className="size-7" />
-          </span>
-          <div>
-            <h1 className="text-2xl font-extrabold text-brand-800">{title}</h1>
-            <HeartbeatPill stale={stale} sinceLabel={sinceLabel} />
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {token && (
-            <Link
-              href={`/activate?a=${token}`}
-              className="inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-white px-4 py-2.5 text-sm font-bold text-brand-700 transition-colors hover:border-brand-200"
-            >
-              <ShieldCheck className="size-4" />
-              {activated ? "دليل التركيب" : "أكمل التركيب"}
-            </Link>
-          )}
-          <Link
-            href={`/dashboard/profiles/${id}/settings`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-teal-500 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-teal-600"
-          >
-            <SlidersHorizontal className="size-4" />
-            تعديل الحماية
-          </Link>
-        </div>
-      </div>
-
-      {/* Silent for over a day → the parent should check the device. */}
-      {stale && (
-        <div className="flex items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-5">
-          <ShieldAlert className="mt-0.5 size-6 shrink-0 text-amber-500" />
-          <div className="text-sm leading-7 text-amber-800">
-            <p className="font-extrabold text-amber-900">
-              تحقّق من جهاز {child ?? "طفلك"}
-            </p>
-            <p className="mt-1">
-              آخر نشاط رصدناه كان {sinceLabel}. قد يكون الجهاز مغلقًا، أو أن أحدهم
-              أزال إعداد الحماية من الجهاز.{" "}
-              {token && (
-                <Link href={`/activate?a=${token}`} className="font-bold underline">
-                  افتح دليل التركيب وتأكّد من الإعداد.
-                </Link>
-              )}
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* ── The headline: how many times we protected this child ── */}
-      {counts && <ProtectedHero counts={counts} who={child ?? "طفلك"} />}
-
-      {/* ── Two things a parent still cares about ── */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Stat
-          icon={MonitorSmartphone}
-          tone="teal"
-          value={String(deviceCount)}
-          label="جهاز محمي ونشط"
-        />
-        <StatState stale={stale} hasData={sinceLabel !== null} />
-      </div>
-
-      {/* ── Activity over time ── */}
-      <Card
-        title="نشاط الإنترنت"
-        icon={Activity}
-        desc={`إجمالي النشاط وما مُنع خلال ${RANGES[range].label}`}
-      >
-        {insights ? (
-          <AreaChart
-            times={insights.series.times}
-            total={insights.series.total}
-            blocked={insights.series.blocked}
-          />
-        ) : (
-          <Empty />
-        )}
-      </Card>
-
-      {/* ── Protection at work — privacy-first: we never expose what the child
-             tried to open or browses. Only reassurance that it's working. ── */}
-      <Card
-        title={child ? `${child} في أمان` : "طفلك في أمان"}
-        icon={ShieldCheck}
-        desc="نطمئنك أن الحماية تعمل — دون كشف تفاصيل تصفّحه"
-      >
-        <div className="flex flex-col items-center gap-4 rounded-2xl bg-linear-to-br from-mint-50 to-teal-50/60 p-6 text-center sm:flex-row sm:gap-6 sm:text-right">
-          <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-glow">
-            <ShieldCheck className="size-8" />
-          </span>
-          <div className="min-w-0">
-            <div className="text-lg font-extrabold text-brand-800">
-              نحمي خصوصية {child ?? "طفلك"}
-            </div>
-            <p className="mt-1.5 text-sm leading-7 text-ink-600">
-              نطمئنك أن الحماية تعمل دون أن نكشف المواقع التي فتحها أو حاول فتحها.
-              نكتفي بحمايته وحفظ خصوصيته — فالثقة والحوار أساس التربية.
-            </p>
-          </div>
-        </div>
-      </Card>
-
-      {/* ── Devices ── */}
-      {(insights?.devices.length ?? 0) > 0 && (
-        <Card title="الأجهزة" icon={MonitorSmartphone} desc="الأجهزة التي تستخدم هذه الحماية">
-          <BarList
-            color="var(--color-mint-400)"
-            items={(insights?.devices ?? []).map((d) => ({
-              label: d.name,
-              sub: d.model,
-              value: d.queries,
-            }))}
-          />
-        </Card>
-      )}
-
-      {/* ── What you block (summary → settings) ── */}
-      <Card
-        title={child ? `ما الذي تحجبه عن ${child}؟` : "ما الذي تحجبه؟"}
-        icon={ShieldCheck}
-        desc="ملخّص حمايتك الحالية — عدّلها في أي وقت"
-      >
-        {blockedCategories.length > 0 || s.services.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {blockedCategories.map((label) => (
-              <span
-                key={label}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-sm font-bold text-brand-700"
-              >
-                <ShieldCheck className="size-3.5" />
-                {label}
-              </span>
-            ))}
-            {s.services.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1.5 text-sm font-bold text-teal-700">
-                <Ban className="size-3.5" />
-                {s.services.length} تطبيق محجوب
-              </span>
-            )}
-            {s.denylist.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3 py-1.5 text-sm font-bold text-ink-600">
-                {s.denylist.length} موقع محجوب يدويًا
-              </span>
-            )}
-          </div>
-        ) : (
-          <p className="text-sm text-ink-500">
-            لم تختر فئات للحجب بعد — افتح الإعدادات لتحديد ما تريد منعه.
-          </p>
-        )}
-        <Link
-          href={`/dashboard/profiles/${id}/settings`}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-brand-500 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-600"
-        >
-          <SlidersHorizontal className="size-4" />
-          تعديل ما يُحجب
-        </Link>
-      </Card>
-    </div>
-  );
-}
-
-/* ── Pieces ───────────────────────────────────────── */
-
-function BackLink() {
-  return (
-    <Link
-      href="/dashboard"
-      className="inline-flex items-center gap-1.5 text-sm font-bold text-ink-500 transition-colors hover:text-brand-600"
-    >
-      <ArrowRight className="size-4" />
-      كل من تحميهم
+  const needsCheck = safety === "quiet" || safety === "waiting";
+  const reinstall = installHref && (
+    <Link href={installHref} className={btn("outline", "w-full sm:w-auto")}>
+      <Wrench className="size-4.5" />
+      {safety === "quiet" ? "أعد التركيب" : "راجع خطوات التركيب"}
     </Link>
   );
-}
+  const waiting = waitsLine(settingsRes.blockWaits ?? []);
 
-function HeartbeatPill({
-  stale,
-  sinceLabel,
-}: {
-  stale: boolean;
-  sinceLabel: string | null;
-}) {
-  if (!sinceLabel) {
-    return (
-      <span className="mt-1 inline-flex items-center gap-1.5 text-sm font-bold text-ink-400">
-        لا يوجد نشاط في هذه الفترة
-      </span>
-    );
-  }
-  if (stale) {
-    return (
-      <span className="mt-1 inline-flex items-center gap-1.5 text-sm font-bold text-amber-700">
-        <ShieldAlert className="size-4" />
-        آخر نشاط {sinceLabel}
-      </span>
-    );
-  }
-  return (
-    <span className="mt-1 inline-flex items-center gap-2 text-sm font-bold text-mint-700">
-      <span className="relative flex size-2.5">
-        <span className="absolute inline-flex size-full animate-ping rounded-full bg-mint-400 opacity-75" />
-        <span className="relative inline-flex size-2.5 rounded-full bg-mint-500" />
-      </span>
-      الحماية تعمل • آخر نشاط {sinceLabel}
-    </span>
-  );
-}
+  const detail = [
+    owner ? `حساب ${owner}` : row && audienceLabel(row.audience),
+    label && label !== name ? label : null,
+  ]
+    .filter(Boolean)
+    .join("، ");
 
-function Stat({
-  icon: Icon,
-  tone,
-  value,
-  label,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  tone: "brand" | "teal" | "mint";
-  value: string;
-  label: string;
-}) {
-  const toneCls =
-    tone === "teal"
-      ? "bg-teal-50 text-teal-600"
-      : tone === "mint"
-        ? "bg-mint-100 text-mint-600"
-        : "bg-brand-50 text-brand-500";
   return (
-    <div className="rounded-2xl border border-border bg-white p-5 shadow-soft">
-      <span className={"flex size-11 items-center justify-center rounded-xl " + toneCls}>
-        <Icon className="size-6" />
-      </span>
-      <div className="mt-3 font-latin text-3xl font-extrabold text-brand-800">{value}</div>
-      <div className="text-sm font-bold text-ink-500">{label}</div>
-    </div>
-  );
-}
+    <>
+      <PageHeader title={protectionOf(name)} desc={detail || undefined} back={back}>
+        <Link href={settingsHref} className={btn(hero.action || needsCheck ? "outline" : "primary")}>
+          <SlidersHorizontal className="size-4.5" />
+          الإعدادات
+        </Link>
+        {installHref && !hero.action && !needsCheck && (
+          <Link href={installHref} className={btn("outline")}>
+            <Wrench className="size-4.5" />
+            خطوات التركيب
+          </Link>
+        )}
+      </PageHeader>
 
-/** The status tile — a plain "protected / check the device" answer. */
-function StatState({ stale, hasData }: { stale: boolean; hasData: boolean }) {
-  const ok = hasData && !stale;
-  return (
-    <div
-      className={
-        "rounded-2xl border p-5 shadow-soft " +
-        (ok ? "border-mint-200 bg-mint-50/60" : "border-amber-200 bg-amber-50/60")
-      }
-    >
-      <span
-        className={
-          "flex size-11 items-center justify-center rounded-xl text-white " +
-          (ok ? "bg-mint-500" : "bg-amber-500")
-        }
-      >
-        {ok ? <ShieldCheck className="size-6" /> : <ShieldAlert className="size-6" />}
-      </span>
-      <div className="mt-3 text-2xl font-extrabold text-brand-800">
-        {ok ? "محمي" : "تحقّق من الجهاز"}
-      </div>
-      <div className="flex items-center gap-1 text-sm font-bold text-ink-500">
-        <Clock className="size-3.5" />
-        حالة الحماية الآن
-      </div>
-    </div>
-  );
-}
+      <div className="space-y-5 sm:space-y-6">
+        <SafetyHero mood={MOOD[safety]} title={hero.title} action={hero.action} counts={started ? windows : undefined}>
+          {hero.text}
+        </SafetyHero>
 
-function Card({
-  title,
-  desc,
-  icon: Icon,
-  children,
-}: {
-  title: string;
-  desc?: string;
-  icon: React.ComponentType<{ className?: string }>;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-3xl border border-border bg-white p-5 shadow-soft sm:p-6">
-      <div className="mb-4 flex items-center gap-2.5">
-        <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-          <Icon className="size-5" />
-        </span>
-        <div>
-          <h2 className="font-extrabold text-brand-800">{title}</h2>
-          {desc && <p className="text-xs text-ink-400">{desc}</p>}
+        {waiting && <WaitingLine text={waiting} href={settingsHref} />}
+
+        {safety === "quiet" && (
+          <div id="check" className="scroll-mt-20 lg:scroll-mt-6">
+            <Panel title="تحقّق من الجهاز">
+              <StepList steps={checkSteps(<CheckNow />, reinstall)} />
+            </Panel>
+          </div>
+        )}
+
+        {!started && (
+          <div id="check" className="scroll-mt-20 lg:scroll-mt-6">
+            <Panel title="ما بقي حتى تعمل الحماية">
+              <StepList
+                steps={setupSteps(
+                  safety === "setup" ? "install" : "activity",
+                  safety === "waiting" && (
+                    <>
+                      <CheckNow />
+                      {reinstall && <div className="mt-2.5">{reinstall}</div>}
+                    </>
+                  ),
+                )}
+              />
+            </Panel>
+          </div>
+        )}
+
+        <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+          {started && (
+            <div className="min-w-0 space-y-5 sm:space-y-6">
+              <Panel title="النشاط في آخر ٣٠ يومًا">
+                <Activity series={insights?.series} now={now} expectsActivity={expectsActivity} />
+              </Panel>
+              <Panel title="الأجهزة" desc="الأكثر نشاطًا على هذه الحماية في آخر ٣٠ يومًا." flush>
+                <Devices devices={insights?.devices ?? []} total={insights?.totals.queries ?? 0} expectsActivity={expectsActivity} />
+              </Panel>
+            </div>
+          )}
+          <div className={started ? "min-w-0 space-y-5 sm:space-y-6" : "contents"}>
+            <Panel title="ما يُحجب">
+              <Blocked settings={settingsRes.settings} />
+              <Link href={settingsHref} className={btn("outline", "mt-5 w-full")}>
+                غيّر ما يُحجب
+              </Link>
+            </Panel>
+            <Panel title="الخصوصية">
+              <p className="text-sm leading-7 text-ink-700">
+                لا نعرض هنا المواقع التي فُتحت. لكن خدمة الحجب تعالج أسماء المواقع لتعمل، وتحتفظ بسجل لها.{" "}
+                <Link href="/privacy" className="font-bold text-brand-600 underline underline-offset-4 hover:text-brand-800">
+                  سياسة الخصوصية
+                </Link>
+              </p>
+              {started && (
+                <p className="mt-3 text-sm leading-7 text-ink-700">
+                  الطلبات الموقوفة تشمل ما ترسله التطبيقات والمواقع من نفسها، فالرقم لا يعني أن أحدًا حاول فتح شيء.
+                </p>
+              )}
+            </Panel>
+          </div>
         </div>
       </div>
-      {children}
-    </section>
+    </>
   );
 }
 
-function Empty() {
+const BACK = { href: "/dashboard", label: "حماياتي" };
+const ADMIN_BACK = { href: "/admin/profiles", label: "ملفات الحماية" };
+
+function CantOpen({ reason, href, back }: { reason?: string; href: string; back: typeof BACK }) {
+  const temporary = reason === "load-failed" || reason === "not-configured";
   return (
-    <div className="flex h-28 items-center justify-center rounded-2xl bg-surface-muted text-sm font-bold text-ink-400">
-      لا يوجد نشاط لعرضه بعد
-    </div>
+    <>
+      <PageHeader title="تفاصيل الحماية" back={back} />
+      <Notice
+        tone="wait"
+        icon={temporary ? TriangleAlert : Lock}
+        title={temporary ? "تعذّر تحميل هذه الحماية الآن" : "لا يمكنك فتح هذه الحماية"}
+        action={
+          <>
+            {temporary && (
+              <a href={href} className={btn("outline")}>
+                حاول مرة أخرى
+              </a>
+            )}
+            <Link href="/help" className={btn("outline")}>
+              اطلب المساعدة
+            </Link>
+          </>
+        }
+      >
+        {temporary
+          ? "المشكلة عندنا، وليست في الأجهزة. ما ركّبته عليها لم يتغيّر."
+          : "قد يكون الرابط غير صحيح، أو أنها تخص حسابًا آخر."}
+      </Notice>
+    </>
+  );
+}
+
+function Activity({ series, now, expectsActivity }: { series?: Series; now: number; expectsActivity: boolean }) {
+  const n = series?.total.length ?? 0;
+  if (!series || n === 0) return <Missing failed={!series || expectsActivity} />;
+
+  const days = series.total.map((total, i) => {
+    const t = Date.parse(series.times[i] ?? "");
+    return {
+      label: cairoDate(Number.isNaN(t) ? now - (n - 1 - i) * DAY : t),
+      total,
+      blocked: series.blocked[i] ?? 0,
+    };
+  });
+  const active = days.filter((d) => d.total > 0).length;
+  if (active === 0) return <Missing failed={expectsActivity} />;
+  const top = days.reduce((a, b) => (b.blocked > a.blocked ? b : a));
+  const stopped = top.blocked > 0 ? `أكثر يوم أوقفنا فيه طلبات كان ${top.label}: ${countOf(top.blocked, REQUESTS)}.` : "لم نوقف أي طلب.";
+  const summary =
+    active === n ? `رأينا نشاطًا كل يوم. ${stopped}` : `رأينا نشاطًا في ${num(active)} من ${num(n)} يومًا. ${stopped}`;
+  return <ActivityChart days={days} summary={summary} />;
+}
+
+function Devices({ devices, total, expectsActivity }: { devices: DeviceCount[]; total: number; expectsActivity: boolean }) {
+  if (devices.length === 0) {
+    return (
+      <div className="px-5 pb-5">
+        <Missing failed={expectsActivity} />
+      </div>
+    );
+  }
+  return (
+    <ul className="divide-y divide-border border-t border-border">
+      {devices.map((d) => {
+        const Icon = /windows|mac|pc|laptop/i.test(`${d.model ?? ""} ${d.name}`) ? Monitor : Smartphone;
+        const share = total > 0 ? Math.min(100, Math.round((d.queries / total) * 100)) : null;
+        return (
+          <li key={d.id} className="flex items-center gap-3.5 px-5 py-3.5">
+            <Icon className="size-5 shrink-0 text-ink-500" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="min-w-0 truncate font-bold text-brand-800">
+                  <bdi>{d.name}</bdi>
+                  {d.model && (
+                    <span className="ms-2 text-sm font-normal text-ink-500">
+                      <bdi>{d.model}</bdi>
+                    </span>
+                  )}
+                </p>
+                {share !== null && (
+                  <span className="shrink-0 text-sm text-ink-600">{share < 1 ? "أقل من ١٪" : `${num(share)}٪`} من النشاط</span>
+                )}
+              </div>
+              {share !== null && (
+                <div aria-hidden className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-100">
+                  <div className="h-full rounded-full bg-teal-400" style={{ width: `${share}%` }} />
+                </div>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Missing({ failed }: { failed: boolean }) {
+  return (
+    <p className="rounded-xl bg-surface-muted px-4 py-6 text-center text-sm leading-6 text-ink-600">
+      {failed ? "تعذّر تحميل هذه الأرقام الآن. حدّث الصفحة بعد قليل." : "لا يوجد نشاط في آخر ٣٠ يومًا."}
+    </p>
+  );
+}
+
+function Blocked({ settings: s }: { settings: EditableSettings }) {
+  const apps = APP_SERVICES.filter((a) => s.services.includes(a.id)).map((a) => a.label);
+  const groups = [
+    { title: "المحتوى", items: PARENTAL_CATEGORIES.filter((c) => s.categories.includes(c.id)).map((c) => c.label), ltr: false },
+    { title: "التطبيقات", items: apps, ltr: true },
+    { title: "مواقع مضافة", items: s.denylist, ltr: true },
+  ];
+  return (
+    <dl className="space-y-4">
+      {groups.map(({ title, items, ltr }) => (
+        <div key={title}>
+          <dt className="text-sm font-bold text-ink-600">{title}</dt>
+          <dd className="mt-1.5 flex flex-wrap gap-1.5">
+            {items.slice(0, 8).map((x) => (
+              <span key={x} dir={ltr ? "ltr" : undefined} className="max-w-full truncate rounded-lg bg-brand-50 px-2.5 py-1 text-sm font-bold text-brand-700">
+                {x}
+              </span>
+            ))}
+            {items.length > 8 && <span className="px-1 py-1 text-sm text-ink-600">و{num(items.length - 8)} غيرها</span>}
+            {items.length === 0 && <span className="text-sm text-ink-600">لا شيء بعد</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
