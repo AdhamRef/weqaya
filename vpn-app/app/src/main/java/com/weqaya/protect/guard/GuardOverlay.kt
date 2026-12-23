@@ -28,12 +28,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The full-screen card the guard puts over a screen that would stop protection.
+ * The full-screen card the guard shows after leaving a screen that would stop
+ * protection.
  *
- * A window ("display over other apps") rather than an Activity: since Android
- * 15, an app may start an Activity from the background only while it already
- * shows such a window — so the card itself must be the window, and its button
- * is what's then allowed to go home or open the app.
+ * A window ("display over other apps") rather than an Activity. Android hides it
+ * while Settings or a system dialog is in front, so it is never the barrier itself:
+ * [goHome] is, and the card is what the person then sees.
  *
  * Plain views, not Compose: an overlay has no Activity lifecycle to host it.
  */
@@ -44,7 +44,24 @@ class GuardOverlay @Inject constructor(
     private val main = Handler(Looper.getMainLooper())
     private var view: View? = null
 
-    val isShowing: Boolean get() = view != null
+    /** Leave whatever is in front. Allowed from the background by "display over apps". */
+    fun goHome() {
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }.onFailure { VpnLog.w("could not go home", it) }
+    }
+
+    /** One of the guard's own switches was turned off: open the app to restore it. */
+    fun showGuardOff() = show(
+        title = R.string.guard_off_title,
+        body = R.string.guard_off_body,
+        extra = null,
+        button = R.string.guard_off_action,
+    ) {
+        launch(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
+    }
 
     /** A guarded screen was opened: cover it, and offer the way home. */
     fun showBlock() = show(

@@ -51,6 +51,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        guard.onAppResumed()
+    }
+
+    override fun onPause() {
+        guard.onAppPaused()
+        super.onPause()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)

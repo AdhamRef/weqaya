@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Where the Play build differs: the app can always be removed or disconnected in Settings. -->
+<resources>
+    <string name="faq_q2">كيف أحذف التطبيق؟</string>
+    <string name="faq_a2">مثل أي تطبيق، من إعدادات الموبايل أو من متجر Google Play. لو كانت لحظة ضعف، انتظر قليلًا قبل أن تقرر.</string>
+    <string name="lock_disclosure">بعد التشغيل تُقفل الحماية داخل التطبيق: لإيقافها منه ترسل لنا طلبًا بالسبب، ولإيقاف أي حجب اخترته تنتظر ٣ أيام. ويمكنك دائمًا إيقاف الـVPN أو حذف التطبيق من إعدادات الموبايل.</string>
+</resources>

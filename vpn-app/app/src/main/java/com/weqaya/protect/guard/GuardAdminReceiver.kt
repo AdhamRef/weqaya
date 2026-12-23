@@ -6,8 +6,8 @@ import android.content.Intent
 import com.weqaya.protect.R
 
 /**
- * Device admin. Holds no policies — its only effect is the one we want: while
- * it is active, Android will not uninstall the app.
+ * Device admin: while it is active, Android will not uninstall the app. Its one
+ * policy lets the guard turn the screen off. Website build only.
  *
  * Deactivating it is itself blocked by [GuardWatcher] while the commitment holds,
  * and [Guard.release] removes it once a request to stop is approved.

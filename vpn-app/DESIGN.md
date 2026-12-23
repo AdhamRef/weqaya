@@ -44,6 +44,17 @@ protection is on, sleeps when off, and worries when something broke.
 | Next step card | One task at a time that keeps protection alive |
 | Devices | Protect the rest of the house |
 | Share | Only once protected; WhatsApp first |
+| Contact us | Write to us, and read the answer in the same place |
+| Volunteer | Choose how to help; it arrives in `/admin/volunteers` |
+
+**The questionnaire** is for the person or their home only: self, child, teen, family.
+The shield asks on navy; the white sheet below is the answer. The header scrolls away
+so the keyboard has room. What we recommend comes first («اخترناها لك»), extras after,
+and rows never change places. Pornography is always on: a lock, not a dead switch.
+
+**«تواصل معنا»** is a conversation, answered from `/admin/messages`. A failed send keeps
+the text. Say that the answer arrives here, never how soon. The notification never
+shows the message itself: a lock screen isn't private.
 
 **Activation event:** protection turned on for the first time.
 **Watch weekly:** sign-up → activation, still protected after 7 days, second device added.
@@ -56,7 +67,7 @@ Screens are split into `XScreen` (view model) and `XContent` (plain state), so t
 can be rendered without a phone:
 
 ```
-./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*'
+./gradlew :app:testWebDebugUnitTest --tests '*ScreenshotTest*'
 ```
 
 Images land in `app/build/screens`.

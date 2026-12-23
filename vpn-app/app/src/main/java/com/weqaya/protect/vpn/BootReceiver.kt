@@ -8,7 +8,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -50,7 +49,7 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 // A locked device must be restored on boot regardless of whether
                 // a start time survived — the commitment outranks the heuristic.
-                val shouldBeOn = store.lockedNow() || store.protectionSince.first() != null
+                val shouldBeOn = store.shouldBeOn()
                 if (shouldBeOn && controller.hasConsent()) {
                     // BOOT_COMPLETED puts us on the platform's temporary
                     // allowlist, which is what lets a background foreground-service

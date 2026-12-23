@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Public
@@ -49,7 +48,6 @@ import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.VideogameAsset
-import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material.icons.rounded.Web
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -69,8 +67,6 @@ data class QOption(
     val label: String,
     val description: String,
     val icon: ImageVector,
-    /** Renders a divider before this option, splitting it into a second group. */
-    val separated: Boolean = false,
 )
 
 /** Q1 — who you're protecting (single choice). */
@@ -79,8 +75,6 @@ val AUDIENCE_OPTIONS: List<QOption> = listOf(
     QOption("child", "طفل", "طفل صغير من أولادي", Icons.Rounded.ChildCare),
     QOption("teen", "مراهق", "ابن أو ابنة في سن المراهقة", Icons.Rounded.School),
     QOption("family", "عائلتي بالكامل", "موبايل مشترك في البيت", Icons.Rounded.Groups),
-    QOption("someone_else", "شخص آخر", "أجهّز موبايل شخص أعرفه", Icons.Rounded.PersonAdd, separated = true),
-    QOption("another_family", "عائلة أخرى", "موبايل عائلة قريب أو صديق", Icons.Rounded.VolunteerActivism),
 )
 
 /*
@@ -237,9 +231,8 @@ val PRESET_SELF = ProtectionPreset(
 )
 
 /**
- * The starting preset for an audience. Where the audience encodes age we use it;
- * for "someone else / another family" (age unknown) we default to the protective
- * family baseline — safe, and editable.
+ * The starting preset for an audience: safe, and editable. Anything unknown gets
+ * the protective family baseline.
  */
 fun presetForAudience(audience: String): ProtectionPreset = when (audience) {
     "child" -> PRESET_YOUNG_CHILD

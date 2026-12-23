@@ -41,7 +41,7 @@ data class SettingsUiState(
     val showSignOutConfirm: Boolean = false,
     val signedOut: Boolean = false,
     /** Commitment lock engaged: sign-out (which would drop protection) is blocked. */
-    val locked: Boolean = false,
+    val locked: Boolean = true,
     /**
      * Every protection the account holds. Almost always one — which is why the
      * switcher lives here and not on home, where a choice nobody has to make was
@@ -192,29 +192,20 @@ class SettingsViewModel @Inject constructor(
             // connection is bound to the old protection, so without this the user
             // would see the new name on screen while the old one still filtered.
             if (controller.state.value is ProtectionState.On) {
-                controller.stop(userInitiated = true)
-                delay(600)
-                controller.start()
+                controller.reconnect()
             }
         }
     }
 
     /**
-     * Stop and start the tunnel.
+     * Rebuild the tunnel.
      *
      * The one-tap fix for the app's most common complaint: protection that is
      * technically "on" but wedged after a network change (Wi-Fi → mobile data
      * with a dead DoT connection). Rather than explain that, we let them fix it.
      */
     fun reconnect() {
-        viewModelScope.launch {
-            controller.stop(userInitiated = true)
-            // Let the service finish tearing the tunnel down. Starting into a
-            // half-closed descriptor is how you get a tunnel that reports up and
-            // resolves nothing.
-            delay(600)
-            controller.start()
-        }
+        controller.reconnect()
     }
 
     fun askSignOut() {

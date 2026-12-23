@@ -3,7 +3,6 @@ package com.weqaya.protect.guard
 import android.content.Context
 import com.weqaya.protect.data.local.WeqayaStore
 import com.weqaya.protect.domain.Outcome
-import com.weqaya.protect.domain.model.ProtectionState
 import com.weqaya.protect.domain.model.ReviewDraft
 import com.weqaya.protect.domain.model.ReviewKind
 import com.weqaya.protect.domain.model.ReviewRequest
@@ -108,12 +107,8 @@ class RequestCenter @Inject constructor(
         guard.release(allowUninstall)
         // Cleared here too: the service only does it when it was running.
         store.setProtectionSince(null)
-        when (controller.state.value) {
-            // Asking a service that isn't running to stop would start it, and Android
-            // kills an app whose service starts without a notification.
-            is ProtectionState.On, ProtectionState.Connecting -> controller.stop(userInitiated = true)
-            else -> controller.update(ProtectionState.Off)
-        }
+        // Also reaches a service still trying to bring a lost tunnel back.
+        controller.stop(userInitiated = true)
         WatchdogWorker.cancel(context)
     }
 }

@@ -30,13 +30,29 @@ android {
         // 36: required by Google Play for new apps and updates since 31 Aug 2026.
         // compileSdk stays 35 until the AGP upgrade; Play checks only the target.
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.6.0"
+        versionCode = 11
+        versionName = "1.7.1"
 
         // Arabic is the product's first language, not a translation, so the
         // default (unqualified) resources are Arabic and there is no fallback
         // to guard against.
         resourceConfigurations += listOf("ar")
+    }
+
+    // Two builds of one app. Google Play forbids using device admin to block
+    // uninstalling and keeping people from turning things off, so its build has
+    // neither the admin nor the guard, nor their permissions (src/play).
+    flavorDimensions += "store"
+    productFlavors {
+        create("web") {
+            dimension = "store"
+            isDefault = true
+            buildConfigField("boolean", "HARD_LOCK", "true")
+        }
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "HARD_LOCK", "false")
+        }
     }
 
     signingConfigs {

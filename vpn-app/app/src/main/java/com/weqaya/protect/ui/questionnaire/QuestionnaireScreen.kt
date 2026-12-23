@@ -10,34 +10,33 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -51,8 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -78,24 +77,23 @@ import com.weqaya.protect.ui.components.Mood
 import com.weqaya.protect.ui.components.Notice
 import com.weqaya.protect.ui.components.NoticeTone
 import com.weqaya.protect.ui.components.PasswordField
-import com.weqaya.protect.ui.components.PillShape
 import com.weqaya.protect.ui.components.QuietButton
 import com.weqaya.protect.ui.components.SectionTitle
-import com.weqaya.protect.ui.components.SegmentedProgress
 import com.weqaya.protect.ui.components.SwitchRow
 import com.weqaya.protect.ui.components.TileGrid
 import com.weqaya.protect.ui.components.WeqayaCard
-import com.weqaya.protect.ui.components.arabic
 import com.weqaya.protect.ui.components.fieldColors
 import com.weqaya.protect.ui.components.softShadow
+import com.weqaya.protect.ui.components.starPattern
 import com.weqaya.protect.ui.login.Country
 import com.weqaya.protect.ui.login.PhoneField
+import com.weqaya.protect.ui.theme.Brand100
 import com.weqaya.protect.ui.theme.Brand50
 import com.weqaya.protect.ui.theme.Brand500
 import com.weqaya.protect.ui.theme.Brand800
 import com.weqaya.protect.ui.theme.Canvas
-import com.weqaya.protect.ui.theme.Ink200
 import com.weqaya.protect.ui.theme.Ink600
+import com.weqaya.protect.ui.theme.Mint300
 import com.weqaya.protect.ui.theme.Surface
 import com.weqaya.protect.ui.theme.Teal50
 import com.weqaya.protect.ui.theme.Teal600
@@ -114,7 +112,6 @@ data class QuestionnaireActions(
     val onRemoveDomain: (String) -> Unit = {},
     val onSafeSearch: (Boolean) -> Unit = {},
     val onBlockBypass: (Boolean) -> Unit = {},
-    val onCount: (Int) -> Unit = {},
     val onName: (String) -> Unit = {},
     val onCountry: (Country) -> Unit = {},
     val onNational: (String) -> Unit = {},
@@ -167,7 +164,6 @@ fun QuestionnaireScreen(
             onRemoveDomain = viewModel::removeDomain,
             onSafeSearch = viewModel::setSafeSearch,
             onBlockBypass = viewModel::setBlockBypass,
-            onCount = viewModel::setBeneficiaryCount,
             onName = viewModel::onName,
             onCountry = viewModel::onCountry,
             onNational = viewModel::onNational,
@@ -193,16 +189,14 @@ fun QuestionnaireContent(state: QuestionnaireUiState, actions: QuestionnaireActi
     // Every new step starts at the top, never mid-scroll.
     LaunchedEffect(state.step) { scroll.scrollTo(0) }
 
-    Column(
-        Modifier.fillMaxSize().background(Canvas).statusBarsPadding().navigationBarsPadding().imePadding(),
-    ) {
+    Column(Modifier.fillMaxSize().background(Brand800).starPattern(Color.White.copy(alpha = 0.07f)).statusBarsPadding().imePadding()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = Gutter, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BackButton(actions.onBack)
+            BackButton(actions.onBack, tint = Color.White)
             Spacer(Modifier.width(4.dp))
-            SegmentedProgress(state.step, state.totalSteps, Modifier.weight(1f))
+            Progress(state.step, state.totalSteps, Modifier.weight(1f))
             // The number of steps depends on the first answer, so don't promise one
             // before it's given.
             if (state.audience != null) {
@@ -210,77 +204,109 @@ fun QuestionnaireContent(state: QuestionnaireUiState, actions: QuestionnaireActi
                 Text(
                     stringResource(R.string.strength_count, state.step + 1, state.totalSteps),
                     style = MaterialTheme.typography.labelMedium,
-                    color = Ink600,
+                    color = Brand100,
                 )
             }
         }
 
-        Column(
-            Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = Gutter).padding(top = 18.dp, bottom = 20.dp),
-        ) {
-            when (state.phase) {
-                Phase.AUDIENCE -> AudienceStep(state, actions)
-                Phase.BLOCK -> BlockStep(state, actions)
-                Phase.APPS -> AppsStep(state, actions)
-                Phase.BENEFICIARIES -> BeneficiariesStep(state, actions)
-                Phase.SIGNUP -> SignupStep(state, actions)
-            }
-            state.errorRes?.let {
-                Spacer(Modifier.height(14.dp))
-                Notice(stringResource(it), Icons.Rounded.ErrorOutline, tone = NoticeTone.Bad)
+        // The question scrolls away with the page, so a small phone with the
+        // keyboard up still has room for the answers.
+        BoxWithConstraints(Modifier.weight(1f).clipToBounds()) {
+            val page = maxHeight
+            Column(Modifier.verticalScroll(scroll).heightIn(min = page)) {
+                QuestionHeader(state.phase)
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                        .background(Canvas)
+                        .padding(horizontal = Gutter)
+                        .padding(top = 24.dp, bottom = 24.dp),
+                ) {
+                    when (state.phase) {
+                        Phase.AUDIENCE -> AudienceStep(state, actions)
+                        Phase.BLOCK -> BlockStep(state, actions)
+                        Phase.APPS -> AppsStep(state, actions)
+                        Phase.SIGNUP -> SignupStep(state, actions)
+                    }
+                    state.errorRes?.let {
+                        Spacer(Modifier.height(14.dp))
+                        Notice(stringResource(it), Icons.Rounded.ErrorOutline, tone = NoticeTone.Bad)
+                    }
+                }
+                // The sheet reaches the bottom however short the answers are.
+                Spacer(Modifier.weight(1f).fillMaxWidth().background(Canvas))
             }
         }
 
         // The first question answers itself with a tap: no dead button under it
         // until coming back to it with an answer already given.
         if (state.phase != Phase.AUDIENCE || state.audience != null) {
-            GradientButton(
-                text = stringResource(
-                    when {
-                        state.isLastStep -> R.string.q_create
-                        state.phase == Phase.APPS && state.apps.isEmpty() && state.denylist.isEmpty() -> R.string.q_apps_skip
-                        else -> R.string.q_next
-                    },
-                ),
-                onClick = actions.onNext,
-                enabled = state.canProceed,
-                modifier = Modifier.padding(horizontal = Gutter).padding(top = 10.dp, bottom = 16.dp),
-            )
+            Box(Modifier.fillMaxWidth().background(Surface).navigationBarsPadding().padding(horizontal = Gutter, vertical = 12.dp)) {
+                GradientButton(
+                    text = stringResource(
+                        when {
+                            state.isLastStep -> R.string.q_create
+                            state.phase == Phase.APPS && state.apps.isEmpty() && state.denylist.isEmpty() -> R.string.q_apps_skip
+                            else -> R.string.q_next
+                        },
+                    ),
+                    onClick = actions.onNext,
+                    enabled = state.canProceed,
+                )
+            }
+        } else {
+            Spacer(Modifier.fillMaxWidth().background(Canvas).navigationBarsPadding())
         }
+    }
+}
+
+/** How far, on navy. */
+@Composable
+private fun Progress(current: Int, total: Int, modifier: Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        repeat(total) { i ->
+            val color by animateColorAsState(if (i <= current) Mint300 else Color.White.copy(alpha = 0.18f), label = "progress")
+            Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(color))
+        }
+    }
+}
+
+/** The shield asks; the white sheet below it is the answer. */
+@Composable
+private fun QuestionHeader(phase: Phase) {
+    val (title, subtitle) = when (phase) {
+        Phase.AUDIENCE -> R.string.q_audience_title to R.string.q_audience_subtitle
+        Phase.BLOCK -> R.string.q_block_title to R.string.q_block_subtitle
+        Phase.APPS -> R.string.q_apps_title to R.string.q_apps_subtitle
+        Phase.SIGNUP -> R.string.q_signup_title to R.string.q_signup_subtitle
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(top = 16.dp, bottom = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = Color.White,
+                modifier = Modifier.semantics { heading() },
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(subtitle), style = MaterialTheme.typography.bodyMedium, color = Brand100)
+        }
+        Spacer(Modifier.width(16.dp))
+        Mascot(if (phase == Phase.BLOCK || phase == Phase.APPS) Mood.Focus else Mood.Happy, Modifier.height(84.dp))
     }
 }
 
 /* ── Steps ─────────────────────────────────────────────────────────── */
 
 @Composable
-private fun StepHeader(title: String, subtitle: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.headlineLarge,
-        color = Brand800,
-        modifier = Modifier.semantics { heading() },
-    )
-    Spacer(Modifier.height(4.dp))
-    Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Ink600)
-    Spacer(Modifier.height(22.dp))
-}
-
-@Composable
 private fun AudienceStep(state: QuestionnaireUiState, actions: QuestionnaireActions) {
-    StepHeader(stringResource(R.string.q_audience_title), stringResource(R.string.q_audience_subtitle))
-    val (others, home) = AUDIENCE_OPTIONS.partition { it.value == "someone_else" || it.value == "another_family" }
-    val option: @Composable (QOption, Modifier) -> Unit = { o, modifier ->
+    TileGrid(AUDIENCE_OPTIONS, columns = 2) { o, modifier ->
         AudienceTile(o, state.audience == o.value, { actions.onAudience(o.value) }, modifier)
     }
-    TileGrid(home, columns = 2, tile = option)
-    Spacer(Modifier.height(24.dp))
-    Text(
-        stringResource(R.string.q_group_others),
-        style = MaterialTheme.typography.titleMedium,
-        color = Ink600,
-        modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
-    )
-    TileGrid(others, columns = 2, tile = option)
 }
 
 @Composable
@@ -293,47 +319,43 @@ private fun AudienceTile(option: QOption, selected: Boolean, onClick: () -> Unit
             .background(bg)
             .border(BorderStroke(2.dp, if (selected) Teal600 else Color.Transparent), CardShape)
             .selectable(selected, role = Role.RadioButton, onClick = onClick)
-            .padding(16.dp),
+            .padding(18.dp),
     ) {
         IconTile(
             option.icon,
             tint = if (selected) Color.White else Brand500,
             background = if (selected) Teal600 else Brand50,
-            size = 52.dp,
+            size = 56.dp,
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(24.dp))
         Text(option.label, style = MaterialTheme.typography.titleLarge, color = Brand800)
-        Text(option.description, style = MaterialTheme.typography.bodySmall, color = Ink600, minLines = 2)
+        Text(option.description, style = MaterialTheme.typography.bodySmall, color = Ink600)
     }
 }
 
 @Composable
 private fun BlockStep(state: QuestionnaireUiState, actions: QuestionnaireActions) {
-    StepHeader(stringResource(R.string.q_block_title), stringResource(R.string.q_block_subtitle))
-    state.audience?.let {
-        Notice(
-            stringResource(
-                when (it) {
-                    "self" -> R.string.q_recommend_self
-                    "child" -> R.string.q_recommend_child
-                    "teen" -> R.string.q_recommend_teen
-                    "family" -> R.string.q_recommend_family
-                    else -> R.string.q_recommend_other
-                },
-            ),
-            Icons.Rounded.CheckCircle,
-            tone = NoticeTone.Good,
-        )
-        Spacer(Modifier.height(12.dp))
-    }
     // The filter runs on this phone and nowhere else. Said before the choices,
     // not discovered after blocking your own apps.
     if (state.forSomeoneElse) {
         Notice(stringResource(R.string.q_this_phone), Icons.Rounded.Info)
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(20.dp))
     }
+    // What we recommend, then what they may add. Rows never change places.
+    val preset = presetForAudience(state.audience.orEmpty()).block
+    val (recommended, extra) = BLOCK_OPTIONS.partition { it.value in preset }
+    BlockGroup(R.string.q_group_recommended, recommended, state, actions)
+    if (extra.isNotEmpty()) {
+        Spacer(Modifier.height(24.dp))
+        BlockGroup(R.string.q_group_extra, extra, state, actions)
+    }
+}
+
+@Composable
+private fun BlockGroup(title: Int, options: List<QOption>, state: QuestionnaireUiState, actions: QuestionnaireActions) {
+    SectionTitle(stringResource(title))
     WeqayaCard(padding = 0.dp) {
-        BLOCK_OPTIONS.forEach { o ->
+        options.forEach { o ->
             val locked = o.value == LOCKED_BLOCK
             SwitchRow(
                 title = o.label,
@@ -349,7 +371,6 @@ private fun BlockStep(state: QuestionnaireUiState, actions: QuestionnaireActions
 
 @Composable
 private fun AppsStep(state: QuestionnaireUiState, actions: QuestionnaireActions) {
-    StepHeader(stringResource(R.string.q_apps_title), stringResource(R.string.q_apps_subtitle))
 
     // Anything already selected stays visible, so a choice never disappears.
     val visible = QUESTIONNAIRE_APPS.filterIndexed { i, app ->
@@ -397,65 +418,7 @@ private fun AppsStep(state: QuestionnaireUiState, actions: QuestionnaireActions)
 }
 
 @Composable
-private fun BeneficiariesStep(state: QuestionnaireUiState, actions: QuestionnaireActions) {
-    StepHeader(stringResource(R.string.q_beneficiaries_title), stringResource(R.string.q_beneficiaries_subtitle))
-    val count = state.beneficiaryCount
-    WeqayaCard(padding = 28.dp) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            StepperButton(Icons.Rounded.Remove, stringResource(R.string.q_beneficiaries_decrease), count > 1) {
-                actions.onCount(count - 1)
-            }
-            Column(Modifier.widthIn(min = 136.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(count.arabic(), style = MaterialTheme.typography.displaySmall, color = Brand800)
-                Text(
-                    pluralStringResource(R.plurals.people, count),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Ink600,
-                )
-            }
-            StepperButton(Icons.Rounded.Add, stringResource(R.string.q_beneficiaries_increase), true) {
-                actions.onCount(count + 1)
-            }
-        }
-    }
-    Spacer(Modifier.height(16.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(2, 3, 4, 5, 8).forEach { n ->
-            val active = count == n
-            Text(
-                n.arabic(),
-                style = MaterialTheme.typography.titleMedium,
-                color = if (active) Color.White else Brand500,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(PillShape)
-                    .background(if (active) Teal600 else Surface)
-                    .selectable(active, role = Role.RadioButton) { actions.onCount(n) }
-                    .padding(vertical = 12.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun StepperButton(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.size(56.dp).clip(CircleShape).background(if (enabled) Brand50 else Canvas),
-    ) {
-        Icon(icon, contentDescription = description, tint = if (enabled) Brand500 else Ink200, modifier = Modifier.size(28.dp))
-    }
-}
-
-@Composable
 private fun SignupStep(state: QuestionnaireUiState, actions: QuestionnaireActions) {
-    StepHeader(stringResource(R.string.q_signup_title), stringResource(R.string.q_signup_subtitle))
 
     // What they've just built, so the form reads as saving it, not as a toll.
     val types = (state.block + LOCKED_BLOCK).size
@@ -521,7 +484,7 @@ private fun ComputingScreen() {
         }
     }
     Column(
-        Modifier.fillMaxSize().background(Canvas).padding(32.dp),
+        Modifier.fillMaxSize().background(Brand800).starPattern(Color.White.copy(alpha = 0.07f)).padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -531,12 +494,12 @@ private fun ComputingScreen() {
             Text(
                 stringResource(lines[i]),
                 style = MaterialTheme.typography.headlineSmall,
-                color = Brand800,
+                color = Color.White,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         Spacer(Modifier.height(20.dp))
-        LoadingDots()
+        LoadingDots(color = Mint300)
     }
 }

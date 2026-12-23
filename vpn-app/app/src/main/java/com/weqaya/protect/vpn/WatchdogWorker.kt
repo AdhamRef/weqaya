@@ -115,7 +115,7 @@ class WatchdogWorker @AssistedInject constructor(
         // The commitment lock overrides that: a locked device must come back even
         // if something (a revoke, an odd shutdown path) cleared the start time,
         // because the user has asked us, in advance, to refuse to let it stay off.
-        val shouldBeOn = store.lockedNow() || store.protectionSince.first() != null
+        val shouldBeOn = store.shouldBeOn()
         if (!shouldBeOn) return Result.success()
 
         // Already running: nothing to do. The service is idempotent about

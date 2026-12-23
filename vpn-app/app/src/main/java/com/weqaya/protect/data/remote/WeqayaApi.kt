@@ -46,7 +46,6 @@ data class QuestionnaireAnswers(
     val safeSearch: Boolean = true,
     val blockBypass: Boolean = true,
     val denylist: List<String> = emptyList(),
-    val beneficiaryCount: Int? = null,
 )
 
 @Serializable
@@ -85,6 +84,10 @@ data class HeartbeatResponse(
     val nextHeartbeatMs: Long? = null,
     /** An answer to a request is waiting: fetch it. */
     val syncRequests: Boolean = false,
+    /** When we answered a message they haven't opened yet. */
+    val replyAtMs: Long? = null,
+    /** A fresh session token, sent before the old one runs out. */
+    val token: String? = null,
 )
 
 @Serializable
@@ -135,6 +138,29 @@ data class ReviewActionRequest(
 )
 
 @Serializable
+data class MessageDto(
+    val id: String,
+    val fromTeam: Boolean,
+    val topic: String = "",
+    val text: String,
+    val atMs: Long,
+)
+
+@Serializable
+data class MessagesResponse(val messages: List<MessageDto> = emptyList())
+
+@Serializable
+data class ReplyPeekResponse(val replyAtMs: Long? = null)
+
+/** [id] is ours, and stays the same on a retry, so nothing is sent twice. */
+@Serializable
+data class SendMessageRequest(val id: String, val topic: String, val text: String)
+
+/** Who is offering comes from the token. */
+@Serializable
+data class VolunteerRequest(val ways: List<String>, val note: String)
+
+@Serializable
 data class ApiErrorBody(val error: ApiErrorDetail? = null)
 
 @Serializable
@@ -176,6 +202,19 @@ interface WeqayaApi {
 
     @POST("api/mobile/requests")
     suspend fun reviewAction(@Body body: ReviewActionRequest): Response<ReviewsResponse>
+
+    /** Opening the conversation: marks our replies as read. */
+    @GET("api/mobile/messages")
+    suspend fun messages(): Response<MessagesResponse>
+
+    @GET("api/mobile/messages?peek=1")
+    suspend fun peekReply(): Response<ReplyPeekResponse>
+
+    @POST("api/mobile/messages")
+    suspend fun sendMessage(@Body body: SendMessageRequest): Response<MessagesResponse>
+
+    @POST("api/mobile/volunteer")
+    suspend fun volunteer(@Body body: VolunteerRequest): Response<Unit>
 
     @POST("api/mobile/protection-stopped")
     suspend fun protectionStopped(@Body body: ProtectionStoppedRequest): Response<Unit>

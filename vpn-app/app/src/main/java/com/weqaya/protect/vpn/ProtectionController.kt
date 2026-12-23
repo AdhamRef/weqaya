@@ -147,10 +147,32 @@ class ProtectionController @Inject constructor(
      * Only the latter is an incident worth alerting a parent about, and getting
      * this wrong in either direction destroys trust in the alerts.
      */
-    fun stop(userInitiated: Boolean = true): Boolean = dispatch(
-        Intent(context, WeqayaVpnService::class.java)
-            .setAction(WeqayaVpnService.ACTION_STOP)
-            .putExtra(WeqayaVpnService.EXTRA_USER_INITIATED, userInitiated),
+    fun stop(userInitiated: Boolean = true): Boolean {
+        val up = state.value is ProtectionState.On || state.value == ProtectionState.Connecting
+        if (!serviceAlive && !up) {
+            // Asking a service that isn't running to stop would start it, and Android
+            // kills an app whose service starts without a notification.
+            update(ProtectionState.Off)
+            return true
+        }
+        return dispatch(
+            Intent(context, WeqayaVpnService::class.java)
+                .setAction(WeqayaVpnService.ACTION_STOP)
+                .putExtra(WeqayaVpnService.EXTRA_USER_INITIATED, userInitiated),
+        )
+    }
+
+    /** Set by the service: it can be alive with no tunnel, waiting to bring one back. */
+    @Volatile internal var serviceAlive = false
+
+    /**
+     * Rebuild the tunnel, on the chosen protection, inside the running service.
+     *
+     * Never a stop followed by a start: whoever asked can disappear between the two
+     * (leaving the screen used to do it), and the phone stayed unprotected.
+     */
+    fun reconnect(): Boolean = hasConsent() && dispatch(
+        Intent(context, WeqayaVpnService::class.java).setAction(WeqayaVpnService.ACTION_RECONNECT),
     )
 
     private fun dispatch(intent: Intent): Boolean = try {

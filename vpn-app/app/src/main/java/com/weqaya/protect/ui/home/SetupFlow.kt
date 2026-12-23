@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.R
 import com.weqaya.protect.ui.components.GradientButton
 import com.weqaya.protect.ui.components.Gutter
@@ -275,11 +276,13 @@ private fun StepDone(step: StepId) {
 private fun Finish(state: HomeUiState, actions: SetupActions) {
     val steps = state.steps().toMap()
     val stays = listOf(StepId.Battery, StepId.Vendor, StepId.AlwaysOn).all { steps[it] != false }
-    val results = listOf(
-        R.string.result_stays to stays,
-        R.string.result_no_delete to state.adminActive,
-        R.string.result_no_stop to state.guardEnabled,
-    )
+    val results = buildList {
+        add(R.string.result_stays to stays)
+        if (BuildConfig.HARD_LOCK) {
+            add(R.string.result_no_delete to state.adminActive)
+            add(R.string.result_no_stop to state.guardEnabled)
+        }
+    }
     val all = steps.values.all { it }
     Column(Modifier.fillMaxSize().padding(horizontal = Gutter)) {
         Column(

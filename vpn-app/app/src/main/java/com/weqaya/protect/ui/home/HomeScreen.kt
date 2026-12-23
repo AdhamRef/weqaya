@@ -2,7 +2,6 @@ package com.weqaya.protect.ui.home
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
@@ -22,9 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material3.MaterialTheme
@@ -45,11 +44,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.R
 import com.weqaya.protect.guard.Guard
 import com.weqaya.protect.ui.components.AppSheet
 import com.weqaya.protect.ui.components.Gutter
 import com.weqaya.protect.ui.components.IconTile
+import com.weqaya.protect.ui.components.ListRow
 import com.weqaya.protect.ui.components.MascotMessage
 import com.weqaya.protect.ui.components.Mood
 import com.weqaya.protect.ui.components.Notice
@@ -64,9 +65,6 @@ import com.weqaya.protect.ui.theme.Ink600
 import com.weqaya.protect.util.rememberOnResume
 import kotlinx.coroutines.delay
 
-/** The web dashboard: blocked counts and activity for every protection. */
-private const val REPORTS_URL = "https://weekaya.com/dashboard"
-
 /** Everything the home screen can ask for. */
 data class HomeActions(
     val onEnable: () -> Unit = {},
@@ -76,7 +74,8 @@ data class HomeActions(
     val onStep: (StepId) -> Unit = {},
     val onFixDns: () -> Unit = {},
     val onFixVpn: () -> Unit = {},
-    val onReports: () -> Unit = {},
+    val onContact: () -> Unit = {},
+    val onVolunteer: (String?) -> Unit = {},
     val onDevices: () -> Unit = {},
     val onHelp: () -> Unit = {},
     val onDismissAnswer: () -> Unit = {},
@@ -92,6 +91,8 @@ data class HomeActions(
 fun HomeScreen(
     onOpenFaq: () -> Unit,
     onOpenDevices: () -> Unit,
+    onOpenContact: () -> Unit,
+    onOpenVolunteer: (String?) -> Unit,
     /** The walk-through is open: it has its own buttons at the bottom. */
     onFlow: (Boolean) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -108,6 +109,7 @@ fun HomeScreen(
     val consentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
+        viewModel.guard.endSetup(Guard.SetupScreen.VpnConsent)
         // Trust the permission itself, not the result code: several ROMs report
         // RESULT_CANCELED even after the user tapped OK, and the tap then
         // looked like it did nothing at all.
@@ -150,10 +152,11 @@ fun HomeScreen(
 
     // Committed and down — killed, revoked, or another VPN took over: bring it
     // straight back rather than waiting for a tap.
+    // On Play, someone who disconnected in Settings turns it on again themselves.
     // Capped, so a phone where the tunnel can't come up doesn't retry forever.
     var autoTries by remember { mutableIntStateOf(0) }
     LaunchedEffect(autoEnable, state.hasProfile, state.hasFailed, state.locked) {
-        if (state.locked && state.hasProfile && (autoEnable || state.hasFailed) && autoTries < 2) {
+        if (BuildConfig.HARD_LOCK && state.locked && state.hasProfile && (autoEnable || state.hasFailed) && autoTries < 2) {
             autoTries++
             viewModel.guard.autoEnableRequest.value = false
             enable(explain = false)
@@ -168,7 +171,7 @@ fun HomeScreen(
             justEnabled = false
             delay(1_800)
             val done = state.steps().toMap()
-            if (done[StepId.Admin] == false && done[StepId.Guard] == false) viewModel.startFlow()
+            if (done[StepId.Admin] != true && done[StepId.Guard] != true && done.values.any { !it }) viewModel.startFlow()
         }
     }
 
@@ -213,9 +216,8 @@ fun HomeScreen(
                 viewModel.guard.allowSetupScreens(Guard.SetupScreen.Vpn)
                 runCatching { context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
             },
-            onReports = {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPORTS_URL))) }
-            },
+            onContact = onOpenContact,
+            onVolunteer = onOpenVolunteer,
             onDevices = onOpenDevices,
             onHelp = onOpenFaq,
             onDismissAnswer = viewModel::dismissAnswer,
@@ -248,6 +250,15 @@ fun HomeContent(state: HomeUiState, actions: HomeActions) {
         ) {
             // They tapped our notification to read this.
             state.answer?.let { RequestNotice(it, state.nativeDns, onDismiss = actions.onDismissAnswer, onCancel = null) }
+
+            if (state.unreadReply) {
+                Notice(
+                    title = stringResource(R.string.contact_reply_title),
+                    text = stringResource(R.string.contact_reply_body),
+                    icon = Icons.AutoMirrored.Rounded.Chat,
+                    tone = NoticeTone.Next,
+                ) { SecondaryButton(stringResource(R.string.contact_reply_open), actions.onContact) }
+            }
 
             // Anything broken comes first: nothing below works until it's fixed.
             if (state.dnsBypass != null) {
@@ -295,10 +306,10 @@ fun HomeContent(state: HomeUiState, actions: HomeActions) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Shortcut(
-                        Icons.Rounded.Insights,
-                        stringResource(R.string.home_reports),
-                        stringResource(R.string.home_reports_sub),
-                        actions.onReports,
+                        Icons.AutoMirrored.Rounded.Chat,
+                        stringResource(R.string.settings_support),
+                        stringResource(R.string.home_contact_sub),
+                        actions.onContact,
                         Modifier.weight(1f).fillMaxHeight(),
                     )
                     Shortcut(
@@ -309,13 +320,22 @@ fun HomeContent(state: HomeUiState, actions: HomeActions) {
                         Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
-                // Asked for only once the app has done something worth sharing.
+                // Asked for only once the app has done something worth helping or sharing.
+                VolunteerCard(actions.onVolunteer)
                 ShareCard()
             } else {
                 // Before the tap that opens Android's VPN warning, the only useful
                 // thing to say is why it's safe. Everything else can wait.
                 TrustCard()
                 if (state.locked && state.hasProfile) Notice(stringResource(R.string.lock_disclosure), Icons.Rounded.Lock)
+                WeqayaCard(padding = 0.dp) {
+                    ListRow(
+                        Icons.AutoMirrored.Rounded.Chat,
+                        stringResource(R.string.settings_support),
+                        actions.onContact,
+                        subtitle = stringResource(R.string.home_contact_sub),
+                    )
+                }
             }
         }
     }

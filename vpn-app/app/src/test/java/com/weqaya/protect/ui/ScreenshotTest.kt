@@ -21,6 +21,8 @@ import com.weqaya.protect.R
 import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.model.BlockItem
 import com.weqaya.protect.domain.model.PendingOff
+import com.weqaya.protect.domain.model.Message
+import com.weqaya.protect.domain.model.MessageTopic
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProfileSettings
 import com.weqaya.protect.domain.model.ProtectionState
@@ -35,10 +37,16 @@ import com.weqaya.protect.ui.components.BottomNav
 import com.weqaya.protect.ui.components.ConfirmContent
 import com.weqaya.protect.ui.components.SheetBody
 import com.weqaya.protect.ui.components.Tab
+import com.weqaya.protect.ui.contact.ContactActions
+import com.weqaya.protect.ui.contact.ContactContent
+import com.weqaya.protect.ui.contact.ContactUiState
 import com.weqaya.protect.ui.home.ConsentContent
 import com.weqaya.protect.ui.home.GuardStep
 import com.weqaya.protect.ui.home.HomeActions
 import com.weqaya.protect.ui.home.HomeContent
+import com.weqaya.protect.ui.home.VolunteerCard
+import com.weqaya.protect.ui.volunteer.VolunteerContent
+import com.weqaya.protect.ui.volunteer.VolunteerUiState
 import com.weqaya.protect.ui.home.HomeUiState
 import com.weqaya.protect.ui.home.SetupActions
 import com.weqaya.protect.ui.home.SetupFlow
@@ -190,11 +198,45 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+h1200dp")
     fun apps() = shot("04-apps") { QuestionnaireContent(quiz(2), QuestionnaireActions()) }
 
-    @Test fun beneficiaries() = shot("05-beneficiaries") { QuestionnaireContent(quiz(3, "family"), QuestionnaireActions()) }
-
     @Test fun signup() = shot("06-signup") { QuestionnaireContent(quiz(3), QuestionnaireActions()) }
 
     @Test fun computing() = shot("07-computing") { QuestionnaireContent(quiz(3).copy(loading = true), QuestionnaireActions()) }
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h568dp")
+    fun audienceLargeFont() = shot("02-audience-large-font") { QuestionnaireContent(QuestionnaireUiState(), QuestionnaireActions()) }
+
+    private val hour = 3_600_000L
+    private val chat = listOf(
+        Message("m1", false, "السلام عليكم، هل تعمل الحماية على نت الموبايل أيضًا؟", MessageTopic.Question, 1_766_500_000_000L),
+        Message("m2", true, "وعليكم السلام أحمد. نعم، تعمل على الواي فاي وعلى نت الموبايل معًا.", null, 1_766_500_000_000L + hour),
+        Message("m3", false, "شكرًا لكم", null, 1_766_500_000_000L + 2 * hour),
+    )
+
+    @Test fun contactNew() = shot("34-contact-new") {
+        ContactContent(ContactUiState(messages = emptyList(), topic = MessageTopic.Idea), ContactActions())
+    }
+
+    @Test fun volunteer() = shot("35-volunteer") { VolunteerContent(VolunteerUiState(ways = setOf("setup")), {}, {}, {}, {}) }
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h568dp")
+    fun volunteerFailed() = shot("35-volunteer-failed") {
+        VolunteerContent(VolunteerUiState(ways = setOf("spread"), errorRes = R.string.volunteer_failed), {}, {}, {}, {})
+    }
+
+    @Test fun volunteerDone() = shot("35-volunteer-done") { VolunteerContent(VolunteerUiState(sent = true), {}, {}, {}, {}) }
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h900dp")
+    fun volunteerCard() = shot("35-volunteer-card-large-font") { VolunteerCard {} }
+
+    @Test fun contactChat() = shot("34-contact-chat") { ContactContent(ContactUiState(messages = chat), ContactActions()) }
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h568dp")
+    fun contactFailed() = shot("34-contact-failed") {
+        ContactContent(ContactUiState(messages = emptyList(), draft = "أريد أن أتطوع معكم", errorRes = R.string.contact_failed), ContactActions())
+    }
+
+    @Test @Config(qualifiers = "+h1000dp")
+    fun homeReply() = shot("14-home-reply") { WithNav(Tab.Home) { HomeContent(on.copy(unreadReply = true), HomeActions()) } }
 
     @Test fun login() = shot("08-login") {
         LoginContent(LoginUiState(national = "1001234567", password = "12345678", errorRes = com.weqaya.protect.R.string.login_error_credentials))

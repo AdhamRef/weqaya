@@ -65,7 +65,6 @@ class AuthRepositoryImpl @Inject constructor(
                         safeSearch = answers.safeSearch,
                         blockBypass = answers.blockBypass,
                         denylist = answers.denylist,
-                        beneficiaryCount = answers.beneficiaryCount,
                     ),
                 ),
             )

@@ -82,8 +82,11 @@ class DeviceRepositoryImpl @Inject constructor(
                 ),
             )
         }
-        if (result is Outcome.Ok) store.markSynced(System.currentTimeMillis())
-        return result.map { Beat(it.nextHeartbeatMs, it.syncRequests) }
+        if (result is Outcome.Ok) {
+            store.markSynced(System.currentTimeMillis())
+            result.value.token?.let { store.saveToken(it) }
+        }
+        return result.map { Beat(it.nextHeartbeatMs, it.syncRequests, it.replyAtMs) }
     }
 
     override suspend fun reportProtectionStopped(

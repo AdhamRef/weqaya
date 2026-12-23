@@ -15,6 +15,7 @@ import com.weqaya.protect.domain.model.ReviewKind
 import com.weqaya.protect.domain.model.ReviewRequest
 import com.weqaya.protect.domain.model.ReviewStatus
 import com.weqaya.protect.domain.model.Reviews
+import com.weqaya.protect.domain.model.StopReason
 import com.weqaya.protect.domain.repository.AuthRepository
 import com.weqaya.protect.domain.repository.ReviewRepository
 import com.weqaya.protect.vpn.Notifications
@@ -129,6 +130,15 @@ class RequestCenterTest {
         center.sync()
         assertFalse(store.locked.first())
         assertEquals(0, stopsAsked())
+    }
+
+    @Test fun `an approval reaches a service still bringing a lost tunnel back`() = runBlocking {
+        controller.update(ProtectionState.Failed(StopReason.Revoked))
+        controller.serviceAlive = true
+        given(request(ReviewStatus.Approved))
+        center.sync()
+        assertFalse(guard.locked)
+        assertEquals(1, stopsAsked())
     }
 
     @Test fun `a message then a decision are two answers`() = runBlocking {

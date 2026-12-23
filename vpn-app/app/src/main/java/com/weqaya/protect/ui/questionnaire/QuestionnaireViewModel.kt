@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
  * the website's `phases` memo — so a step only appears when it has something to
  * ask.
  */
-enum class Phase { AUDIENCE, BLOCK, APPS, BENEFICIARIES, SIGNUP }
+enum class Phase { AUDIENCE, BLOCK, APPS, SIGNUP }
 
 data class QuestionnaireUiState(
     val step: Int = 0,
@@ -36,9 +36,6 @@ data class QuestionnaireUiState(
     val blockBypass: Boolean = true,
     val denylist: List<String> = emptyList(),
     val showAllApps: Boolean = false,
-    // How many people this protection will benefit (impact/usage analytics).
-    // null = "use the derived default"; a number = the user's explicit choice.
-    val beneficiaryCountRaw: Int? = null,
     // Sign-up fields (last step).
     val name: String = "",
     val country: Country = DEFAULT_COUNTRY,
@@ -51,14 +48,8 @@ data class QuestionnaireUiState(
 ) {
     val e164: String get() = toE164(country.dial, national)
 
-    /** Protecting one phone benefits one person unless they say otherwise. */
-    val beneficiaryCount: Int get() = beneficiaryCountRaw ?: 1
-
     /** Whether the block choices call for a personal profile of their own. */
     private val showApps: Boolean get() = block.isNotEmpty()
-
-    /** Only a family has a number worth asking for; one person is always one. */
-    private val showBeneficiaries: Boolean get() = audience == "family" || audience == "another_family"
 
     /** Set up for someone who may well be holding a different phone. */
     val forSomeoneElse: Boolean get() = audience != null && audience != "self" && audience != "family"
@@ -69,7 +60,6 @@ data class QuestionnaireUiState(
             add(Phase.AUDIENCE)
             add(Phase.BLOCK)
             if (showApps) add(Phase.APPS)
-            if (showBeneficiaries) add(Phase.BENEFICIARIES)
             add(Phase.SIGNUP)
         }
 
@@ -82,8 +72,8 @@ data class QuestionnaireUiState(
         get() = when (phase) {
             Phase.AUDIENCE -> audience != null
             Phase.BLOCK -> block.isNotEmpty()
-            // Apps and beneficiaries are answered by their defaults.
-            Phase.APPS, Phase.BENEFICIARIES -> true
+            // Answered by its defaults.
+            Phase.APPS -> true
             Phase.SIGNUP -> !loading &&
                 name.trim().length >= 2 &&
                 digitsOnly(national).length >= 6 &&
@@ -114,6 +104,8 @@ class QuestionnaireViewModel @Inject constructor(
      * mind about the audience.
      */
     fun selectAudience(value: String) = _state.update {
+        // The same person again: keep whatever was changed since.
+        if (value == it.audience) return@update it
         val preset = presetForAudience(value)
         it.copy(
             audience = value,
@@ -149,10 +141,6 @@ class QuestionnaireViewModel @Inject constructor(
 
     fun removeDomain(domain: String) = _state.update {
         it.copy(denylist = it.denylist - domain)
-    }
-
-    fun setBeneficiaryCount(count: Int) = _state.update {
-        it.copy(beneficiaryCountRaw = count.coerceIn(1, 999))
     }
 
     fun onName(value: String) = _state.update { it.copy(name = value, errorRes = null) }
@@ -204,7 +192,6 @@ class QuestionnaireViewModel @Inject constructor(
                     safeSearch = s.safeSearch,
                     blockBypass = s.blockBypass,
                     denylist = s.denylist,
-                    beneficiaryCount = if (s.audience != "self") s.beneficiaryCount else null,
                 ),
             )
             when (result) {

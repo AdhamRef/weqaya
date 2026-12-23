@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.R
 import com.weqaya.protect.domain.model.ReviewDraft
 import com.weqaya.protect.domain.model.ReviewKind
@@ -139,7 +140,8 @@ fun RequestForm(
     )
 
     Spacer(Modifier.height(8.dp))
-    if (type == RequestType.Stop) {
+    // On Play the app can always be removed: nothing to ask for.
+    if (type == RequestType.Stop && BuildConfig.HARD_LOCK) {
         CheckRow(stringResource(R.string.request_uninstall), uninstall) { uninstall = it }
     }
     CheckRow(stringResource(R.string.request_help), help) { help = it }

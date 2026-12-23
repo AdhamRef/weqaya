@@ -37,8 +37,6 @@ data class QuestionnaireResult(
     val blockBypass: Boolean = true,
     /** Specific sites the person typed in to always block. */
     val denylist: List<String> = emptyList(),
-    /** Roughly how many people this protection will help. */
-    val beneficiaryCount: Int? = null,
 )
 
 /**
@@ -130,3 +128,15 @@ data class ReviewDraft(
     val wantsUninstall: Boolean,
     val wantsHelp: Boolean,
 )
+
+/** One message in «تواصل معنا». */
+data class Message(
+    val id: String,
+    val fromTeam: Boolean,
+    val text: String,
+    val topic: MessageTopic?,
+    val at: Long,
+)
+
+/** What a first message is about. [wire] matches lib/message-topics.ts. */
+enum class MessageTopic(val wire: String) { Question("question"), Problem("problem"), Idea("idea") }

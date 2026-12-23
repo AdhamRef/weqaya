@@ -44,6 +44,7 @@ class Notifications @Inject constructor(
         const val ID_ALERT = 1002
         /** Its own id: news about protection must not replace our answer. */
         const val ID_ANSWER = 1003
+        const val ID_REPLY = 1004
     }
 
     private val manager = NotificationManagerCompat.from(context)
@@ -136,6 +137,32 @@ class Notifications @Inject constructor(
         context.getString(R.string.notif_stopped_text),
     )
 
+    /** One of the guard's switches was turned off (website build). */
+    fun guardOff() = alert(
+        context.getString(R.string.guard_off_title),
+        context.getString(R.string.guard_off_body),
+    )
+
+    /** Keep the ongoing notice honest while a lost tunnel is being brought back. */
+    fun showWaiting() {
+        runCatching {
+            manager.notify(
+                ID_FOREGROUND,
+                NotificationCompat.Builder(context, CHANNEL_STATUS)
+                    .setSmallIcon(R.drawable.ic_shield_notification)
+                    .setContentTitle(context.getString(R.string.notif_stopped_title))
+                    .setContentText(context.getString(R.string.notif_stopped_text))
+                    .setContentIntent(openApp())
+                    .setOngoing(true)
+                    .build(),
+            )
+        }
+    }
+
+    fun showRunning(profileName: String?) {
+        runCatching { manager.notify(ID_FOREGROUND, foreground(profileName)) }
+    }
+
     fun protectionResumed() = alert(
         context.getString(R.string.notif_resumed_title),
         context.getString(R.string.notif_resumed_text),
@@ -154,6 +181,15 @@ class Notifications @Inject constructor(
         }
         alert(context.getString(title), body, ID_ANSWER)
     }
+
+    /** We answered in «تواصل معنا». The text stays in the app: a lock screen isn't private. */
+    fun replied() = alert(
+        context.getString(R.string.contact_reply_title),
+        context.getString(R.string.contact_reply_notif),
+        ID_REPLY,
+    )
+
+    fun clearReplied() = manager.cancel(ID_REPLY)
 
     fun accountDeleted() = alert(
         context.getString(R.string.notif_deleted_title),

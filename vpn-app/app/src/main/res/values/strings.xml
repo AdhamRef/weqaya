@@ -28,8 +28,9 @@
 
     <!-- ── New-user questionnaire + sign-up ── -->
     <string name="q_audience_title">من يستخدم هذا الموبايل؟</string>
-    <string name="q_audience_subtitle">الحماية تعمل على الموبايل الذي في يدك الآن.</string>
-    <string name="q_group_others">أو تجهّزه لغيرك</string>
+    <string name="q_audience_subtitle">سنحمي الموبايل الذي في يدك.</string>
+    <string name="q_group_recommended">اخترناها لك</string>
+    <string name="q_group_extra">أضفها إن أردت</string>
     <string name="q_block_title">ماذا نحجب؟</string>
     <string name="q_block_subtitle">اخترنا لك الأنسب، وتقدر تغيّره الآن أو بعدين.</string>
     <!-- The recommendation, said out loud: we already picked something safe. -->
@@ -47,10 +48,6 @@
     <string name="q_block_bypass_title">منع التحايل على الحجب</string>
     <string name="q_block_bypass_desc">يمنع تطبيقات تجاوز الحماية.</string>
 
-    <string name="q_beneficiaries_title">كم شخصًا ستحمي؟</string>
-    <string name="q_beneficiaries_subtitle">رقم تقريبي يكفي.</string>
-    <string name="q_beneficiaries_decrease">إنقاص العدد</string>
-    <string name="q_beneficiaries_increase">زيادة العدد</string>
 
     <string name="q_signup_title">حمايتك جاهزة، احفظها</string>
     <string name="q_signup_subtitle">أنشئ حسابًا مجانيًا لتشغيلها.</string>
@@ -237,7 +234,7 @@
 
     <!-- ── Tamper resistance: the guard, the admin, the block screen ── -->
     <string name="admin_label">منع حذف Weekaya</string>
-    <string name="admin_explanation">يمنع حذف Weekaya في لحظة ضعف. لحذفه لاحقًا، اطلب ذلك من إعدادات التطبيق.</string>
+    <string name="admin_explanation">يمنع حذف Weekaya في لحظة ضعف، ويطفئ الشاشة لو فُتحت صفحة إلغائه. لحذفه لاحقًا، اطلب ذلك من إعدادات التطبيق.</string>
     <string name="admin_disable_warning">لحذف التطبيق أو إيقاف الحماية، اطلب ذلك من الإعدادات داخل التطبيق.</string>
 
     <string name="block_title">هذه الصفحة مقفلة</string>
@@ -247,7 +244,10 @@
     <string name="bypass_title">هذا التطبيق يتجاوز الحماية</string>
     <string name="bypass_body">يُستخدم للالتفاف على الحجب، لذلك يبقى مغلقًا ما دامت حمايتك مقفلة.</string>
     <!-- Prominent disclosure for usage access + overlay (Play User Data policy). -->
-    <string name="guard_disclosure">يرى الحارس اسم الشاشة المفتوحة فقط، ليغطّي صفحات إيقاف الحماية وتطبيقات التجاوز. لا يحفظ شيئًا ولا يرسله. إيقافه بعد ذلك يحتاج طلبًا نوافق عليه.</string>
+    <string name="guard_disclosure">يرى الحارس اسم الشاشة المفتوحة فقط، ليغلق صفحات إيقاف الحماية وتطبيقات التجاوز وصفحة «معلومات التطبيق». لا يحفظ شيئًا ولا يرسله. إيقافه بعد ذلك يحتاج طلبًا نوافق عليه.</string>
+    <string name="guard_off_title">حارس الحماية متوقف</string>
+    <string name="guard_off_body">أُغلق أحد مفاتيحه من الإعدادات. افتح التطبيق وشغّله من جديد.</string>
+    <string name="guard_off_action">افتح Weekaya</string>
     <string name="reenable_title">توقفت حمايتك</string>
     <string name="reenable_body">اضغط الزر لتعود الحماية فورًا.</string>
     <string name="reenable_action">إعادة تشغيل الحماية</string>
@@ -275,10 +275,66 @@
     <string name="home_unlocked_title">الحماية غير مقفلة</string>
     <string name="home_unlocked_body">يمكن إيقافها بضغطة. اقفلها لتبقى ثابتة.</string>
     <string name="home_unlocked_action">قفل الحماية</string>
-    <string name="home_reports">تقارير الحماية</string>
-    <string name="home_reports_sub">شاهد ما حجبناه، على موقعنا</string>
+    <string name="home_contact_sub">اسألنا، أو ساعدنا</string>
+
+    <!-- ── Contact us: a conversation, answered from the dashboard ── -->
+    <string name="contact_subtitle">يقرأ رسالتك فريق وقاية، ويرد عليك هنا.</string>
+    <string name="contact_welcome_title">كيف نساعدك؟</string>
+    <string name="contact_welcome_body">اختر موضوعًا، أو اكتب مباشرة.</string>
+    <string name="contact_question">عندي سؤال</string>
+    <string name="contact_question_sub">عن الحماية أو التطبيق</string>
+    <string name="contact_question_hint">اكتب سؤالك</string>
+    <string name="contact_problem">عندي مشكلة</string>
+    <string name="contact_problem_sub">شيء لا يعمل كما يجب</string>
+    <string name="contact_problem_hint">ماذا حدث؟ ومتى؟</string>
+    <string name="contact_idea">عندي اقتراح</string>
+    <string name="contact_idea_sub">شيء تتمنى أن نضيفه</string>
+    <string name="contact_idea_hint">ما اقتراحك؟</string>
+    <string name="contact_join">أريد أن أساعد</string>
+    <string name="contact_join_sub">بوقتك أو خبرتك</string>
+    <string name="contact_hint">اكتب رسالتك</string>
+    <string name="contact_send">إرسال</string>
+    <string name="contact_team">فريق وقاية</string>
+    <string name="contact_received">وصلتنا رسالتك. عندما نرد تجد الرد هنا.</string>
+    <string name="contact_failed">لم تُرسل رسالتك. حاول مرة أخرى.</string>
+    <string name="contact_too_many">أرسلت رسائل كثيرة. حاول بعد ساعة.</string>
+    <string name="contact_load_failed">تعذّر فتح المحادثة. تأكد من الإنترنت.</string>
+    <string name="contact_reply_title">وصلك رد من فريق وقاية</string>
+    <string name="contact_reply_body">قرأنا رسالتك ورددنا عليك.</string>
+    <string name="contact_reply_open">اقرأ الرد</string>
+    <string name="contact_reply_notif">افتح «تواصل معنا» لتقرأه.</string>
 
     <!-- ── Share: a gentle, faith-rooted invitation to pass the protection on ── -->
+    <string name="volunteer_title">تطوّع معنا</string>
+    <string name="volunteer_headline">بيوت كثيرة تنتظر من يعينها</string>
+    <string name="volunteer_body">وقاية مجانية للجميع، وتكبر بأيدي من يساعد فيها. ساعة من وقتك قد تعين أبًا على حماية أولاده.</string>
+    <string name="volunteer_hadith">«وَاللَّهُ فِي عَوْنِ الْعَبْدِ مَا كَانَ الْعَبْدُ فِي عَوْنِ أَخِيهِ»</string>
+    <string name="volunteer_hadith_ref">رواه مسلم</string>
+    <string name="volunteer_action">أريد أن أتطوع</string>
+    <string name="volunteer_subtitle">بدون مقابل مادي، نحتسبه عند الله.</string>
+    <string name="volunteer_ways">كيف تحب أن تساعد؟</string>
+    <string name="volunteer_ways_desc">يمكنك اختيار أكثر من طريقة.</string>
+    <string name="volunteer_spread">أعرّف الناس بوقاية</string>
+    <string name="volunteer_spread_sub">في عائلتك، أو مسجدك، أو مدرستك</string>
+    <string name="volunteer_setup">أساعد في التركيب</string>
+    <string name="volunteer_setup_sub">تشرح لمن يصعب عليه الأمر</string>
+    <string name="volunteer_guidance">أنصح وأدعم</string>
+    <string name="volunteer_guidance_sub">داعية، أو معالج، أو مربٍّ</string>
+    <string name="volunteer_content">أكتب أو أصمّم</string>
+    <string name="volunteer_content_sub">منشورات، وفيديو، وصور</string>
+    <string name="volunteer_tech">أبرمج</string>
+    <string name="volunteer_tech_sub">التطبيق، أو الموقع، أو تجربتهما</string>
+    <string name="volunteer_other">بطريقة أخرى</string>
+    <string name="volunteer_other_sub">عندك فكرة؟ نسمعها منك</string>
+    <string name="volunteer_note">حدّثنا عن نفسك (اختياري)</string>
+    <string name="volunteer_note_hint">خبرتك، أو الوقت المناسب لك</string>
+    <string name="volunteer_reach">نتواصل معك على رقم حسابك، بخصوص التطوع فقط.</string>
+    <string name="volunteer_failed">لم يصلنا طلبك. حاول مرة أخرى.</string>
+    <string name="volunteer_too_many">أرسلت طلبات كثيرة. حاول بعد ساعة.</string>
+    <string name="volunteer_done_title">جزاك الله خيرًا</string>
+    <string name="volunteer_done_body">وصلنا طلبك، وسيتواصل معك فريق وقاية لنبدأ معًا. نسأل الله أن يجعله في ميزان حسناتك.</string>
+    <string name="volunteer_done_action">ارجع</string>
+
     <string name="share_badge">صدقة جارية</string>
     <string name="share_ayah">﴿يَا أَيُّهَا الَّذِينَ آمَنُوا قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا﴾</string>
     <string name="share_ayah_ref">سورة التحريم: ٦</string>
@@ -403,15 +459,10 @@
     <string name="lock_disclosure">بعد التشغيل تُقفل الحماية: لإيقافها ترسل لنا طلبًا بالسبب ونوافق عليه، ولإيقاف أي حجب اخترته تنتظر ٣ أيام، حتى لا تتوقف في لحظة ضعف.</string>
     <string name="consent_sample_body">يريد Weekaya إعداد اتصال VPN يتيح له مراقبة حركة البيانات على الشبكة…</string>
     <string name="register_error_invalid_phone">رقم الموبايل غير صحيح. اكتبه هكذا: 01001234567</string>
-    <string name="q_recommend_self">اخترنا لك ما يناسبك.</string>
-    <string name="q_recommend_child">اخترنا ما يناسب طفلًا.</string>
-    <string name="q_recommend_teen">اخترنا ما يناسب المراهقين.</string>
-    <string name="q_recommend_family">اخترنا ما يناسب كل العائلة.</string>
-    <string name="q_recommend_other">اخترنا حماية تناسب الجميع.</string>
     <string name="q_this_phone">هذه الحماية ستعمل على هذا الموبايل. لو تريدها على موبايل آخر، ثبّت التطبيق عليه.</string>
     <string name="q_apps_covered">بعض التطبيقات محجوبة بالفعل ضمن اختيارك في الخطوة السابقة.</string>
     <string name="recustomize_apps_covered">بعض التطبيقات محجوبة ضمن اختياراتك في صفحة «المحتوى».</string>
-    <string name="recustomize_allowlist_locked">إضافة مواقع مسموحة مقفلة ما دامت الحماية مقفلة. موقع مفيد محجوب بالخطأ؟ راسلنا.</string>
+    <string name="recustomize_allowlist_locked">موقع مفيد محجوب بالخطأ؟ راسلنا لنراجعه ونسمح به.</string>
     <string name="strength_done">أكملت %1$d من %2$d</string>
     <string name="strength_full_unlocked">خطوات التثبيت مكتملة</string>
     <string name="settings_locked_note_pending">تسجيل الخروج متاح بعد الموافقة على إيقاف الحماية.</string>
@@ -441,15 +492,6 @@
         <item quantity="many">%1$d دقيقة</item>
         <item quantity="other">%1$d دقيقة</item>
     </plurals>
-    <plurals name="people">
-        <item quantity="zero">لا أحد</item>
-        <item quantity="one">شخص واحد</item>
-        <item quantity="two">شخصان</item>
-        <item quantity="few">أشخاص</item>
-        <item quantity="many">شخصًا</item>
-        <item quantity="other">شخص</item>
-    </plurals>
-
     <!-- Switching one block off while protection is locked. -->
     <string name="off_request_title">إيقاف «%1$s»؟</string>
     <string name="off_request_title_block">إلغاء حجب «%1$s»؟</string>

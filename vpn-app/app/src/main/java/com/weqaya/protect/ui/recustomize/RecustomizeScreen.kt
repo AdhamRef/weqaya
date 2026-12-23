@@ -1,7 +1,5 @@
 package com.weqaya.protect.ui.recustomize
 
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
@@ -46,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -79,7 +76,6 @@ import com.weqaya.protect.ui.components.SheetTitle
 import com.weqaya.protect.ui.components.SwitchRow
 import com.weqaya.protect.ui.components.TileGrid
 import com.weqaya.protect.ui.components.WeqayaCard
-import com.weqaya.protect.ui.login.HELP_URL
 import com.weqaya.protect.ui.questionnaire.QUESTIONNAIRE_APPS
 import com.weqaya.protect.ui.questionnaire.appsCoveredBy
 import com.weqaya.protect.ui.theme.Brand500
@@ -129,9 +125,8 @@ data class BlockingActions(
 )
 
 @Composable
-fun RecustomizeScreen(viewModel: RecustomizeViewModel = hiltViewModel()) {
+fun RecustomizeScreen(onOpenContact: () -> Unit, viewModel: RecustomizeViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     var leaving by rememberSaveable { mutableStateOf(false) }
     val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
@@ -149,9 +144,7 @@ fun RecustomizeScreen(viewModel: RecustomizeViewModel = hiltViewModel()) {
         onAddDomain = viewModel::addDomain,
         onRemoveDomain = viewModel::removeDomain,
         onSave = viewModel::save,
-        onSupport = {
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(HELP_URL))) }
-        },
+        onSupport = onOpenContact,
         onRequestOff = viewModel::requestOff,
         onKeepBlock = viewModel::keepBlock,
         onFinishOff = viewModel::finishOff,
@@ -333,16 +326,11 @@ private fun SitesPage(state: RecustomizeUiState, settings: ProfileSettings, acti
         note = { offNote(state, BlockItem(Kind.Site, it)) },
     )
 
-    // Closed while committed: an allowed site overrides every block, which would
-    // make it a way around the lock.
+    // Only support adds these, and the server ignores anyone else: an allowed site
+    // overrides every block, which would make it a way around the lock.
     Spacer(Modifier.height(30.dp))
-    if (state.locked) {
-        Notice(stringResource(R.string.recustomize_allowlist_locked), Icons.Rounded.Lock) {
-            SecondaryButton(stringResource(R.string.settings_support), actions.onSupport)
-        }
-    } else {
-        SectionTitle(stringResource(R.string.recustomize_allowlist), desc = stringResource(R.string.recustomize_allowlist_desc))
-        DomainEditor(settings.allowlist, { actions.onAddDomain(true, it) }, { actions.onRemoveDomain(true, it) })
+    Notice(stringResource(R.string.recustomize_allowlist_locked), Icons.Rounded.Lock) {
+        SecondaryButton(stringResource(R.string.settings_support), actions.onSupport)
     }
 }
 

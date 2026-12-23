@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.model.PendingOff
 import com.weqaya.protect.domain.model.Profile
@@ -68,6 +69,9 @@ class WeqayaStore @Inject constructor(
         val REVIEW_OPEN = booleanPreferencesKey("review_open")
         val VENDOR_DONE = booleanPreferencesKey("vendor_autostart_done")
         val ALWAYS_ON_DONE = booleanPreferencesKey("always_on_done")
+        val GUARD_ARMED = booleanPreferencesKey("guard_armed")
+        val REPLY_HEARD = longPreferencesKey("reply_heard_at")
+        val REPLY_UNREAD = booleanPreferencesKey("reply_unread")
     }
 
     private val prefs: Flow<Preferences> get() = context.dataStore.data
@@ -98,6 +102,13 @@ class WeqayaStore @Inject constructor(
         }
     }
 
+    /** A renewed token for the same session. */
+    suspend fun saveToken(token: String) {
+        val enc = secure.encrypt(token)
+        // Signed out meanwhile: don't bring the session back.
+        context.dataStore.edit { p -> if (p[TOKEN] != null) p[TOKEN] = enc }
+    }
+
     /**
      * Wipe the session.
      *
@@ -114,6 +125,8 @@ class WeqayaStore @Inject constructor(
             p.remove(LAST_SYNC)
             p.remove(PROTECTION_SINCE)
             p.remove(REVIEW_OPEN)
+            p.remove(REPLY_HEARD)
+            p.remove(REPLY_UNREAD)
         }
         // The old ciphertext is already gone; rotating the key means any copy of
         // it that escaped in a backup can never be decrypted either.
@@ -230,6 +243,7 @@ class WeqayaStore @Inject constructor(
     suspend fun setLocked(value: Boolean) {
         context.dataStore.edit {
             it[LOCKED] = value
+            if (!value) it.remove(GUARD_ARMED)
             // Requests belong to one commitment; a new one starts its waits afresh.
             it.remove(PENDING_OFF)
         }
@@ -277,6 +291,25 @@ class WeqayaStore @Inject constructor(
         context.dataStore.edit { it[REVIEW_OPEN] = open }
     }
 
+    /* ── Messages ─────────────────────────────────── */
+
+    val replyUnread: Flow<Boolean> = prefs.map { it[REPLY_UNREAD] == true }
+
+    suspend fun setReplyRead() { context.dataStore.edit { it[REPLY_UNREAD] = false } }
+
+    /** @return true the first time this reply is heard of. */
+    suspend fun hearReply(at: Long): Boolean {
+        var fresh = false
+        context.dataStore.edit {
+            fresh = at > (it[REPLY_HEARD] ?: 0L)
+            if (fresh) {
+                it[REPLY_HEARD] = at
+                it[REPLY_UNREAD] = true
+            }
+        }
+        return fresh
+    }
+
     /* ── Setup steps we can't read back from the system ── */
 
     val vendorDone: Flow<Boolean> = prefs.map { it[VENDOR_DONE] == true }
@@ -287,6 +320,19 @@ class WeqayaStore @Inject constructor(
 
     /** Synchronous read for the self-heal paths (boot/watchdog) that can't collect. */
     suspend fun lockedNow(): Boolean = locked.first()
+
+    /**
+     * Whether the boot and watchdog paths should bring protection back.
+     *
+     * The website build's lock outranks everything, even a cleared start time. On
+     * Play, someone who disconnected the VPN in Settings is told, not overruled.
+     */
+    suspend fun shouldBeOn(): Boolean =
+        (BuildConfig.HARD_LOCK && lockedNow()) || protectionSince.first() != null
+
+    /** Both of the guard's switches have been on during this commitment. */
+    val guardArmed: Flow<Boolean> = prefs.map { it[GUARD_ARMED] == true }
+    suspend fun setGuardArmed(value: Boolean) { context.dataStore.edit { it[GUARD_ARMED] = value } }
 
     /* ── First-run onboarding ─────────────────────── */
 

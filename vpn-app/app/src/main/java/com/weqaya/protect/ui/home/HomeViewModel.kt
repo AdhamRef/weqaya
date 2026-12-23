@@ -11,6 +11,7 @@ import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProtectionState
 import com.weqaya.protect.domain.repository.AuthRepository
+import com.weqaya.protect.domain.repository.MessageRepository
 import com.weqaya.protect.domain.repository.ProfileRepository
 import com.weqaya.protect.domain.model.ReviewKind
 import com.weqaya.protect.domain.model.ReviewRequest
@@ -62,6 +63,8 @@ data class HomeUiState(
     val nativeDns: Boolean = false,
     /** An answer to a request to stop or delete, until it's put away. */
     val answer: ReviewRequest? = null,
+    /** We answered a message and they haven't opened it. */
+    val unreadReply: Boolean = false,
     /** The walk-through, while it's open. */
     val flow: SetupFlow? = null,
 ) {
@@ -95,6 +98,7 @@ class HomeViewModel @Inject constructor(
     private val store: WeqayaStore,
     val guard: Guard,
     private val requests: RequestCenter,
+    private val messages: MessageRepository,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(HomeUiState())
@@ -133,6 +137,7 @@ class HomeViewModel @Inject constructor(
     init {
         refresh()
         viewModelScope.launch { store.locked.collect { v -> local.update { it.copy(locked = v) } } }
+        viewModelScope.launch { messages.unread.collect { v -> local.update { it.copy(unreadReply = v) } } }
         viewModelScope.launch { store.vendorDone.collect { v -> local.update { it.copy(vendorDone = v) } } }
         viewModelScope.launch {
             combine(controller.dnsBypass, profileRepo.cachedProfiles) { host, mine ->
@@ -159,6 +164,7 @@ class HomeViewModel @Inject constructor(
     fun onResume() {
         controller.refreshAlwaysOn()
         viewModelScope.launch { requests.sync() }
+        viewModelScope.launch { messages.check() }
         checkEnvironment(resuming = true)
     }
 
@@ -265,12 +271,21 @@ class HomeViewModel @Inject constructor(
     /** Open the system screen for the step on show. */
     fun openStep(activity: Context) {
         val step = state.value.flow?.step ?: return
+        // Never reopen a page for something already on: all it offers is turning it off.
+        if (state.value.steps().toMap()[step] == true) return
         val part = state.value.guardStep
         left = step to part
         local.update { it.copy(flow = SetupFlow(step, opened = true)) }
         when (step) {
-            StepId.Battery -> oem.requestIgnoreBatteryOptimizations(activity)
-            StepId.Vendor -> oem.openAutoStartSettings(activity)
+            // Some makers have no page of their own for these, and open App info.
+            StepId.Battery -> {
+                guard.allowSetupScreens(Guard.SetupScreen.AppInfo)
+                oem.requestIgnoreBatteryOptimizations(activity)
+            }
+            StepId.Vendor -> {
+                guard.allowSetupScreens(Guard.SetupScreen.AppInfo)
+                oem.openAutoStartSettings(activity)
+            }
             StepId.Admin -> {
                 guard.allowSetupScreens(Guard.SetupScreen.Admin)
                 runCatching { activity.startActivity(guard.adminIntent()) }
@@ -314,6 +329,7 @@ class HomeViewModel @Inject constructor(
 
     private fun launchGuard(activity: Context, intent: Intent) {
         guard.allowSetupScreens(Guard.SetupScreen.Guard)
+        guard.allowSetupScreens(Guard.SetupScreen.AppInfo)
         runCatching { activity.startActivity(intent) }
             .onFailure { runCatching { activity.startActivity(guard.appInfoIntent()) } }
     }

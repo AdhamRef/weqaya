@@ -13,6 +13,7 @@ import android.net.Network
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.R
 import com.weqaya.protect.data.local.WeqayaStore
 import com.weqaya.protect.domain.model.ProtectionState
@@ -67,6 +68,7 @@ class WeqayaVpnService : VpnService() {
     companion object {
         const val ACTION_START = "com.weqaya.protect.START"
         const val ACTION_STOP = "com.weqaya.protect.STOP"
+        const val ACTION_RECONNECT = "com.weqaya.protect.RECONNECT"
         const val EXTRA_USER_INITIATED = "user_initiated"
 
         /**
@@ -89,10 +91,17 @@ class WeqayaVpnService : VpnService() {
 
         private const val DNS_PORT = 53
 
-        /** Taking the VPN slot back after a revoke: wait, then try — at most so often. */
-        private const val RETAKE_DELAY_MS = 1_500L
-        private const val RETAKE_WINDOW_MS = 10 * 60_000L
-        private const val RETAKE_MAX = 6
+        /** Bringing a lost tunnel back: soon at first, then no more than once a minute. */
+        private const val RECOVER_FIRST_MS = 1_500L
+        private const val RECOVER_MAX_MS = 60_000L
+        /** Between two cards asking to turn protection back on. */
+        private const val ASK_AGAIN_MS = 2 * 60_000L
+        /** Losses this close together count as one tug-of-war with another VPN app. */
+        private const val RECOVER_CALM_MS = 10 * 60_000L
+
+        internal fun recoverDelay(attempt: Int): Long =
+            (RECOVER_FIRST_MS shl attempt.coerceIn(0, 10)).coerceAtMost(RECOVER_MAX_MS)
+
         private const val MTU = 1500
         /** Comfortably over the 1500 MTU, so a read is never truncated. */
         private const val READ_BUFFER = 32_767
@@ -115,6 +124,7 @@ class WeqayaVpnService : VpnService() {
     @Inject lateinit var privateDns: PrivateDnsDetector
     @Inject lateinit var guard: Guard
     @Inject lateinit var requests: com.weqaya.protect.guard.RequestCenter
+    @Inject lateinit var messages: com.weqaya.protect.domain.repository.MessageRepository
     @Inject lateinit var guardWatcher: com.weqaya.protect.guard.GuardWatcher
 
     /**
@@ -154,15 +164,30 @@ class WeqayaVpnService : VpnService() {
     @Volatile private var nativeMode = false
     private var dnsObserver: ContentObserver? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        controller.serviceAlive = true
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         VpnLog.i("onStartCommand action=${intent?.action ?: "null (sticky restart)"} flags=$flags")
 
         when (intent?.action) {
             ACTION_STOP -> {
+                // An approved request lifts the lock before it asks (RequestCenter), so
+                // while it holds nothing is entitled to stop protection.
+                if (guard.locked) {
+                    VpnLog.w("stop refused: protection is locked")
+                    start(bySystem = false)
+                    return START_STICKY
+                }
+                // Not up yet, or already ending: Android still expects the promotion.
+                if (!running && controller.hasConsent()) startForegroundCompat(null)
                 val userInitiated = intent.getBooleanExtra(EXTRA_USER_INITIATED, true)
                 shutdown(if (userInitiated) StopReason.User else StopReason.Error)
                 return START_NOT_STICKY
             }
+            ACTION_RECONNECT -> reconnect()
             else -> start(bySystem = intent?.action == SERVICE_INTERFACE)
         }
 
@@ -242,7 +267,9 @@ class WeqayaVpnService : VpnService() {
             startForegroundCompat(profile.displayName)
 
             val ok = modeLock.withLock { bringUp(profile) }
-            if (!ok) {
+            // Stopped while this was coming up: shutdown has cleaned up already.
+            if (!running) return@launch
+            if (!ok && !mayRecover()) {
                 running = false
                 controller.update(ProtectionState.Failed(StopReason.Error))
                 stopForegroundCompat()
@@ -250,10 +277,31 @@ class WeqayaVpnService : VpnService() {
                 return@launch
             }
 
-            heartbeat = scope.launch { heartbeatLoop(profile) }
+            heartbeat = scope.launch { heartbeatLoop() }
             // The guard rides on this always-alive service.
             guardJob = scope.launch { guardWatcher.run() }
             watchPrivateDns()
+            if (!ok) recover(StopReason.Error)
+        }
+    }
+
+    /** A fresh tunnel on the chosen protection. The service and the guard never stop. */
+    private fun reconnect() {
+        if (!running) {
+            start(bySystem = false)
+            return
+        }
+        scope.launch {
+            val ok = modeLock.withLock {
+                val profile = profiles.selectedProfile.first() ?: activeProfile ?: return@withLock false
+                activeProfile = profile
+                controller.update(ProtectionState.Connecting)
+                tearDownTunnel()
+                nativeMode = false
+                kotlinx.coroutines.delay(300)
+                (running && bringUp(profile)).also { if (it) notifications.showRunning(profile.displayName) }
+            }
+            if (!ok) lose(StopReason.Error)
         }
     }
 
@@ -279,8 +327,15 @@ class WeqayaVpnService : VpnService() {
         }
         nativeMode = false
 
+        if (!running) return false
         val descriptor = configure(profile) ?: return false
         tunnel = descriptor
+        // A stop can land while Android builds the interface; it wins.
+        if (!running) {
+            tunnel = null
+            runCatching { descriptor.close() }
+            return false
+        }
         VpnLog.i("tunnel established for ${profile.profileId}")
 
         val client = DotClient(
@@ -377,6 +432,11 @@ class WeqayaVpnService : VpnService() {
         val profile = activeProfile ?: return@withLock
         if (!running) return@withLock
         val wantNative = privateDns.alreadyProtectedBySystem(profile.dnsHostname)
+        if (tunnel == null && !nativeMode) {
+            // Waiting to come back, and something changed: try now.
+            if (guard.locked && restore(profile)) guard.hideCard()
+            return@withLock
+        }
         if (wantNative == nativeMode) {
             // Still the tunnel, but the name may have changed: judge it afresh.
             if (!nativeMode && privateDns.strictHostname() != judgedHost) {
@@ -387,7 +447,7 @@ class WeqayaVpnService : VpnService() {
         }
         VpnLog.i("Private DNS changed — switching to ${if (wantNative) "native" else "tunnel"}")
         tearDownTunnel()
-        if (!bringUp(profile)) shutdown(StopReason.Error)
+        if (!bringUp(profile)) lose(StopReason.Error)
     }
 
     /**
@@ -448,19 +508,20 @@ class WeqayaVpnService : VpnService() {
      * place for the loop. WorkManager still runs the *watchdog* ([WatchdogWorker]),
      * whose job is the opposite: noticing when this loop is gone.
      */
-    private suspend fun heartbeatLoop(profile: Profile) {
+    private suspend fun heartbeatLoop() {
         // Beat immediately so the dashboard turns green now, not in five minutes.
-        var interval = beat(profile) ?: DEFAULT_HEARTBEAT_MS
+        var interval = beat() ?: DEFAULT_HEARTBEAT_MS
         while (scope.isActive) {
             kotlinx.coroutines.delay(interval)
-            interval = beat(profile) ?: interval
+            interval = beat() ?: interval
         }
     }
 
     /** @return the server's requested next interval, or null to keep the current one. */
-    private suspend fun beat(profile: Profile): Long? {
+    private suspend fun beat(): Long? {
+        val profile = activeProfile ?: return null
         val outcome = runCatching {
-            devices.sendHeartbeat(profile.profileId, vpnRunning = true)
+            devices.sendHeartbeat(profile.profileId, vpnRunning = tunnel != null || nativeMode)
         }.getOrNull() ?: return null
 
         // An expired session is worth telling the user about — their dashboard
@@ -472,6 +533,7 @@ class WeqayaVpnService : VpnService() {
             return null
         }
         val beat = (outcome as? com.weqaya.protect.domain.Outcome.Ok)?.value ?: return null
+        runCatching { messages.heard(beat.replyAt) }
         // May end with this very service stopping; it runs on its own scope.
         if (beat.syncRequests) runCatching { requests.sync() }
         return beat.nextInMs
@@ -589,7 +651,7 @@ class WeqayaVpnService : VpnService() {
             // its own — revoked, or the ROM pulled the rug. That's an incident.
             if (scope.isActive && tunnel === descriptor) {
                 VpnLog.e("tunnel read failed — treating as a kill", e)
-                shutdown(StopReason.Killed)
+                lose(StopReason.Killed)
             } else {
                 VpnLog.d("pump exited during shutdown (expected)")
             }
@@ -602,52 +664,96 @@ class WeqayaVpnService : VpnService() {
      */
     override fun onRevoke() {
         VpnLog.w("onRevoke: consent withdrawn or another VPN took over")
-        val profile = activeProfile
-        if (guard.locked && profile != null && !nativeMode && mayRetake()) {
-            retake(profile)
-            return
-        }
-        shutdown(StopReason.Revoked)
-        super.onRevoke()
-        // Committed: bring the app straight back so protection is switched on
-        // again, rather than leaving the phone open until someone notices.
-        if (guard.locked) guard.reopenApp()
+        // No super call on the way to recovering: it stops the service.
+        if (!lose(StopReason.Revoked)) super.onRevoke()
     }
 
-    /** When recent revocations happened — to stop a tug-of-war with another VPN app. */
-    private val revokeTimes = ArrayDeque<Long>()
+    /* ── Losing the tunnel, and getting it back ── */
 
-    private fun mayRetake(): Boolean {
-        val now = System.currentTimeMillis()
-        while (revokeTimes.isNotEmpty() && now - revokeTimes.first() > RETAKE_WINDOW_MS) revokeTimes.removeFirst()
-        if (revokeTimes.size >= RETAKE_MAX) return false
-        revokeTimes.addLast(now)
+    private var recovery: Job? = null
+    private var recoverAttempt = 0
+    private var lastLossAt = 0L
+    /** They have been told protection stopped, and not yet that it is back. */
+    private var toldLost = false
+    private var lastAskAt = 0L
+
+    /**
+     * While locked, the website build answers a lost tunnel by staying and bringing
+     * it back. On Play, disconnecting in Settings is respected: protection stops and
+     * a notification says so.
+     */
+    private fun mayRecover(): Boolean = BuildConfig.HARD_LOCK && guard.locked && activeProfile != null
+
+    /** @return true when the service stays to recover. */
+    private fun lose(reason: StopReason): Boolean {
+        if (!running) return false
+        if (!mayRecover()) {
+            shutdown(reason)
+            return false
+        }
+        recover(reason)
         return true
     }
 
     /**
-     * Committed, and the tunnel was taken away — by "Disconnect" in the system
-     * VPN dialog, or another VPN app claiming the slot. Both leave our consent
-     * in place, so the slot can be claimed straight back without a prompt and
-     * without the service ever stopping: the guard and heartbeat keep running
-     * throughout. Only if consent itself is gone ("Forget VPN") does it fall
-     * back to stopping and asking the user to turn protection on again.
+     * The tunnel is gone — "Disconnect" in the system dialog, "Forget", another VPN
+     * app, or the system. The service stays in the foreground, so the guard keeps
+     * watching while it tries again.
+     *
+     * Disconnecting leaves our consent in place, so that heals without a word.
+     * Forgetting removes it, and only the person can give it back: they are asked,
+     * and the app, with the way to request a stop, stays reachable throughout.
      */
-    private fun retake(profile: Profile) {
+    private fun recover(reason: StopReason) {
+        val profile = activeProfile ?: return
         tearDownTunnel()
+        nativeMode = false
+        controller.updateAlwaysOn(null)
+        // Start over rather than trust a recovery that may be finishing with a tunnel
+        // this very loss has just taken.
+        recovery?.cancel()
+
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastLossAt > RECOVER_CALM_MS) recoverAttempt = 0
+        lastLossAt = now
         controller.update(ProtectionState.Connecting)
-        scope.launch {
-            kotlinx.coroutines.delay(RETAKE_DELAY_MS)
-            val consented = runCatching { prepare(this@WeqayaVpnService) == null }.getOrDefault(false)
-            val back = consented && modeLock.withLock { running && bringUp(profile) }
-            if (back) {
-                VpnLog.i("revoked while committed — protection taken back")
-                return@launch
+        recovery = scope.launch {
+            while (running && guard.locked) {
+                kotlinx.coroutines.delay(recoverDelay(recoverAttempt++))
+                // The wait can end after an approved request: then it stays off.
+                if (!guard.locked) break
+                if (modeLock.withLock { running && guard.locked && restore(profile) }) {
+                    VpnLog.i("protection is back after: $reason")
+                    guard.hideCard()
+                    if (toldLost) notifications.protectionResumed()
+                    toldLost = false
+                    return@launch
+                }
+                if (!running || !guard.locked) break
+                if (!toldLost) {
+                    toldLost = true
+                    controller.update(ProtectionState.Failed(reason))
+                    notifications.showWaiting()
+                    notifications.protectionStopped()
+                    launch { runCatching { devices.reportProtectionStopped(profile.profileId, reason) } }
+                }
+                val asked = android.os.SystemClock.elapsedRealtime()
+                if (!controller.hasConsent() && (lastAskAt == 0L || asked - lastAskAt > ASK_AGAIN_MS)) {
+                    lastAskAt = asked
+                    guard.reopenApp()
+                }
             }
-            VpnLog.w("could not take the VPN slot back — asking the user")
-            shutdown(StopReason.Revoked)
-            guard.reopenApp()
+            // Released while waiting: nothing left to bring back.
+            if (running && !guard.locked) shutdown(StopReason.User)
         }
+    }
+
+    /** Call with [modeLock] held. */
+    private suspend fun restore(profile: Profile): Boolean {
+        if (tunnel != null || nativeMode) return true
+        if (!controller.hasConsent() || !bringUp(profile)) return false
+        notifications.showRunning(profile.displayName)
+        return true
     }
 
     /**
@@ -684,6 +790,8 @@ class WeqayaVpnService : VpnService() {
         heartbeat = null
         guardJob?.cancel()
         guardJob = null
+        recovery?.cancel()
+        recovery = null
 
         // Closing the descriptor is what unblocks the pump's native read().
         // Nulled first so the pump sees the close as deliberate.
@@ -780,6 +888,7 @@ class WeqayaVpnService : VpnService() {
 
     override fun onDestroy() {
         VpnLog.i("service destroyed")
+        controller.serviceAlive = false
         // Before cancelling the scope: an unregistered callback leaks a binder
         // reference that outlives the process's own bookkeeping.
         unwatchNetwork()

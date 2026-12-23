@@ -68,7 +68,6 @@ import com.weqaya.protect.ui.components.SectionTitle
 import com.weqaya.protect.ui.components.SheetTitle
 import com.weqaya.protect.ui.components.StatusPill
 import com.weqaya.protect.ui.components.WeqayaCard
-import com.weqaya.protect.ui.login.HELP_URL
 import com.weqaya.protect.util.rememberOnResume
 import com.weqaya.protect.ui.theme.Brand800
 import com.weqaya.protect.ui.theme.Canvas
@@ -95,6 +94,7 @@ fun SettingsScreen(
     onSignedOut: () -> Unit,
     onOpenFaq: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenContact: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -116,7 +116,7 @@ fun SettingsScreen(
             onDismiss = viewModel::dismiss,
             onCrash = { viewModel.showCrash(true) },
             onFaq = onOpenFaq,
-            onSupport = { context.open(HELP_URL) },
+            onSupport = onOpenContact,
             // The canonical policy lives on the site — one document, one place to
             // keep accurate. An in-app copy would drift.
             onPrivacy = { context.open("https://weekaya.com/privacy") },

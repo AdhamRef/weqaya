@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.R
 import com.weqaya.protect.ui.components.ControlShape
 import com.weqaya.protect.ui.components.GradientButton
@@ -77,11 +78,16 @@ enum class StepId(val title: Int, val sub: Int, val icon: ImageVector) {
 /** The steps this phone has, each with whether it's done. */
 fun HomeUiState.steps(): List<Pair<StepId, Boolean>> = buildList {
     add(StepId.Battery to batteryUnrestricted)
-    add(StepId.Admin to adminActive)
     if (vendor != OemPowerManager.Vendor.OTHER) add(StepId.Vendor to vendorDone)
     // With Private DNS doing the work there's no tunnel to keep on.
     if (!nativeDns) add(StepId.AlwaysOn to alwaysOn)
-    add(StepId.Guard to guardEnabled)
+    // Website build only: Google Play doesn't allow either (see Guard).
+    if (BuildConfig.HARD_LOCK) {
+        // The guard before the admin: unlocking its switch goes through App info, and
+        // once the admin is on, that page must already be guarded.
+        add(StepId.Guard to guardEnabled)
+        add(StepId.Admin to adminActive)
+    }
 }
 
 /**

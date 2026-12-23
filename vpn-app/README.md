@@ -80,10 +80,13 @@ command line:
 
 ```bash
 cd vpn-app
-./gradlew assembleDebug     # → app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease   # minified; needs the pins + signing below
-./gradlew testDebugUnitTest # unit tests (packet codec, apiCall mapping, …)
+./gradlew :app:assembleWebRelease   # website APK → app/build/outputs/apk/web/release/app-web-release.apk
+./gradlew :app:bundlePlayRelease    # Google Play → app/build/outputs/bundle/playRelease/app-play-release.aab
+./gradlew :app:testWebDebugUnitTest :app:testPlayDebugUnitTest
 ```
+
+Two builds: `web` has the full lock (device admin + guard); `play` leaves both out,
+because Google Play forbids them. See `PLAY_STORE.md` §0 before publishing either.
 
 `local.properties` must point `sdk.dir` at your SDK (Android Studio writes this
 for you). It is machine-specific and gitignored.

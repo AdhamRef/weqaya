@@ -22,8 +22,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.weqaya.protect.ui.components.BottomNav
 import com.weqaya.protect.ui.components.Tab
+import com.weqaya.protect.ui.contact.ContactScreen
+import com.weqaya.protect.ui.volunteer.VolunteerScreen
 import com.weqaya.protect.ui.home.HomeScreen
 import com.weqaya.protect.ui.info.AboutScreen
 import com.weqaya.protect.ui.info.FaqScreen
@@ -45,6 +48,8 @@ object Routes {
     const val ABOUT = "about"
     const val BLOCKING = "blocking"
     const val SETUP = "setup"
+    const val CONTACT = "contact"
+    const val VOLUNTEER = "volunteer"
 }
 
 private fun routeFor(dest: StartDest): String = when (dest) {
@@ -92,7 +97,7 @@ fun WeqayaNavHost(
     // The wizards have their own bottom bar; two stacked would bury the steps.
     var wizardOpen by remember { mutableStateOf(false) }
 
-    StatusBarIcons(light = (route == Routes.HOME && !wizardOpen) || route == Routes.ONBOARDING)
+    StatusBarIcons(light = (route == Routes.HOME && !wizardOpen) || route == Routes.ONBOARDING || route == Routes.QUESTIONNAIRE)
 
     /** Replace everything: used where nothing behind is worth returning to. */
     fun switchTo(target: String) {
@@ -117,6 +122,12 @@ fun WeqayaNavHost(
             restoreState = true
         }
     }
+
+    val openContact = { navController.navigate(Routes.CONTACT) { launchSingleTop = true } }
+
+    /** With a way to help already picked, or none. */
+    fun openVolunteer(way: String? = null) =
+        navController.navigate(Routes.VOLUNTEER + way?.let { "?way=$it" }.orEmpty()) { launchSingleTop = true }
 
     Column(Modifier.fillMaxSize()) {
         NavHost(
@@ -156,11 +167,13 @@ fun WeqayaNavHost(
                 HomeScreen(
                     onOpenFaq = { navController.navigate(Routes.FAQ) },
                     onOpenDevices = { openTab(Tab.Devices) },
+                    onOpenContact = openContact,
+                    onOpenVolunteer = ::openVolunteer,
                     onFlow = { wizardOpen = it },
                 )
             }
 
-            composable(Routes.BLOCKING) { RecustomizeScreen() }
+            composable(Routes.BLOCKING) { RecustomizeScreen(onOpenContact = openContact) }
 
             composable(Routes.SETUP) { SetupGuideScreen(onWizard = { wizardOpen = it }) }
 
@@ -171,10 +184,16 @@ fun WeqayaNavHost(
                     onSignedOut = { switchTo(Routes.LOGIN) },
                     onOpenFaq = { navController.navigate(Routes.FAQ) },
                     onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                    onOpenContact = openContact,
                 )
             }
 
             composable(Routes.FAQ) { FaqScreen(onBack = { navController.popBackStack() }) }
+            composable(Routes.CONTACT) { ContactScreen(onBack = { navController.popBackStack() }, onVolunteer = { openVolunteer() }) }
+            composable(
+                "${Routes.VOLUNTEER}?way={way}",
+                arguments = listOf(navArgument("way") { nullable = true }),
+            ) { VolunteerScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
         }
 

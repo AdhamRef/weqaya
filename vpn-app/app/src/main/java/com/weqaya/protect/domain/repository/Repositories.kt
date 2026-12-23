@@ -2,6 +2,8 @@ package com.weqaya.protect.domain.repository
 
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Account
+import com.weqaya.protect.domain.model.Message
+import com.weqaya.protect.domain.model.MessageTopic
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProfileSettings
 import com.weqaya.protect.domain.model.QuestionnaireResult
@@ -84,7 +86,30 @@ data class Beat(
     val nextInMs: Long?,
     /** An answer to one of our requests is waiting. */
     val syncRequests: Boolean,
+    /** When we answered a message they haven't opened yet. */
+    val replyAt: Long? = null,
 )
+
+/** «تواصل معنا»: the conversation with us, answered from the website's dashboard. */
+interface MessageRepository {
+    /** A reply is waiting to be read. */
+    val unread: Flow<Boolean>
+
+    /** The conversation, oldest first. Marks our replies as read. */
+    suspend fun open(): Outcome<List<Message>>
+
+    /** Retrying with the same [id] never sends twice. */
+    suspend fun send(id: String, topic: MessageTopic?, text: String): Outcome<List<Message>>
+
+    /** Offer to help. Sending again adds to the same offer. */
+    suspend fun volunteer(ways: List<String>, note: String): Outcome<Unit>
+
+    /** Ask whether a reply is waiting: the heartbeat only does while protection is on. */
+    suspend fun check()
+
+    /** What the server said about a waiting reply. Announces each one once. */
+    suspend fun heard(replyAt: Long?)
+}
 
 /**
  * Device-state reporting. Every method is intentionally fire-and-forget from the
