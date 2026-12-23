@@ -24,6 +24,10 @@ import { ProfileCard } from "@/components/admin/profile-card";
 import { RoleToggle } from "@/components/admin/role-toggle";
 import { fmtDate, type AdminProfileRow } from "@/components/admin/types";
 
+import { ReviewCard } from "@/components/admin/review-card";
+import { listReviews } from "@/lib/admin-reviews";
+import { toReviewRows } from "@/lib/review-rows";
+
 export const metadata: Metadata = { title: "تفاصيل المستخدم" };
 
 export default async function AdminUserDetailPage({
@@ -44,6 +48,8 @@ export default async function AdminUserDetailPage({
   const rows = await db.assessment
     .findMany({ where: { userId: id }, orderBy: { createdAt: "desc" } })
     .catch(() => []);
+
+  const reviews = toReviewRows(await listReviews(db, { userId: id }).catch(() => []));
 
   const withProfile = rows.filter((r) => r.nextDnsId);
   const incomplete = rows.filter((r) => !r.nextDnsId);
@@ -129,6 +135,17 @@ export default async function AdminUserDetailPage({
           <MiniStat icon={MonitorSmartphone} label="إجمالي الأجهزة" value={deviceTotal} />
         </div>
       </div>
+
+      {reviews.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-lg font-extrabold text-brand-800">طلبات الإيقاف والحذف</h2>
+          <div className="space-y-4">
+            {reviews.map((r) => (
+              <ReviewCard key={r.id} review={r} showUser={false} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Profiles */}
       <section>

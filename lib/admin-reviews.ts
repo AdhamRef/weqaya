@@ -1,0 +1,94 @@
+/** Requests as the dashboard shows them: with the person, the phone and the history. */
+import type { PrismaClient } from "@prisma/client";
+import { isProtectionLive } from "@/lib/devices";
+import { adoptOldDeletions } from "@/lib/reviews";
+import { REASONS, type ReviewKind } from "@/lib/review-reasons";
+
+export interface AdminReview {
+  id: string;
+  kind: ReviewKind;
+  status: "pending" | "approved" | "declined" | "cancelled";
+  reason: string;
+  details: string;
+  wantsUninstall: boolean;
+  wantsHelp: boolean;
+  reply: string;
+  allowUninstall: boolean;
+  delivered: boolean;
+  createdAt: string;
+  answeredAt: string | null;
+  /** Null once the account is deleted. */
+  user: { id: string; name: string; phone: string; since: string } | null;
+  device: { name: string; android: string | null; live: boolean; lastSeen: string | null } | null;
+  /** Requests this person made before this one. */
+  earlier: number;
+}
+
+/** How many people are waiting for an answer, old deletion requests included. */
+export async function countWaiting(db: PrismaClient): Promise<number> {
+  const [open, old] = await Promise.all([
+    db.reviewRequest.count({ where: { status: "pending" } }),
+    db.user.count({ where: { deletionRequestedAt: { not: null } } }),
+  ]);
+  return open + old;
+}
+
+export async function listReviews(
+  db: PrismaClient,
+  filter: { status?: "pending" | "closed"; userId?: string } = {},
+): Promise<AdminReview[]> {
+  await adoptOldDeletions(db, filter.userId);
+  const pending = filter.status === "pending";
+  const rows = await db.reviewRequest.findMany({
+    where: {
+      ...(filter.userId ? { userId: filter.userId } : {}),
+      ...(filter.status ? { status: pending ? "pending" : { not: "pending" } } : {}),
+    },
+    // The longest wait comes first; history reads newest first.
+    orderBy: { createdAt: pending ? "asc" : "desc" },
+    take: 200,
+  });
+  const userIds = [...new Set(rows.map((r) => r.userId))];
+  const [users, devices, all] = await Promise.all([
+    db.user.findMany({
+      where: { id: { in: userIds } },
+      select: { id: true, name: true, phone: true, createdAt: true },
+    }),
+    db.device.findMany({ where: { deviceId: { in: rows.map((r) => r.deviceId).filter(Boolean) } } }),
+    db.reviewRequest.findMany({
+      where: { userId: { in: userIds } },
+      select: { userId: true, createdAt: true },
+    }),
+  ]);
+  return rows.map((r) => {
+    const user = users.find((u) => u.id === r.userId);
+    const device = devices.find((d) => d.deviceId === r.deviceId && d.ownerId === r.userId);
+    const kind = r.kind as ReviewKind;
+    return {
+      id: r.id,
+      kind,
+      status: r.status as AdminReview["status"],
+      reason: REASONS[kind]?.[r.reason] ?? r.reason,
+      details: r.details,
+      wantsUninstall: r.wantsUninstall,
+      wantsHelp: r.wantsHelp,
+      reply: r.reply,
+      allowUninstall: r.allowUninstall,
+      delivered: r.delivered,
+      createdAt: r.createdAt.toISOString(),
+      answeredAt: r.answeredAt?.toISOString() ?? null,
+      user: user
+        ? { id: user.id, name: user.name, phone: user.phone, since: user.createdAt.toISOString() }
+        : null,
+      device: device
+        ? {
+            name: [device.manufacturer, device.model].filter(Boolean).join(" ") || "موبايل أندرويد",
+            android: device.androidVersion,
+            live: isProtectionLive(device),
+            lastSeen: device.lastSeenAt?.toISOString() ?? null,
+          }
+        : null,
+      earlier: all.filter((x) => x.userId === r.userId && x.createdAt < r.createdAt).length,
+    };
+  });
+}

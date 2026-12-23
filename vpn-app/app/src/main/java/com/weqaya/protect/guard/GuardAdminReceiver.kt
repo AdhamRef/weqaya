@@ -10,7 +10,7 @@ import com.weqaya.protect.R
  * it is active, Android will not uninstall the app.
  *
  * Deactivating it is itself blocked by [GuardWatcher] while the commitment holds,
- * and [Guard.finishRelease] removes it once the waiting period has passed.
+ * and [Guard.release] removes it once a request to stop is approved.
  */
 class GuardAdminReceiver : DeviceAdminReceiver() {
 

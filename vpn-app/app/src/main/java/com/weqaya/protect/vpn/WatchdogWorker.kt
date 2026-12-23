@@ -41,6 +41,7 @@ class WatchdogWorker @AssistedInject constructor(
     private val profiles: ProfileRepository,
     private val store: WeqayaStore,
     private val guard: com.weqaya.protect.guard.Guard,
+    private val requests: com.weqaya.protect.guard.RequestCenter,
 ) : CoroutineWorker(context, params) {
 
     companion object {
@@ -94,6 +95,8 @@ class WatchdogWorker @AssistedInject constructor(
     }
 
     override suspend fun doWork(): Result = try {
+        // While protection runs the heartbeat asks; this covers when it doesn't.
+        if (store.reviewOpen.first()) requests.sync()
         restartIfNeeded()
     } catch (e: Exception) {
         // A watchdog that crashes is worse than no watchdog: WorkManager backs

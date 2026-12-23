@@ -42,7 +42,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.Devices
@@ -129,8 +128,6 @@ import com.weqaya.protect.ui.theme.Ink50
 import com.weqaya.protect.ui.theme.Ink500
 import com.weqaya.protect.ui.theme.Ink600
 import com.weqaya.protect.ui.theme.Ink800
-import com.weqaya.protect.ui.theme.Mint50
-import com.weqaya.protect.ui.theme.Mint700
 import com.weqaya.protect.ui.theme.Surface
 import java.net.HttpURLConnection
 import java.net.URL
@@ -207,7 +204,7 @@ fun SetupGuideContent(
                     action = stringResource(R.string.action_retry),
                     onAction = onRetry,
                 )
-                open == null -> DeviceList(guides = state.guides, finished = state.finished, onOpen = onOpen)
+                open == null -> DeviceList(guides = state.guides, onOpen = onOpen)
                 else -> state.guides.getOrNull(open)?.let { g ->
                     Wizard(guide = g, stepIndex = state.step, onNext = onNext, onPrev = onPrev, onZoom = onZoom)
                 }
@@ -221,7 +218,6 @@ fun SetupGuideContent(
 @Composable
 private fun DeviceList(
     guides: List<SetupGuide>,
-    finished: Set<String>,
     onOpen: (Int) -> Unit,
 ) {
     val context = LocalContext.current
@@ -238,12 +234,12 @@ private fun DeviceList(
             .padding(top = 10.dp, bottom = 28.dp),
     ) {
         SectionTitle(stringResource(if (picked.isEmpty()) R.string.setup_all_devices else R.string.setup_your_devices))
-        DeviceGroup(first, finished, onOpen)
+        DeviceGroup(first, onOpen)
 
         if (rest.isNotEmpty()) {
             Spacer(Modifier.height(26.dp))
             SectionTitle(stringResource(R.string.setup_other_devices), desc = stringResource(R.string.setup_other_devices_sub))
-            DeviceGroup(rest, finished, onOpen)
+            DeviceGroup(rest, onOpen)
         }
 
         Spacer(Modifier.height(20.dp))
@@ -269,22 +265,17 @@ private fun DeviceList(
 }
 
 @Composable
-private fun DeviceGroup(items: List<IndexedValue<SetupGuide>>, finished: Set<String>, onOpen: (Int) -> Unit) {
+private fun DeviceGroup(items: List<IndexedValue<SetupGuide>>, onOpen: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items.forEach { (i, g) -> DeviceCard(g, done = g.device in finished, onClick = { onOpen(i) }) }
+        items.forEach { (i, g) -> DeviceCard(g, onClick = { onOpen(i) }) }
     }
 }
 
 @Composable
-private fun DeviceCard(guide: SetupGuide, done: Boolean, onClick: () -> Unit) {
+private fun DeviceCard(guide: SetupGuide, onClick: () -> Unit) {
     WeqayaCard(padding = 16.dp, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(
-                if (done) Icons.Rounded.Check else deviceIcon(guide.device),
-                tint = if (done) Mint700 else Brand500,
-                background = if (done) Mint50 else Brand50,
-                size = 54.dp,
-            )
+            IconTile(deviceIcon(guide.device), size = 54.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(guide.label, style = MaterialTheme.typography.titleLarge, color = Brand800)
@@ -297,19 +288,15 @@ private fun DeviceCard(guide: SetupGuide, done: Boolean, onClick: () -> Unit) {
                         color = Ink600,
                     )
                 }
+                val steps = guide.steps.size
                 Text(
-                    if (done) {
-                        stringResource(R.string.setup_device_done)
-                    } else {
-                        val steps = guide.steps.size
-                        stringResource(
-                            R.string.setup_device_meta,
-                            pluralStringResource(R.plurals.steps_count, steps, steps),
-                            pluralStringResource(R.plurals.minutes_after, guide.minutes, guide.minutes),
-                        )
-                    },
+                    stringResource(
+                        R.string.setup_device_meta,
+                        pluralStringResource(R.plurals.steps_count, steps, steps),
+                        pluralStringResource(R.plurals.minutes_after, guide.minutes, guide.minutes),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (done) Mint700 else Ink600,
+                    color = Ink600,
                 )
             }
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ink500)

@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.weqaya.protect.domain.model.Account
-import com.weqaya.protect.domain.model.AccountDeletion
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProtectionState
@@ -12,7 +11,15 @@ import com.weqaya.protect.domain.repository.AuthRepository
 import com.weqaya.protect.domain.repository.DeviceRepository
 import com.weqaya.protect.domain.repository.ProfileRepository
 import com.weqaya.protect.R
+import com.weqaya.protect.data.local.WeqayaStore
+import com.weqaya.protect.domain.model.ReviewDraft
+import com.weqaya.protect.domain.model.ReviewKind
+import com.weqaya.protect.domain.model.ReviewRequest
+import com.weqaya.protect.domain.model.ReviewStatus
+import com.weqaya.protect.domain.model.Reviews
 import com.weqaya.protect.guard.Guard
+import com.weqaya.protect.guard.RequestCenter
+import com.weqaya.protect.vpn.PrivateDnsDetector
 import com.weqaya.protect.vpn.CrashRecorder
 import com.weqaya.protect.vpn.ProtectionController
 import com.weqaya.protect.vpn.WatchdogWorker
@@ -22,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -49,22 +57,23 @@ data class SettingsUiState(
      */
     val lastCrash: String? = null,
     val showCrash: Boolean = false,
-    /** When the user asked to stop (server time); null if they haven't. */
-    val releaseRequestedAt: Long? = null,
-    val stopDialog: StopDialog? = null,
-    val stopBusy: Boolean = false,
-    /** A short message after a stop attempt (string resource id). */
-    val stopMessage: Int? = null,
-
-    /* ── Account deletion (Google Play requirement) ── */
-    val deletion: AccountDeletion? = null,
-    val showDeleteConfirm: Boolean = false,
-    val deleteBusy: Boolean = false,
-    val deleteMessage: Int? = null,
+    val reviews: Reviews = Reviews(),
+    /** Answers already read and put away. */
+    val dismissed: Set<String> = emptySet(),
+    /** The request being written, if any. */
+    val asking: RequestType? = null,
+    val requestBusy: Boolean = false,
+    /** Why the last send or cancel failed (string resource id). */
+    val requestError: Int? = null,
+    /** The app can't be removed while this is on. */
+    val adminActive: Boolean = false,
+    /** Private DNS filters on its own, so stopping the app doesn't stop it. */
+    val nativeDns: Boolean = false,
 ) {
-    /** Display only — the real check runs on the server's clock. */
-    val releaseRemainingMs: Long?
-        get() = releaseRequestedAt?.let { it + Guard.COOLDOWN_MS - System.currentTimeMillis() }
+    val stopRequest: ReviewRequest? get() = reviews.toShow(ReviewKind.Stop, dismissed, locked)
+    val deleteRequest: ReviewRequest? get() = reviews.toShow(ReviewKind.Delete, dismissed, locked)
+    val stopPending: Boolean get() = stopRequest?.status == ReviewStatus.Pending
+    val deletePending: Boolean get() = deleteRequest?.status == ReviewStatus.Pending
 
     val isOn: Boolean get() = protection is ProtectionState.On
 
@@ -80,93 +89,56 @@ class SettingsViewModel @Inject constructor(
     private val profiles: ProfileRepository,
     private val crashRecorder: CrashRecorder,
     private val guard: Guard,
+    private val requests: RequestCenter,
+    private val store: WeqayaStore,
+    private val privateDns: PrivateDnsDetector,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(SettingsUiState(lastCrash = crashRecorder.lastCrash()))
 
     init {
-        viewModelScope.launch {
-            guard.releaseRequestedAt.collect { at -> local.update { it.copy(releaseRequestedAt = at) } }
-        }
-        loadDeletion()
+        viewModelScope.launch { requests.state.collect { v -> local.update { it.copy(reviews = v) } } }
+        viewModelScope.launch { store.dismissedAnswers.collect { v -> local.update { it.copy(dismissed = v) } } }
     }
 
-    /* ── Account deletion ── */
-
-    private fun loadDeletion() {
+    fun onResume() {
         viewModelScope.launch {
-            (auth.deletionStatus() as? Outcome.Ok)?.let { ok -> local.update { it.copy(deletion = ok.value) } }
-        }
-    }
-
-    fun showDeleteConfirm(show: Boolean) = local.update { it.copy(showDeleteConfirm = show, deleteMessage = null) }
-
-    fun requestDeletion() {
-        viewModelScope.launch {
-            local.update { it.copy(deleteBusy = true) }
-            val result = auth.requestDeletion()
+            val profile = profiles.selectedProfile.first()
             local.update {
                 it.copy(
-                    deleteBusy = false,
-                    showDeleteConfirm = false,
-                    deletion = (result as? Outcome.Ok)?.value ?: it.deletion,
-                    deleteMessage = if (result is Outcome.Ok) null else R.string.error_network,
+                    adminActive = guard.isAdminActive(),
+                    nativeDns = profile != null && privateDns.alreadyProtectedBySystem(profile.dnsHostname),
                 )
             }
+            requests.sync()
+            local.update { it.copy(adminActive = guard.isAdminActive()) }
         }
     }
 
-    fun cancelDeletion() {
+    /* ── Asking to stop, or to delete the account ── */
+
+    fun ask(type: RequestType?) = local.update { it.copy(asking = type, requestError = null) }
+
+    fun send(draft: ReviewDraft) = request { requests.send(draft) }
+
+    fun cancelRequest(kind: ReviewKind) = request { requests.cancel(kind) }
+
+    private fun request(call: suspend () -> Outcome<Reviews>) {
+        if (local.value.requestBusy) return
         viewModelScope.launch {
-            local.update { it.copy(deleteBusy = true) }
-            val result = auth.cancelDeletion()
-            local.update {
-                it.copy(
-                    deleteBusy = false,
-                    deletion = if (result is Outcome.Ok) null else it.deletion,
-                    deleteMessage = if (result is Outcome.Ok) null else R.string.error_network,
-                )
+            local.update { it.copy(requestBusy = true, requestError = null) }
+            val error = when (call()) {
+                is Outcome.Ok -> null
+                Outcome.Failure.Network -> R.string.error_network
+                Outcome.Failure.Auth -> R.string.notif_expired_text
+                else -> R.string.request_failed
             }
+            local.update { it.copy(requestBusy = false, requestError = error, asking = it.asking.takeIf { error != null }) }
         }
     }
 
-    /* ── Stopping: request, wait, then stop ── */
-
-    fun showStopDialog(dialog: StopDialog?) = local.update { it.copy(stopDialog = dialog, stopMessage = null) }
-
-    fun requestStop() {
-        viewModelScope.launch {
-            local.update { it.copy(stopBusy = true) }
-            val ok = guard.requestRelease()
-            local.update {
-                it.copy(
-                    stopBusy = false,
-                    stopDialog = null,
-                    stopMessage = if (ok) null else R.string.stop_need_internet,
-                )
-            }
-        }
-    }
-
-    fun cancelStop() {
-        viewModelScope.launch { guard.cancelRelease() }
-    }
-
-    fun finishStop(context: Context) {
-        viewModelScope.launch {
-            local.update { it.copy(stopBusy = true) }
-            val message = when (guard.finishRelease()) {
-                Guard.ReleaseResult.Done -> {
-                    controller.stop(userInitiated = true)
-                    WatchdogWorker.cancel(context)
-                    null
-                }
-                Guard.ReleaseResult.NoInternet -> R.string.stop_need_internet
-                is Guard.ReleaseResult.TooEarly -> R.string.stop_too_early
-                Guard.ReleaseResult.NotRequested -> null
-            }
-            local.update { it.copy(stopBusy = false, stopDialog = null, stopMessage = message) }
-        }
+    fun dismiss(request: ReviewRequest) {
+        viewModelScope.launch { request.answerKey?.let { store.dismissAnswer(it) } }
     }
 
     val state: StateFlow<SettingsUiState> = combine(
@@ -273,5 +245,3 @@ class SettingsViewModel @Inject constructor(
         }
     }
 }
-
-enum class StopDialog { Request, Finish }

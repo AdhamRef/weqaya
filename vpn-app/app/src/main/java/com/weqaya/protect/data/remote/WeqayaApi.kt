@@ -10,6 +10,7 @@ import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /*
   The Weqaya mobile API.
@@ -82,6 +83,8 @@ data class HeartbeatResponse(
     val ok: Boolean = true,
     /** Server-chosen cadence, so it can be tuned without an app release. */
     val nextHeartbeatMs: Long? = null,
+    /** An answer to a request is waiting: fetch it. */
+    val syncRequests: Boolean = false,
 )
 
 @Serializable
@@ -103,15 +106,33 @@ data class SaveSettingsRequest(val settings: ProfileSettings)
 @Serializable
 data class GuidesResponse(val guides: List<SetupGuide> = emptyList())
 
-/** A pending account deletion: requested, and when it will run. */
 @Serializable
-data class DeletionDto(val dueAtMs: Long, val due: Boolean = false)
+data class ReviewDto(
+    val id: String,
+    val kind: String,
+    val status: String,
+    val answeredAtMs: Long? = null,
+    val reply: String = "",
+    val allowUninstall: Boolean = false,
+    val delivered: Boolean = false,
+)
 
 @Serializable
-data class AccountStatusResponse(val deletion: DeletionDto? = null)
+data class ReviewsResponse(val requests: List<ReviewDto> = emptyList(), val accountDeleted: Boolean = false)
 
+/** action: "create", "cancel" or "ack"; each uses the fields it needs. */
 @Serializable
-data class AccountActionRequest(val action: String)
+data class ReviewActionRequest(
+    val action: String,
+    val deviceId: String,
+    val kind: String? = null,
+    val reason: String? = null,
+    val details: String? = null,
+    val wantsUninstall: Boolean = false,
+    val wantsHelp: Boolean = false,
+    val id: String? = null,
+    val answeredAtMs: Long? = null,
+)
 
 @Serializable
 data class ApiErrorBody(val error: ApiErrorDetail? = null)
@@ -150,12 +171,11 @@ interface WeqayaApi {
     @POST("api/mobile/heartbeat")
     suspend fun heartbeat(@Body body: HeartbeatRequest): Response<HeartbeatResponse>
 
-    @GET("api/mobile/account")
-    suspend fun accountStatus(): Response<AccountStatusResponse>
+    @GET("api/mobile/requests")
+    suspend fun reviews(@Query("deviceId") deviceId: String): Response<ReviewsResponse>
 
-    /** action: "delete" starts the waiting period, "cancel" keeps the account. */
-    @POST("api/mobile/account")
-    suspend fun accountAction(@Body body: AccountActionRequest): Response<AccountStatusResponse>
+    @POST("api/mobile/requests")
+    suspend fun reviewAction(@Body body: ReviewActionRequest): Response<ReviewsResponse>
 
     @POST("api/mobile/protection-stopped")
     suspend fun protectionStopped(@Body body: ProtectionStoppedRequest): Response<Unit>

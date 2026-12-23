@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils";
 export interface NavItem {
   href: string;
   label: string;
+  /** Things waiting there. Shown only when above zero. */
+  badge?: number;
 }
 
 /** One protected child, for the one-tap switcher. */
@@ -63,6 +65,12 @@ export function AppHeader({
       href !== "/admin" &&
       pathname.startsWith(href));
 
+  // The admin's seven links need a wide screen; below that they go in the menu.
+  const long = nav.length > 4;
+  const wideOnly = long ? "hidden xl:block" : "hidden md:block";
+  const narrowOnly = long ? "xl:hidden" : "md:hidden";
+  const waiting = nav.reduce((n, item) => n + (item.badge ?? 0), 0);
+
   const initial = user.name.trim().charAt(0) || "و";
   const roleLabel = user.role === "admin" ? "مدير" : "عضو";
 
@@ -72,26 +80,28 @@ export function AppHeader({
         {/* Logo + desktop nav */}
         <div className="flex min-w-0 items-center gap-4 lg:gap-6">
           <Logo />
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav className={cn("hidden items-center gap-1", long ? "xl:flex" : "md:flex")}>
             {nav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "rounded-full px-3.5 py-2 text-sm font-bold transition-colors lg:px-4",
+                  "whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-bold transition-colors",
+                  !long && "lg:px-4",
                   isActive(item.href)
                     ? "bg-brand-50 text-brand-700"
                     : "text-ink-600 hover:bg-brand-50/60 hover:text-brand-700",
                 )}
               >
                 {item.label}
+                <NavBadge count={item.badge} />
               </Link>
             ))}
           </nav>
 
           {/* One-tap child switcher (desktop) */}
           {hasSwitcher && (
-            <div className="relative hidden md:block">
+            <div className={cn("relative", wideOnly)}>
               <button
                 type="button"
                 onClick={() => setSwitchOpen((v) => !v)}
@@ -161,7 +171,7 @@ export function AppHeader({
         </div>
 
         {/* Desktop profile dropdown */}
-        <div className="relative hidden md:block">
+        <div className={cn("relative", wideOnly)}>
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
@@ -220,6 +230,7 @@ export function AppHeader({
                       )}
                     >
                       {item.label}
+                      <NavBadge count={item.badge} />
                     </Link>
                   ))}
                 </div>
@@ -238,16 +249,21 @@ export function AppHeader({
         </div>
 
         {/* Mobile: avatar + hamburger */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className={cn("flex items-center gap-2", narrowOnly)}>
           <Avatar initial={initial} />
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             aria-expanded={mobileOpen}
             aria-label="القائمة"
-            className="flex size-10 items-center justify-center rounded-xl border border-border bg-white text-brand-700 transition-colors hover:bg-brand-50"
+            className="relative flex size-10 items-center justify-center rounded-xl border border-border bg-white text-brand-700 transition-colors hover:bg-brand-50"
           >
             {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+            {!mobileOpen && waiting > 0 && (
+              <span className="absolute -top-2 inset-e-6">
+                <NavBadge count={waiting} />
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -260,9 +276,9 @@ export function AppHeader({
             aria-hidden
             tabIndex={-1}
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-x-0 bottom-0 top-16 z-30 bg-brand-950/10 md:hidden"
+            className={cn("fixed inset-x-0 bottom-0 top-16 z-30 bg-brand-950/10", narrowOnly)}
           />
-          <div className="relative z-40 border-t border-border bg-white shadow-card animate-fade-up md:hidden">
+          <div className={cn("relative z-40 border-t border-border bg-white shadow-card animate-fade-up", narrowOnly)}>
             <div className="flex items-center gap-3 border-b border-border px-4 py-4">
               <Avatar initial={initial} lg />
               <div className="min-w-0">
@@ -285,6 +301,7 @@ export function AppHeader({
                   )}
                 >
                   {item.label}
+                  <NavBadge count={item.badge} />
                 </Link>
               ))}
             </nav>
@@ -332,6 +349,15 @@ export function AppHeader({
         </>
       )}
     </header>
+  );
+}
+
+function NavBadge({ count = 0 }: { count?: number }) {
+  if (count <= 0) return null;
+  return (
+    <span className="ms-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-xs font-extrabold leading-5 text-brand-900">
+      {count.toLocaleString("ar-EG")}
+    </span>
   );
 }
 

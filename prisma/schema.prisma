@@ -19,8 +19,8 @@ model User {
   name         String
   passwordHash String
   role         String   @default("user") // user | admin
-  /// Set when the person asked to delete their account. The deletion runs
-  /// after a waiting period (lib/account-deletion.ts) and can be cancelled.
+  /// Legacy: deletion requests from before they were reviewed by an admin.
+  /// Turned into a ReviewRequest and cleared (adoptOldDeletions in lib/reviews.ts).
   deletionRequestedAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -198,4 +198,39 @@ model BlockRequest {
 
   @@index([nextDnsId])
   @@map("block_requests")
+}
+
+/// A request to stop protection on one phone, or to delete the account. An admin
+/// reads the reason and decides (app/admin/reviews); the phone picks the answer up
+/// from its heartbeat. Rules in lib/reviews.ts.
+model ReviewRequest {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  /// Not a relation: an approved deletion outlives the account it deleted, so the
+  /// person's phones can still learn that they're free.
+  userId String @db.ObjectId
+  kind   String // stop | delete
+  /// The app install to stop. Empty for deletions.
+  deviceId String @default("")
+
+  /// A key from REASONS in lib/review-reasons.ts, and the person's own words.
+  reason         String
+  details        String  @default("")
+  wantsUninstall Boolean @default(false)
+  wantsHelp      Boolean @default(false)
+
+  status         String    @default("pending") // pending | approved | declined | cancelled
+  /// The latest message to the person: with the decision, or on its own.
+  reply          String    @default("")
+  allowUninstall Boolean   @default(false)
+  /// Changes with every reply or decision; the app shows each one once.
+  answeredAt     DateTime?
+  /// The phone confirmed it applied the latest answer.
+  delivered      Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@map("review_requests")
 }

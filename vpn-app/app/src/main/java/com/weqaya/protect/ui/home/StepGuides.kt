@@ -74,7 +74,7 @@ class StepGuide(
     val taps: List<Int>,
     val button: Int,
     val note: Int? = null,
-    val picture: @Composable (host: String) -> Unit,
+    val picture: @Composable () -> Unit,
 )
 
 fun guideFor(step: StepId, guard: GuardStep, vendor: Vendor): StepGuide = when (step) {
@@ -177,26 +177,6 @@ fun guideFor(step: StepId, guard: GuardStep, vendor: Vendor): StepGuide = when (
             Screen(R.string.mock_usage) {
                 AppLine(tap = 1)
                 Line(R.string.mock_usage_switch, tap = 2, switch = Switch.On)
-            }
-        }
-    }
-
-    StepId.Dns -> StepGuide(
-        step.title, step.sub, listOf(R.string.tap_dns_1, R.string.tap_dns_2, R.string.tap_dns_3),
-        R.string.open_dns,
-    ) { host ->
-        Screen(R.string.mock_network) {
-            Line(R.string.mock_private_dns, tap = 1)
-            Line(R.string.mock_hostname, tap = 2, radio = true)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    host,
-                    style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
-                    color = Brand800,
-                    modifier = Modifier.weight(1f).clip(TileShape).border(BorderStroke(1.5.dp, Brand500), TileShape).padding(12.dp),
-                )
-                Spacer(Modifier.width(10.dp))
-                Tap(3) { MockButton(R.string.mock_save) }
             }
         }
     }

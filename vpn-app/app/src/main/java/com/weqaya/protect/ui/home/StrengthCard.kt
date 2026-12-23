@@ -1,6 +1,5 @@
 package com.weqaya.protect.ui.home
 
-import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,7 +18,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Shield
@@ -74,19 +72,16 @@ enum class StepId(val title: Int, val sub: Int, val icon: ImageVector) {
     AlwaysOn(R.string.step_always_on, R.string.step_always_on_sub, Icons.Rounded.AllInclusive),
     Admin(R.string.step_admin, R.string.step_admin_sub, Icons.Rounded.DeleteForever),
     Guard(R.string.step_guard, R.string.step_guard_sub, Icons.Rounded.Security),
-    Dns(R.string.step_dns, R.string.step_dns_sub, Icons.Rounded.Dns),
 }
 
 /** The steps this phone has, each with whether it's done. */
-fun HomeUiState.steps(sdk: Int = Build.VERSION.SDK_INT): List<Pair<StepId, Boolean>> = buildList {
+fun HomeUiState.steps(): List<Pair<StepId, Boolean>> = buildList {
     add(StepId.Battery to batteryUnrestricted)
     add(StepId.Admin to adminActive)
     if (vendor != OemPowerManager.Vendor.OTHER) add(StepId.Vendor to vendorDone)
     // With Private DNS doing the work there's no tunnel to keep on.
     if (!nativeDns) add(StepId.AlwaysOn to alwaysOn)
     add(StepId.Guard to guardEnabled)
-    // Only offered when the phone has the setting free to use.
-    if (sdk >= Build.VERSION_CODES.P && dnsBypass == null) add(StepId.Dns to nativeDns)
 }
 
 /**

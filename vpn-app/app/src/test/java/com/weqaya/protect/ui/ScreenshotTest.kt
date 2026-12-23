@@ -17,8 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
+import com.weqaya.protect.R
 import com.weqaya.protect.domain.model.Account
-import com.weqaya.protect.domain.model.AccountDeletion
 import com.weqaya.protect.domain.model.BlockItem
 import com.weqaya.protect.domain.model.PendingOff
 import com.weqaya.protect.domain.model.Profile
@@ -27,7 +27,10 @@ import com.weqaya.protect.domain.model.ProtectionState
 import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.model.SetupStep
 import com.weqaya.protect.domain.model.StopReason
-import com.weqaya.protect.guard.Guard
+import com.weqaya.protect.domain.model.ReviewKind
+import com.weqaya.protect.domain.model.ReviewRequest
+import com.weqaya.protect.domain.model.ReviewStatus
+import com.weqaya.protect.domain.model.Reviews
 import com.weqaya.protect.ui.components.BottomNav
 import com.weqaya.protect.ui.components.ConfirmContent
 import com.weqaya.protect.ui.components.SheetBody
@@ -55,6 +58,8 @@ import com.weqaya.protect.ui.recustomize.BlockingContent
 import com.weqaya.protect.ui.recustomize.BlockingPage
 import com.weqaya.protect.ui.recustomize.RecustomizeUiState
 import com.weqaya.protect.ui.recustomize.SwitchOffContent
+import com.weqaya.protect.ui.settings.RequestForm
+import com.weqaya.protect.ui.settings.RequestType
 import com.weqaya.protect.ui.settings.SettingsActions
 import com.weqaya.protect.ui.settings.SettingsContent
 import com.weqaya.protect.ui.settings.SettingsUiState
@@ -251,8 +256,6 @@ class ScreenshotTest {
 
     @Test fun flowAlwaysOn() = flow("15-flow-always-on", StepId.AlwaysOn)
 
-    @Test fun flowDns() = flow("15-flow-dns", StepId.Dns)
-
     @Test fun flowStepDone() = flow("15-flow-done", StepId.Admin, on.copy(adminActive = true))
 
     @Test fun flowFinish() = flow(
@@ -334,7 +337,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "+h900dp")
     fun devices() = shot("21-devices") {
-        WithNav(Tab.Devices) { SetupGuideContent(SetupGuideUiState(loading = false, guides = guides, finished = setOf("iphone"))) }
+        WithNav(Tab.Devices) { SetupGuideContent(SetupGuideUiState(loading = false, guides = guides)) }
     }
 
     @Test fun wizard() = shot("22-wizard") {
@@ -348,25 +351,58 @@ class ScreenshotTest {
         }
     }
 
+    private fun request(kind: ReviewKind, status: ReviewStatus, reply: String = "", uninstall: Boolean = false) =
+        ReviewRequest("1", kind, status, answeredAt = 5L.takeIf { reply.isNotEmpty() || status != ReviewStatus.Pending }, reply = reply, allowUninstall = uninstall)
+
     @Test @Config(qualifiers = "+h1700dp")
     fun settingsPending() = shot("24-settings-pending") {
-        val now = System.currentTimeMillis()
+        val reviews = Reviews(
+            listOf(
+                request(ReviewKind.Stop, ReviewStatus.Pending, "ما التطبيق الذي تحتاجه؟ ربما نفتحه لك بدون إيقاف الحماية."),
+                request(ReviewKind.Delete, ReviewStatus.Pending),
+            ),
+        )
+        WithNav(Tab.Settings) {
+            SettingsContent(SettingsUiState(account = account, protection = on.protection, locked = true, reviews = reviews), SettingsActions())
+        }
+    }
+
+    @Test @Config(qualifiers = "+h1600dp")
+    fun settingsApproved() = shot("24-settings-approved") {
+        val reviews = Reviews(
+            listOf(
+                request(ReviewKind.Stop, ReviewStatus.Approved, "أوقفناها كما طلبت. بالتوفيق."),
+                request(ReviewKind.Delete, ReviewStatus.Declined, "حسابك الآخر برقم مختلف. راسلنا لننقل الحماية إليه أولًا."),
+            ),
+        )
         WithNav(Tab.Settings) {
             SettingsContent(
-                SettingsUiState(
-                    account = account,
-                    protection = on.protection,
-                    locked = true,
-                    releaseRequestedAt = now - Guard.COOLDOWN_MS / 3,
-                    deletion = AccountDeletion(now + 50 * 3_600_000L, false),
-                ),
+                SettingsUiState(account = account, locked = false, reviews = reviews, adminActive = true, nativeDns = true),
                 SettingsActions(),
             )
         }
     }
 
+    private fun form(name: String, type: RequestType, reason: String? = null, error: Int? = null) =
+        shot(name) { Sheet { RequestForm(type, busy = false, error = error, onSend = {}, onCancel = {}, initialReason = reason) } }
+
+    @Test @Config(qualifiers = "+h1050dp")
+    fun requestStop() = form("25-request-stop", RequestType.Stop, "blocked")
+
+    @Test @Config(qualifiers = "+h1050dp")
+    fun requestDelete() = form("25-request-delete", RequestType.Delete, "other", R.string.request_failed)
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h1500dp")
+    fun requestLargeFont() = form("25-request-large-font", RequestType.Stop, "internet")
+
+    @Test @Config(qualifiers = "+h1300dp")
+    fun homeAnswer() = shot("14-home-answer") {
+        val answer = request(ReviewKind.Stop, ReviewStatus.Declined, "خذ يومًا، ولو ما زلت تحتاج الإيقاف أرسل طلبًا جديدًا.")
+        WithNav(Tab.Home) { HomeContent(on.copy(answer = answer), HomeActions()) }
+    }
+
     @Test fun confirm() = shot("25-confirm") {
-        Sheet { ConfirmContent("إيقاف الحماية؟", "ستبقى الحماية تعمل ٣ أيام، وبعدها يمكنك إيقافها.", "ابدأ مدة الانتظار", "إبقاء الحماية", {}, {}, danger = true) }
+        Sheet { ConfirmContent("تسجيل الخروج؟", "ستتوقف الحماية على هذا الجهاز.", "تسجيل الخروج", "رجوع", {}, {}, danger = true) }
     }
 
     @Test fun faq() = shot("26-faq") { FaqScreen {} }

@@ -22,17 +22,16 @@ data class SetupGuideUiState(
     /** Index into [guides] of the device being set up; null shows the device list. */
     val openGuide: Int? = null,
     val step: Int = 0,
-    /** Devices the parent has walked all the way through, by `device` key. */
-    val finished: Set<String> = emptySet(),
 ) {
     val current: SetupGuide? get() = openGuide?.let { guides.getOrNull(it) }
 }
 
 /**
- * The "تركيب" screen: the website's step-by-step setup for every device, so a
+ * The devices tab: the website's step-by-step setup for every device, so a
  * parent can protect the family laptop, an iPhone or the home router straight
  * from this phone. One step at a time, like the web wizard — a whole list of
- * instructions at once is where non-technical people get lost.
+ * instructions at once is where non-technical people get lost. A guide to come back
+ * to at any time: it can't see the other device, so it never claims one is set up.
  */
 @HiltViewModel
 class SetupGuideViewModel @Inject constructor(
@@ -74,7 +73,7 @@ class SetupGuideViewModel @Inject constructor(
         if (s.step < guide.steps.lastIndex) {
             s.copy(step = s.step + 1)
         } else {
-            s.copy(openGuide = null, step = 0, finished = s.finished + guide.device)
+            s.copy(openGuide = null, step = 0)
         }
     }
 

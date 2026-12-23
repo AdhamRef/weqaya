@@ -17,9 +17,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -38,9 +36,9 @@ import javax.inject.Singleton
  *  3. **Private DNS** — pointing the phone's own setting at the profile means
  *     filtering continues even if the app is somehow removed.
  *
- * The only sanctioned way out is [requestRelease]: a waiting period measured on
- * the server's clock, so it can't be skipped by changing the phone's time. After
- * it, [finishRelease] lifts every layer and the app can be removed normally.
+ * The only sanctioned way out is a request a person on our side approves
+ * ([RequestCenter]). Then [release] lifts the lock and, if that was agreed too, the
+ * device admin, so the app can be removed normally.
  */
 @Singleton
 class Guard @Inject constructor(
@@ -49,9 +47,6 @@ class Guard @Inject constructor(
     private val overlay: GuardOverlay,
 ) {
     companion object {
-        /** How long a request to stop must wait. Long enough to outlast an urge. */
-        const val COOLDOWN_MS = 72L * 60 * 60 * 1000
-
         /** How long the app's own setup shortcuts may open guarded screens. */
         private const val SETUP_ALLOWANCE_MS = 3L * 60 * 1000
 
@@ -84,8 +79,6 @@ class Guard @Inject constructor(
         scope.launch { store.locked.collect { locked = it } }
         scope.launch { store.selectedProfile.collect { hostname = it?.dnsHostname } }
     }
-
-    val releaseRequestedAt: Flow<Long?> = store.releaseRequestedAt
 
     /* ── Setup allowance ───────────────────────────── */
 
@@ -203,39 +196,19 @@ class Guard @Inject constructor(
 
     /* ── Leaving: the only way out ─────────────────── */
 
-    sealed interface ReleaseResult {
-        data object Done : ReleaseResult
-        data object NoInternet : ReleaseResult
-        data class TooEarly(val remainingMs: Long) : ReleaseResult
-        data object NotRequested : ReleaseResult
-    }
-
-    /** Start the waiting period. Needs the server's clock, so needs internet. */
-    suspend fun requestRelease(): Boolean {
-        val now = ServerClock.now() ?: return false
-        store.setReleaseRequestedAt(now)
-        return true
-    }
-
-    suspend fun cancelRelease() = store.setReleaseRequestedAt(null)
-
     /**
-     * Lift the commitment, if the waiting period has truly passed. Removes the
-     * device admin so the app can be uninstalled; the caller stops the tunnel.
+     * Lift the commitment. Only [RequestCenter] calls this, with an approved request
+     * in hand; it stops the tunnel itself.
+     *
+     * @param allowUninstall also drop the device admin, so the app can be removed.
      */
-    suspend fun finishRelease(): ReleaseResult {
-        val requested = store.releaseRequestedAt.first() ?: return ReleaseResult.NotRequested
-        val now = ServerClock.now() ?: return ReleaseResult.NoInternet
-        val remaining = requested + COOLDOWN_MS - now
-        if (remaining > 0) return ReleaseResult.TooEarly(remaining)
+    suspend fun release(allowUninstall: Boolean) {
         store.setLocked(false)
-        store.setReleaseRequestedAt(null)
         locked = false
-        removeAdmin()
-        return ReleaseResult.Done
+        if (allowUninstall) removeAdmin()
     }
 
-    /** Commit again. Takes effect at once; leaving again needs a new wait. */
+    /** Commit again. Takes effect at once; leaving again needs a new request. */
     suspend fun relock() {
         store.setLocked(true)
         locked = true

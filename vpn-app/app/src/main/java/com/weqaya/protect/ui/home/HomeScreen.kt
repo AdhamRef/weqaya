@@ -57,6 +57,7 @@ import com.weqaya.protect.ui.components.NoticeTone
 import com.weqaya.protect.ui.components.SecondaryButton
 import com.weqaya.protect.ui.components.TrustCard
 import com.weqaya.protect.ui.components.WeqayaCard
+import com.weqaya.protect.ui.settings.RequestNotice
 import com.weqaya.protect.ui.theme.Brand800
 import com.weqaya.protect.ui.theme.Canvas
 import com.weqaya.protect.ui.theme.Ink600
@@ -78,6 +79,7 @@ data class HomeActions(
     val onReports: () -> Unit = {},
     val onDevices: () -> Unit = {},
     val onHelp: () -> Unit = {},
+    val onDismissAnswer: () -> Unit = {},
 )
 
 /**
@@ -216,6 +218,7 @@ fun HomeScreen(
             },
             onDevices = onOpenDevices,
             onHelp = onOpenFaq,
+            onDismissAnswer = viewModel::dismissAnswer,
         ),
     )
 
@@ -243,6 +246,9 @@ fun HomeContent(state: HomeUiState, actions: HomeActions) {
             Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(top = 20.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // They tapped our notification to read this.
+            state.answer?.let { RequestNotice(it, state.nativeDns, onDismiss = actions.onDismissAnswer, onCancel = null) }
+
             // Anything broken comes first: nothing below works until it's fixed.
             if (state.dnsBypass != null) {
                 val ours = state.dnsBypassProfile

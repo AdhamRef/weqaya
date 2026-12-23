@@ -11,6 +11,7 @@ import com.weqaya.protect.data.remote.apiCall
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.map
 import com.weqaya.protect.domain.model.StopReason
+import com.weqaya.protect.domain.repository.Beat
 import com.weqaya.protect.domain.repository.DeviceRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -63,7 +64,7 @@ class DeviceRepositoryImpl @Inject constructor(
         return pm.isIgnoringBatteryOptimizations(context.packageName)
     }
 
-    override suspend fun sendHeartbeat(nextDnsId: String?, vpnRunning: Boolean): Outcome<Long?> {
+    override suspend fun sendHeartbeat(nextDnsId: String?, vpnRunning: Boolean): Outcome<Beat> {
         val (version, manufacturer, model) = describe()
         val result = apiCall(json) {
             api.heartbeat(
@@ -82,7 +83,7 @@ class DeviceRepositoryImpl @Inject constructor(
             )
         }
         if (result is Outcome.Ok) store.markSynced(System.currentTimeMillis())
-        return result.map { it.nextHeartbeatMs }
+        return result.map { Beat(it.nextHeartbeatMs, it.syncRequests) }
     }
 
     override suspend fun reportProtectionStopped(

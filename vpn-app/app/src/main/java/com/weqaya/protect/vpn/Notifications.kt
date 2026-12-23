@@ -14,6 +14,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.weqaya.protect.MainActivity
 import com.weqaya.protect.R
+import com.weqaya.protect.domain.model.ReviewKind
+import com.weqaya.protect.domain.model.ReviewRequest
+import com.weqaya.protect.domain.model.ReviewStatus
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -39,6 +42,8 @@ class Notifications @Inject constructor(
 
         const val ID_FOREGROUND = 1001
         const val ID_ALERT = 1002
+        /** Its own id: news about protection must not replace our answer. */
+        const val ID_ANSWER = 1003
     }
 
     private val manager = NotificationManagerCompat.from(context)
@@ -102,7 +107,7 @@ class Notifications @Inject constructor(
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .build()
 
-    private fun alert(title: String, body: String) {
+    private fun alert(title: String, body: String, id: Int = ID_ALERT) {
         // POST_NOTIFICATIONS is a runtime permission from API 33. Posting
         // without it is a silent no-op, but notify() would also throw on some
         // OEM builds, so check rather than catch.
@@ -123,7 +128,7 @@ class Notifications @Inject constructor(
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
 
-        runCatching { manager.notify(ID_ALERT, notification) }
+        runCatching { manager.notify(id, notification) }
     }
 
     fun protectionStopped() = alert(
@@ -134,6 +139,26 @@ class Notifications @Inject constructor(
     fun protectionResumed() = alert(
         context.getString(R.string.notif_resumed_title),
         context.getString(R.string.notif_resumed_text),
+    )
+
+    /** Someone answered a request to stop protection or delete the account. */
+    fun answered(request: ReviewRequest) {
+        val delete = request.kind == ReviewKind.Delete
+        val title = when (request.status) {
+            ReviewStatus.Approved -> R.string.approved_title
+            ReviewStatus.Declined -> if (delete) R.string.declined_delete_title else R.string.declined_stop_title
+            ReviewStatus.Pending -> R.string.notif_message_title
+        }
+        val body = request.reply.ifBlank {
+            context.getString(if (request.allowUninstall) R.string.approved_uninstall else R.string.approved_stop)
+        }
+        alert(context.getString(title), body, ID_ANSWER)
+    }
+
+    fun accountDeleted() = alert(
+        context.getString(R.string.notif_deleted_title),
+        context.getString(R.string.notif_deleted_text),
+        ID_ANSWER,
     )
 
     fun sessionExpired() = alert(

@@ -179,7 +179,7 @@ private fun StepPage(
                 Spacer(Modifier.height(14.dp))
             }
 
-            guide.picture(state.selected?.dnsHostname.orEmpty())
+            guide.picture()
             Spacer(Modifier.height(18.dp))
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 guide.taps.forEachIndexed { i, tap ->

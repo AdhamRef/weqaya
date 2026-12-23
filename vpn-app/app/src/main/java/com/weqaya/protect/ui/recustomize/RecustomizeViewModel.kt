@@ -13,7 +13,6 @@ import com.weqaya.protect.domain.model.keepingBlocksOf
 import com.weqaya.protect.domain.model.with
 import com.weqaya.protect.domain.repository.ProfileRepository
 import com.weqaya.protect.guard.BlockRelease
-import com.weqaya.protect.guard.Guard
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,7 +53,7 @@ data class RecustomizeUiState(
 ) {
     /** Milliseconds left to wait (display only); null when no request is pending. */
     fun waitLeft(item: BlockItem): Long? =
-        pending.firstOrNull { it.item == item }?.let { it.requestedAt + Guard.COOLDOWN_MS - System.currentTimeMillis() }
+        pending.firstOrNull { it.item == item }?.let { it.requestedAt + BlockRelease.WAIT_MS - System.currentTimeMillis() }
 
     /** A block that's live and can't just be switched off. Unsaved ones can. */
     fun holds(item: BlockItem): Boolean = blocksLocked && original?.blocks(item) == true
@@ -177,10 +176,10 @@ class RecustomizeViewModel @Inject constructor(
 
     fun finishOff() = answer { id, item ->
         when (release.check(id, item)) {
-            Guard.ReleaseResult.Done -> switchOff(id, item)
-            Guard.ReleaseResult.NoInternet -> R.string.stop_need_internet
-            is Guard.ReleaseResult.TooEarly -> R.string.stop_too_early
-            Guard.ReleaseResult.NotRequested -> null
+            BlockRelease.Check.Done -> switchOff(id, item)
+            BlockRelease.Check.NoInternet -> R.string.stop_need_internet
+            is BlockRelease.Check.TooEarly -> R.string.stop_too_early
+            BlockRelease.Check.NotRequested -> null
         }
     }
 

@@ -89,5 +89,44 @@ enum class StopReason(val wire: String) {
     Error("error"),
 }
 
-/** A requested account deletion; it runs at [dueAt] (epoch ms) unless cancelled. */
-data class AccountDeletion(val dueAt: Long, val due: Boolean)
+/**
+ * A request to stop protection on this phone, or to delete the account. A person
+ * on our side reads the reason and answers.
+ */
+data class ReviewRequest(
+    val id: String,
+    val kind: ReviewKind,
+    val status: ReviewStatus,
+    /** Epoch ms of the latest answer; changes with every one. Null until then. */
+    val answeredAt: Long? = null,
+    /** What we wrote back, with the decision or before it. */
+    val reply: String = "",
+    /** Approved, and the app may be removed too. */
+    val allowUninstall: Boolean = false,
+    /** The server knows this phone already applied the latest answer. */
+    val delivered: Boolean = false,
+) {
+    /** One answer, once: the same request can be answered more than once. */
+    val answerKey: String? get() = answeredAt?.let { "$id:$it" }
+}
+
+enum class ReviewKind(val wire: String) { Stop("stop"), Delete("delete") }
+
+enum class ReviewStatus { Pending, Approved, Declined }
+
+data class Reviews(
+    val requests: List<ReviewRequest> = emptyList(),
+    /** The account is gone: let go of everything and sign out. */
+    val accountDeleted: Boolean = false,
+) {
+    fun of(kind: ReviewKind): ReviewRequest? = requests.firstOrNull { it.kind == kind }
+}
+
+/** What the person fills in. [reason] is a key the server knows. */
+data class ReviewDraft(
+    val kind: ReviewKind,
+    val reason: String,
+    val details: String,
+    val wantsUninstall: Boolean,
+    val wantsHelp: Boolean,
+)

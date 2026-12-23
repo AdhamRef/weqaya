@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
 import { nextdns, profileExists } from "@/lib/nextdns-api";
+import { decideReview } from "@/lib/reviews";
 
 /**
  * Admin-only server actions: deleting NextDNS protection profiles (single +
@@ -94,4 +95,35 @@ export async function setUserRole(
   revalidatePath("/admin/users");
   revalidatePath(`/admin/users/${userId}`);
   return { ok: true };
+}
+
+/** Approve, decline or answer a request to stop protection or delete an account. */
+export async function answerReview(
+  id: unknown,
+  decision: unknown,
+  options: { reply?: unknown; allowUninstall?: unknown } = {},
+): Promise<{ ok: boolean; error?: string }> {
+  await assertAdmin();
+  if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) return { ok: false, error: "طلب غير صالح." };
+  if (decision !== "approve" && decision !== "decline" && decision !== "message")
+    return { ok: false, error: "طلب غير صالح." };
+  const db = getDb();
+  if (!db) return { ok: false, error: "قاعدة البيانات غير متاحة." };
+
+  try {
+    const result = await decideReview(db, id, decision, options ?? {});
+    revalidatePath("/admin", "layout");
+    if (result.ok) return { ok: true };
+    return {
+      ok: false,
+      error: {
+        invalid: "اكتب رسالة لصاحب الطلب أولًا.",
+        gone: "هذا الطلب لم يعد مفتوحًا. ربما ألغاه صاحبه.",
+        erase: "تعذّر حذف ملف الحماية من NextDNS، فلم يُحذف الحساب. حاول مرة أخرى.",
+      }[result.reason],
+    };
+  } catch (err) {
+    console.error("review decision failed:", err);
+    return { ok: false, error: "تعذّر تنفيذ القرار. حاول مرة أخرى." };
+  }
 }

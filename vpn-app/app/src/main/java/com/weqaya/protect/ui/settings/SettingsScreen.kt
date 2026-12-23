@@ -24,15 +24,12 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,7 +50,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.R
-import com.weqaya.protect.guard.Guard
+import com.weqaya.protect.domain.model.ReviewKind
+import com.weqaya.protect.domain.model.ReviewRequest
 import com.weqaya.protect.ui.components.AppSheet
 import com.weqaya.protect.ui.components.ConfirmContent
 import com.weqaya.protect.ui.components.GradientButton
@@ -63,38 +61,33 @@ import com.weqaya.protect.ui.components.Mascot
 import com.weqaya.protect.ui.components.Mood
 import com.weqaya.protect.ui.components.Notice
 import com.weqaya.protect.ui.components.NoticeTone
-import com.weqaya.protect.ui.components.PillShape
 import com.weqaya.protect.ui.components.ProfilePickerSheet
 import com.weqaya.protect.ui.components.QuietButton
 import com.weqaya.protect.ui.components.ScreenHeader
-import com.weqaya.protect.ui.components.SecondaryButton
 import com.weqaya.protect.ui.components.SectionTitle
 import com.weqaya.protect.ui.components.SheetTitle
 import com.weqaya.protect.ui.components.StatusPill
 import com.weqaya.protect.ui.components.WeqayaCard
 import com.weqaya.protect.ui.login.HELP_URL
+import com.weqaya.protect.util.rememberOnResume
 import com.weqaya.protect.ui.theme.Brand800
 import com.weqaya.protect.ui.theme.Canvas
-import com.weqaya.protect.ui.theme.Gold200
-import com.weqaya.protect.ui.theme.Gold400
 import com.weqaya.protect.ui.theme.Ink100
 import com.weqaya.protect.ui.theme.Ink600
 import com.weqaya.protect.ui.theme.Ink700
-import com.weqaya.protect.util.formatDuration
 
 data class SettingsActions(
     val onReconnect: () -> Unit = {},
     val onSwitchProfile: () -> Unit = {},
-    val onStop: (StopDialog) -> Unit = {},
-    val onCancelStop: () -> Unit = {},
+    val onAsk: (RequestType) -> Unit = {},
+    val onCancelRequest: (ReviewKind) -> Unit = {},
+    val onDismiss: (ReviewRequest) -> Unit = {},
     val onCrash: () -> Unit = {},
     val onFaq: () -> Unit = {},
     val onSupport: () -> Unit = {},
     val onPrivacy: () -> Unit = {},
     val onAbout: () -> Unit = {},
     val onSignOut: () -> Unit = {},
-    val onDelete: () -> Unit = {},
-    val onCancelDelete: () -> Unit = {},
 )
 
 @Composable
@@ -107,6 +100,8 @@ fun SettingsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    rememberOnResume { viewModel.onResume() }
+
     LaunchedEffect(state.signedOut) {
         if (state.signedOut) onSignedOut()
     }
@@ -116,8 +111,9 @@ fun SettingsScreen(
         SettingsActions(
             onReconnect = viewModel::reconnect,
             onSwitchProfile = { viewModel.showProfilePicker(true) },
-            onStop = viewModel::showStopDialog,
-            onCancelStop = viewModel::cancelStop,
+            onAsk = viewModel::ask,
+            onCancelRequest = viewModel::cancelRequest,
+            onDismiss = viewModel::dismiss,
             onCrash = { viewModel.showCrash(true) },
             onFaq = onOpenFaq,
             onSupport = { context.open(HELP_URL) },
@@ -126,8 +122,6 @@ fun SettingsScreen(
             onPrivacy = { context.open("https://weekaya.com/privacy") },
             onAbout = onOpenAbout,
             onSignOut = viewModel::askSignOut,
-            onDelete = { viewModel.showDeleteConfirm(true) },
-            onCancelDelete = { if (!state.deleteBusy) viewModel.cancelDeletion() },
         ),
     )
 
@@ -166,33 +160,14 @@ fun SettingsScreen(
         )
     }
 
-    state.stopDialog?.let { dialog ->
-        val request = dialog == StopDialog.Request
-        AppSheet(onDismiss = { viewModel.showStopDialog(null) }) {
-            ConfirmContent(
-                title = stringResource(if (request) R.string.stop_request_title else R.string.stop_now),
-                body = stringResource(if (request) R.string.stop_request_body else R.string.stop_now_body),
-                confirm = stringResource(if (request) R.string.stop_request_confirm else R.string.stop_now),
-                cancel = stringResource(R.string.settings_stay),
-                onConfirm = { if (request) viewModel.requestStop() else viewModel.finishStop(context) },
-                onCancel = { viewModel.showStopDialog(null) },
-                danger = true,
-                busy = state.stopBusy,
-            )
-        }
-    }
-
-    if (state.showDeleteConfirm) {
-        AppSheet(onDismiss = { viewModel.showDeleteConfirm(false) }) {
-            ConfirmContent(
-                title = stringResource(R.string.delete_confirm_title),
-                body = stringResource(R.string.delete_confirm_body),
-                confirm = stringResource(R.string.delete_confirm_action),
-                cancel = stringResource(R.string.delete_keep),
-                onConfirm = viewModel::requestDeletion,
-                onCancel = { viewModel.showDeleteConfirm(false) },
-                danger = true,
-                busy = state.deleteBusy,
+    state.asking?.let { type ->
+        AppSheet(onDismiss = { viewModel.ask(null) }) {
+            RequestForm(
+                type = type,
+                busy = state.requestBusy,
+                error = state.requestError,
+                onSend = viewModel::send,
+                onCancel = { viewModel.ask(null) },
             )
         }
     }
@@ -232,7 +207,16 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
             AccountCard(state)
 
             Section(R.string.settings_protection)
-            StopNotices(state, actions)
+            state.stopRequest?.let { request ->
+                RequestNotice(
+                    request,
+                    state.nativeDns,
+                    onDismiss = { actions.onDismiss(request) },
+                    onCancel = { actions.onCancelRequest(ReviewKind.Stop) },
+                    busy = state.requestBusy,
+                )
+                Spacer(Modifier.height(12.dp))
+            }
             WeqayaCard(padding = 0.dp) {
                 ListRow(
                     Icons.Rounded.Refresh,
@@ -245,17 +229,26 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
                 if (state.canSwitchProfile) {
                     ListRow(Icons.Rounded.SwapHoriz, stringResource(R.string.profiles_change), actions.onSwitchProfile)
                 }
-                // The only way out of the commitment: ask, wait, then stop.
-                if (state.locked && state.releaseRemainingMs == null) {
+                // The only way out of the commitment: say why, and we answer.
+                if (state.locked && !state.stopPending) {
                     ListRow(
                         Icons.Rounded.PauseCircle,
                         stringResource(R.string.settings_stop),
-                        { actions.onStop(StopDialog.Request) },
+                        { actions.onAsk(RequestType.Stop) },
                         subtitle = stringResource(R.string.settings_stop_sub),
                     )
                 }
+                if (!state.locked && state.adminActive && !state.stopPending) {
+                    ListRow(
+                        Icons.Rounded.DeleteOutline,
+                        stringResource(R.string.settings_uninstall),
+                        { actions.onAsk(RequestType.Uninstall) },
+                        subtitle = stringResource(R.string.settings_uninstall_sub),
+                    )
+                }
             }
-            state.stopMessage?.let { ErrorNote(it) }
+            // While the form is open it shows its own.
+            if (state.asking == null) state.requestError?.let { ErrorNote(it) }
 
             Section(R.string.settings_help)
             WeqayaCard(padding = 0.dp) {
@@ -271,43 +264,36 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
             }
 
             Section(R.string.settings_account)
-            // Always reachable, locked or not (Google Play requires it). It runs on
-            // the same waiting period as stopping, so it's never a faster way out.
-            state.deletion?.let { deletion ->
-                Notice(
-                    title = stringResource(R.string.delete_pending_title),
-                    text = stringResource(
-                        R.string.delete_pending,
-                        formatDuration(deletion.dueAt - System.currentTimeMillis()),
-                    ),
-                    icon = Icons.Rounded.HourglassTop,
-                    tone = NoticeTone.Bad,
-                ) { SecondaryButton(stringResource(R.string.delete_cancel), actions.onCancelDelete, enabled = !state.deleteBusy) }
+            // Always reachable, locked or not (Google Play requires it).
+            state.deleteRequest?.let { request ->
+                RequestNotice(
+                    request,
+                    state.nativeDns,
+                    onDismiss = { actions.onDismiss(request) },
+                    onCancel = { actions.onCancelRequest(ReviewKind.Delete) },
+                    busy = state.requestBusy,
+                )
                 Spacer(Modifier.height(12.dp))
             }
             if (state.locked) {
                 // Committed: sign-out would drop protection, so it isn't offered.
                 // Explain why, rather than leave a mysteriously missing button.
                 Notice(
-                    stringResource(
-                        if (state.releaseRemainingMs == null) R.string.settings_locked_note
-                        else R.string.settings_locked_note_pending,
-                    ),
+                    stringResource(if (state.stopPending) R.string.settings_locked_note_pending else R.string.settings_locked_note),
                     Icons.Rounded.Lock,
                 )
                 Spacer(Modifier.height(12.dp))
             }
-            if (!state.locked || state.deletion == null) {
+            if (!state.locked || !state.deletePending) {
                 WeqayaCard(padding = 0.dp) {
                     if (!state.locked) {
                         ListRow(Icons.AutoMirrored.Rounded.Logout, stringResource(R.string.settings_sign_out), actions.onSignOut)
                     }
-                    if (state.deletion == null) {
-                        ListRow(Icons.Rounded.DeleteOutline, stringResource(R.string.delete_account), actions.onDelete, danger = true)
+                    if (!state.deletePending) {
+                        ListRow(Icons.Rounded.DeleteOutline, stringResource(R.string.delete_account), { actions.onAsk(RequestType.Delete) }, danger = true)
                     }
                 }
             }
-            state.deleteMessage?.let { ErrorNote(it) }
 
             Spacer(Modifier.height(24.dp))
             Text(
@@ -359,43 +345,6 @@ private fun AccountCard(state: SettingsUiState) {
             }
         }
     }
-}
-
-/** A pending stop: how much of the wait has passed, and the way to call it off. */
-@Composable
-private fun StopNotices(state: SettingsUiState, actions: SettingsActions) {
-    val remaining = state.releaseRemainingMs
-    if (!state.locked || remaining == null) return
-    if (remaining > 0) {
-        Notice(
-            title = stringResource(R.string.stop_pending_title),
-            text = stringResource(R.string.stop_pending, formatDuration(remaining)),
-            icon = Icons.Rounded.HourglassTop,
-            tone = NoticeTone.Next,
-        ) {
-            LinearProgressIndicator(
-                progress = { 1f - remaining.toFloat() / Guard.COOLDOWN_MS },
-                modifier = Modifier.fillMaxWidth().height(8.dp).clip(PillShape),
-                color = Gold400,
-                trackColor = Gold200.copy(alpha = 0.5f),
-                gapSize = 0.dp,
-                drawStopIndicator = {},
-            )
-            Spacer(Modifier.height(14.dp))
-            SecondaryButton(stringResource(R.string.stop_cancel), actions.onCancelStop)
-        }
-    } else {
-        Notice(
-            title = stringResource(R.string.stop_ready_title),
-            text = stringResource(R.string.stop_ready),
-            icon = Icons.Rounded.LockOpen,
-            tone = NoticeTone.Next,
-        ) {
-            SecondaryButton(stringResource(R.string.settings_stay), actions.onCancelStop)
-            QuietButton(stringResource(R.string.stop_now), { actions.onStop(StopDialog.Finish) }, Modifier.fillMaxWidth())
-        }
-    }
-    Spacer(Modifier.height(12.dp))
 }
 
 /**

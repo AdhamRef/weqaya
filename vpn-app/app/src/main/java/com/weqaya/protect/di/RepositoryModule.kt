@@ -3,9 +3,11 @@ package com.weqaya.protect.di
 import com.weqaya.protect.data.repository.AuthRepositoryImpl
 import com.weqaya.protect.data.repository.DeviceRepositoryImpl
 import com.weqaya.protect.data.repository.ProfileRepositoryImpl
+import com.weqaya.protect.data.repository.ReviewRepositoryImpl
 import com.weqaya.protect.domain.repository.AuthRepository
 import com.weqaya.protect.domain.repository.DeviceRepository
 import com.weqaya.protect.domain.repository.ProfileRepository
+import com.weqaya.protect.domain.repository.ReviewRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -34,4 +36,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun deviceRepository(impl: DeviceRepositoryImpl): DeviceRepository
+
+    @Binds
+    @Singleton
+    abstract fun reviewRepository(impl: ReviewRepositoryImpl): ReviewRepository
 }

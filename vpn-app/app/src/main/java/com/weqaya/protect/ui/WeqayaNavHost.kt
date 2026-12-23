@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -101,6 +102,11 @@ fun WeqayaNavHost(
         }
         // Tabs left in the background belong to the account that opened them.
         TAB_ROUTES.keys.forEach { navController.clearBackStack(it) }
+    }
+
+    // Signed out from outside the UI: the account was deleted while the app was open.
+    LaunchedEffect(resolved) {
+        if (resolved != StartDest.HOME && tab != null) switchTo(Routes.LOGIN)
     }
 
     /** Tabs keep their own state, and Back from any of them leads home. */

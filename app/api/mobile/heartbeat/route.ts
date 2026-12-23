@@ -2,9 +2,13 @@ import { getDb } from "@/lib/prisma";
 import { getMobileUser, UNAUTHORIZED, NO_DB, apiError, readJson } from "@/lib/mobile-auth";
 import { claimDevice, HEARTBEAT_STALE_MS, type DeviceReport } from "@/lib/devices";
 import { applyDueAllowlist } from "@/lib/nextdns-profile";
+import { reviewPulse } from "@/lib/reviews";
+
+/** While a request is open, so a decision reaches the phone within a minute or so. */
+const WAITING_HEARTBEAT_MS = 60_000;
 
 /*
-  POST /api/mobile/heartbeat  →  { ok, nextHeartbeatMs }
+  POST /api/mobile/heartbeat  →  { ok, nextHeartbeatMs, syncRequests }
 
   Called every few minutes while protection is up. This is a liveness ping and
   nothing more: it carries no browsing data, because the app never sees any —
@@ -33,6 +37,10 @@ export async function POST(req: Request) {
   const vpnRunning = body.vpnRunning === true;
 
   try {
+    // Reporting in matters more than this; a failure here only delays an answer.
+    const pulse = await reviewPulse(db, user.id, report.deviceId).catch(() => null);
+    if (pulse?.accountDeleted) return Response.json({ ok: true, syncRequests: true });
+
     const claimed = await claimDevice(db, user.id, report, { vpnRunning });
 
     if (!claimed.ok) {
@@ -47,7 +55,11 @@ export async function POST(req: Request) {
 
     // The server owns the cadence, so it can be tuned without an app release.
     // Must stay well under HEARTBEAT_STALE_MS or live devices look dead.
-    return Response.json({ ok: true, nextHeartbeatMs: HEARTBEAT_STALE_MS / 3 });
+    return Response.json({
+      ok: true,
+      nextHeartbeatMs: pulse?.waiting ? WAITING_HEARTBEAT_MS : HEARTBEAT_STALE_MS / 3,
+      syncRequests: pulse?.needsSync ?? false,
+    });
   } catch (err) {
     console.error("mobile heartbeat failed:", err);
     return apiError("server_error", "تعذّر تحديث الحالة.", 500);

@@ -10,10 +10,14 @@ not technical, many are on budget phones (360dp wide), some use a large font.
 - **Privacy claims:** filtering uses site *names*, which the filtering service
   processes and logs. Never write "we see nothing" or "nothing leaves your phone".
 
-- **Say it before, not after:** the 3-day wait to stop, that the filter runs on
+- **Say it before, not after:** that stopping needs a request we approve, that the filter runs on
   this phone only, and what Android's dialog will say.
 - **Adding a block is instant, removing one waits 3 days** while protection is
-  locked, same as stopping it. Before protection has ever been on, nothing waits.
+  locked. Before protection has ever been on, nothing waits.
+- **Stopping protection, removing the app and deleting the account are requests.** The
+  person says why, we answer from `/admin/reviews`, the phone applies it by itself
+  (`RequestCenter.kt`) and tells them. Never promise how long an answer takes.
+- **The devices tab is a guide**, open at any time. It never marks a device as set up.
 - Offer only what a phone really enforces. "Violence" is on the website but has no
   filter category, so the app leaves it out.
 
@@ -65,5 +69,5 @@ Images land in `app/build/screens`.
 - Gold ring + number = "touch here, in this order". Nothing else in the drawing is gold.
 - Coming back is detected. Done → tick, then the next step by itself. Not done → a gentle nudge. Settings no app can read are asked about, never assumed.
 - Every step can be skipped; the closing page says honestly what is still open.
-- What the guard sees, and that stopping it takes 3 days, stays above the button on the pages that grant it.
+- What the guard sees, and that stopping it needs our approval, stays above the button on the pages that grant it.
 - The "another DNS" alert needs evidence (`FilterEvidence`), not just an odd setting.

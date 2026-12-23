@@ -64,8 +64,9 @@ Collected (all encrypted in transit, none sold, none used for ads):
   the heartbeat) → "Device or other IDs"/"App info" as Play's form words it.
 - Usage access data is **not collected** (never leaves the device).
 - **Data deletion:** users can request deletion in the app (Settings → حذف الحساب)
-  and at **https://www.weekaya.com/account/delete**. Deleted after a 3-day waiting
-  period that the user can cancel.
+  and at **https://www.weekaya.com/account/delete**. The user gives a reason, an
+  admin approves it from `/admin/reviews`, and everything is erased. Answer these
+  promptly: Play expects deletion requests to be honoured.
 
 ### Other forms
 - **Target audience:** 18+ (the app is for adults protecting themselves/their family).
@@ -76,14 +77,11 @@ Collected (all encrypted in transit, none sold, none used for ads):
 - **Privacy policy URL:** https://www.weekaya.com/privacy
 
 ## 3. Server setup the app relies on
-- Vercel env var **`CRON_SECRET`** (any long random string) — enables the daily
-  account-deletion sweep (`vercel.json`). Without it deletions only happen when the
-  user finishes them on the web page.
 - After deploying the schema change: `npx prisma db push` (creates the
-  `allowlist_requests` index; MongoDB needs no migration otherwise).
+  indexes, such as `review_requests`; MongoDB needs no migration otherwise).
 
 ## 4. Store listing notes
 - Say plainly: "uses Android's VPN service locally to filter adult content via
   DNS; your internet traffic does not pass through our servers."
-- Describe the optional anti-uninstall lock and the 72-hour release, so reviewers
+- Describe the optional anti-uninstall lock and that stopping needs an approved request, so reviewers
   and users aren't surprised by it.

@@ -6,10 +6,12 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.model.PendingOff
 import com.weqaya.protect.domain.model.Profile
+import com.weqaya.protect.domain.model.ReviewRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -61,7 +63,9 @@ class WeqayaStore @Inject constructor(
         val COMMITTED = booleanPreferencesKey("commitment_started")
         val PENDING_OFF = stringPreferencesKey("pending_block_off")
         val ONBOARDED = booleanPreferencesKey("onboarded")
-        val RELEASE_REQUESTED_AT = longPreferencesKey("release_requested_at")
+        val HANDLED_ANSWERS = stringSetPreferencesKey("handled_answers")
+        val DISMISSED_ANSWERS = stringSetPreferencesKey("dismissed_answers")
+        val REVIEW_OPEN = booleanPreferencesKey("review_open")
         val VENDOR_DONE = booleanPreferencesKey("vendor_autostart_done")
         val ALWAYS_ON_DONE = booleanPreferencesKey("always_on_done")
     }
@@ -109,6 +113,7 @@ class WeqayaStore @Inject constructor(
             p.remove(SELECTED)
             p.remove(LAST_SYNC)
             p.remove(PROTECTION_SINCE)
+            p.remove(REVIEW_OPEN)
         }
         // The old ciphertext is already gone; rotating the key means any copy of
         // it that escaped in a backup can never be decrypted either.
@@ -215,8 +220,8 @@ class WeqayaStore @Inject constructor(
      * to. Leaving is still possible, just not casual: uninstalling the app,
      * which is visible to whoever is keeping them accountable.
      *
-     * The only way back to false is [com.weqaya.protect.guard.Guard.finishRelease],
-     * after a waiting period on the server's clock. The key is kept out of
+     * The only way back to false is [com.weqaya.protect.guard.Guard.release], once
+     * a request to stop was approved. The key is kept out of
      * [clearSession] so signing out can't be used as a backdoor to lift it.
      */
     val locked: Flow<Boolean> = prefs.map { it[LOCKED] != false }
@@ -249,13 +254,27 @@ class WeqayaStore @Inject constructor(
     private fun readPendingOff(p: Preferences): List<PendingOff> =
         p[PENDING_OFF]?.let { raw -> runCatching { json.decodeFromString<List<PendingOff>>(raw) }.getOrNull() }.orEmpty()
 
-    /** Server time at which the user asked to stop; null when no request is pending. */
-    val releaseRequestedAt: Flow<Long?> = prefs.map { it[RELEASE_REQUESTED_AT] }
+    /* ── Requests to stop or delete ───────────────── */
 
-    suspend fun setReleaseRequestedAt(at: Long?) {
-        context.dataStore.edit { p ->
-            if (at == null) p.remove(RELEASE_REQUESTED_AT) else p[RELEASE_REQUESTED_AT] = at
-        }
+    /** Answers already applied and announced ([ReviewRequest.answerKey]). */
+    suspend fun handledAnswers(): Set<String> = prefs.first()[HANDLED_ANSWERS].orEmpty()
+
+    suspend fun markHandled(key: String) {
+        context.dataStore.edit { it[HANDLED_ANSWERS] = it[HANDLED_ANSWERS].orEmpty() + key }
+    }
+
+    /** Answers the person has read and put away. */
+    val dismissedAnswers: Flow<Set<String>> = prefs.map { it[DISMISSED_ANSWERS].orEmpty() }
+
+    suspend fun dismissAnswer(key: String) {
+        context.dataStore.edit { it[DISMISSED_ANSWERS] = it[DISMISSED_ANSWERS].orEmpty() + key }
+    }
+
+    /** A request is open, so the watchdog should ask for its answer too. */
+    val reviewOpen: Flow<Boolean> = prefs.map { it[REVIEW_OPEN] == true }
+
+    suspend fun setReviewOpen(open: Boolean) {
+        context.dataStore.edit { it[REVIEW_OPEN] = open }
     }
 
     /* ── Setup steps we can't read back from the system ── */

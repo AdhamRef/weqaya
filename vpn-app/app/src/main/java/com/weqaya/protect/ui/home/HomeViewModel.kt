@@ -1,7 +1,5 @@
 package com.weqaya.protect.ui.home
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -14,7 +12,11 @@ import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProtectionState
 import com.weqaya.protect.domain.repository.AuthRepository
 import com.weqaya.protect.domain.repository.ProfileRepository
+import com.weqaya.protect.domain.model.ReviewKind
+import com.weqaya.protect.domain.model.ReviewRequest
 import com.weqaya.protect.guard.Guard
+import com.weqaya.protect.guard.RequestCenter
+import com.weqaya.protect.ui.settings.toShow
 import com.weqaya.protect.vpn.OemPowerManager
 import com.weqaya.protect.vpn.PrivateDnsDetector
 import com.weqaya.protect.vpn.ProtectionController
@@ -58,6 +60,8 @@ data class HomeUiState(
     val alwaysOn: Boolean = false,
     /** Private DNS points at this profile: protection outlives the app. */
     val nativeDns: Boolean = false,
+    /** An answer to a request to stop or delete, until it's put away. */
+    val answer: ReviewRequest? = null,
     /** The walk-through, while it's open. */
     val flow: SetupFlow? = null,
 ) {
@@ -90,6 +94,7 @@ class HomeViewModel @Inject constructor(
     private val oem: OemPowerManager,
     private val store: WeqayaStore,
     val guard: Guard,
+    private val requests: RequestCenter,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(HomeUiState())
@@ -135,6 +140,13 @@ class HomeViewModel @Inject constructor(
             }.collect { (host, name) -> local.update { it.copy(dnsBypass = host, dnsBypassProfile = name) } }
         }
         viewModelScope.launch { controller.otherVpn.collect { v -> local.update { it.copy(otherVpn = v) } } }
+        viewModelScope.launch {
+            combine(requests.state, store.dismissedAnswers, store.locked) { reviews, dismissed, locked ->
+                ReviewKind.entries.firstNotNullOfOrNull { kind ->
+                    reviews.toShow(kind, dismissed, locked)?.takeIf { it.answeredAt != null && it.answerKey !in dismissed }
+                }
+            }.collect { v -> local.update { it.copy(answer = v) } }
+        }
         // Before API 29 Always-on can't be read back, so the user's word counts.
         viewModelScope.launch {
             store.alwaysOnDone.collect { v ->
@@ -146,6 +158,7 @@ class HomeViewModel @Inject constructor(
     /** Re-read everything the user may have changed in system settings. */
     fun onResume() {
         controller.refreshAlwaysOn()
+        viewModelScope.launch { requests.sync() }
         checkEnvironment(resuming = true)
     }
 
@@ -224,6 +237,11 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { guard.relock() }
     }
 
+    fun dismissAnswer() {
+        val key = state.value.answer?.answerKey ?: return
+        viewModelScope.launch { store.dismissAnswer(key) }
+    }
+
     /* ── The walk-through ── */
 
     /** Open it at [step], or at the first thing still to do. */
@@ -262,7 +280,6 @@ class HomeViewModel @Inject constructor(
                 runCatching { activity.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
             }
             StepId.Guard -> openGuardStep(activity, part)
-            StepId.Dns -> openPrivateDns(activity)
         }
     }
 
@@ -314,14 +331,4 @@ class HomeViewModel @Inject constructor(
 
     /** Before API 29 Always-on can't be read back, so we ask. */
     val alwaysOnReadable: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-
-    /** Copy the profile's name, then take the user to network settings. */
-    private fun openPrivateDns(activity: Context) {
-        val host = state.value.selected?.dnsHostname ?: return
-        runCatching {
-            activity.getSystemService(ClipboardManager::class.java)
-                ?.setPrimaryClip(ClipData.newPlainText("Weekaya", host))
-        }
-        runCatching { activity.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
-    }
 }

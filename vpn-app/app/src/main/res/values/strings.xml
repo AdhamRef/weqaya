@@ -167,11 +167,6 @@
 
     <!-- ── Account deletion (Google Play requirement) ── -->
     <string name="delete_account">حذف الحساب</string>
-    <string name="delete_confirm_title">حذف حسابك؟</string>
-    <string name="delete_confirm_body">سيُحذف حسابك وإعدادات حمايتك وأجهزتك نهائيًا بعد ٣ أيام، وتتوقف الحماية. تقدر تلغي الطلب خلال هذه المدة.</string>
-    <string name="delete_confirm_action">اطلب الحذف</string>
-    <string name="delete_pending">باقي %1$s على حذف حسابك نهائيًا.</string>
-    <string name="delete_cancel">إلغاء الحذف والإبقاء على حسابي</string>
     <!-- ── About ── -->
     <string name="about_body">وقاية يحجب المحتوى الإباحي والضار على موبايلك وأجهزة بيتك، مجانًا.</string>
     <string name="about_how_title">خصوصيتك</string>
@@ -180,9 +175,9 @@
 
     <!-- ── FAQ ── -->
     <string name="faq_q1">كيف أوقف الحماية؟</string>
-    <string name="faq_a1">من الإعدادات، اضغط «إيقاف الحماية». تبدأ مدة ٣ أيام، وبعدها يمكنك الإيقاف. ونفس المدة لإيقاف أي حجب من صفحة «الحجب».</string>
+    <string name="faq_a1">من الإعدادات، اضغط «إيقاف الحماية» واكتب السبب. نراجع طلبك ونرد عليك في التطبيق، ولو وافقنا تتوقف الحماية وحدها. أما إيقاف حجب واحد من صفحة «الحجب» فيحتاج انتظار ٣ أيام.</string>
     <string name="faq_q2">لماذا لا أستطيع حذف التطبيق؟</string>
-    <string name="faq_a2">لتبقى محميًا في لحظات الضعف. اطلب الإيقاف من الإعدادات أولًا.</string>
+    <string name="faq_a2">لتبقى محميًا في لحظات الضعف. من الإعدادات اطلب إيقاف الحماية، وعلّم على «أريد حذف التطبيق أيضًا».</string>
     <string name="faq_q3">توقفت الحماية. ماذا أفعل؟</string>
     <string name="faq_a3">افتح التطبيق واضغط «شغّل الحماية»، ثم أكمل خطوات «ثبّت حمايتك».</string>
     <string name="faq_q4">ماذا يُسجَّل من تصفّحي؟</string>
@@ -219,18 +214,17 @@
     <string name="setup_title">أجهزة البيت</string>
     <string name="setup_loading">نجهّز خطوات التركيب…</string>
     <string name="setup_error">تعذّر تحميل خطوات التركيب. تأكد من الإنترنت وحاول مرة أخرى.</string>
-    <string name="setup_intro_body">اختر الجهاز، وامشِ مع الصور خطوة خطوة.</string>
+    <string name="setup_intro_body">دليل بالصور لكل جهاز. ارجع له في أي وقت.</string>
     <string name="setup_your_devices">الأجهزة التي اخترتها</string>
     <string name="setup_other_devices">أجهزة أخرى</string>
     <string name="setup_other_devices_sub">نفس الحماية تعمل عليها أيضًا — اختر أي جهاز.</string>
     <string name="setup_android_note">لموبايل أندرويد آخر بدون التطبيق</string>
     <string name="setup_device_meta">%1$s، حوالي %2$s</string>
-    <string name="setup_device_done">تم تركيبه</string>
     <string name="setup_send_to_computer">أرسل الخطوات إلى الكمبيوتر</string>
     <string name="setup_step_of">الخطوة %1$d من %2$d</string>
-    <string name="setup_do_then_confirm">نفّذ الخطوة على الجهاز، ثم ارجع واضغط «تم».</string>
-    <string name="setup_next_step">تم، الخطوة التالية</string>
-    <string name="setup_finish_device">تم، انتهيت</string>
+    <string name="setup_do_then_confirm">نفّذ الخطوة على الجهاز نفسه، ثم اضغط «التالي».</string>
+    <string name="setup_next_step">التالي</string>
+    <string name="setup_finish_device">رجوع لكل الأجهزة</string>
     <string name="setup_trouble">واجهت مشكلة في هذه الخطوة؟</string>
     <string name="setup_copy">نسخ</string>
     <string name="setup_open">فتح</string>
@@ -243,17 +237,17 @@
 
     <!-- ── Tamper resistance: the guard, the admin, the block screen ── -->
     <string name="admin_label">منع حذف Weekaya</string>
-    <string name="admin_explanation">يمنع حذف Weekaya في لحظة ضعف. يمكنك رفعه لاحقًا من داخل التطبيق.</string>
-    <string name="admin_disable_warning">حمايتك مقفلة. لإيقافها اطلب ذلك من داخل التطبيق.</string>
+    <string name="admin_explanation">يمنع حذف Weekaya في لحظة ضعف. لحذفه لاحقًا، اطلب ذلك من إعدادات التطبيق.</string>
+    <string name="admin_disable_warning">لحذف التطبيق أو إيقاف الحماية، اطلب ذلك من الإعدادات داخل التطبيق.</string>
 
     <string name="block_title">هذه الصفحة مقفلة</string>
-    <string name="block_body">حمايتك مستمرة. لإيقافها اطلب ذلك من داخل التطبيق وانتظر ٣ أيام.</string>
+    <string name="block_body">حمايتك مستمرة. لإيقافها أرسل طلبًا من الإعدادات داخل التطبيق.</string>
     <string name="block_encourage">لحظة صعبة؟ خذ نفسًا عميقًا… ستمر.</string>
     <string name="block_ok">رجوع</string>
     <string name="bypass_title">هذا التطبيق يتجاوز الحماية</string>
     <string name="bypass_body">يُستخدم للالتفاف على الحجب، لذلك يبقى مغلقًا ما دامت حمايتك مقفلة.</string>
     <!-- Prominent disclosure for usage access + overlay (Play User Data policy). -->
-    <string name="guard_disclosure">يرى الحارس اسم الشاشة المفتوحة فقط، ليغطّي صفحات إيقاف الحماية وتطبيقات التجاوز. لا يحفظ شيئًا ولا يرسله. إيقافه بعد ذلك يحتاج انتظار ٣ أيام.</string>
+    <string name="guard_disclosure">يرى الحارس اسم الشاشة المفتوحة فقط، ليغطّي صفحات إيقاف الحماية وتطبيقات التجاوز. لا يحفظ شيئًا ولا يرسله. إيقافه بعد ذلك يحتاج طلبًا نوافق عليه.</string>
     <string name="reenable_title">توقفت حمايتك</string>
     <string name="reenable_body">اضغط الزر لتعود الحماية فورًا.</string>
     <string name="reenable_action">إعادة تشغيل الحماية</string>
@@ -273,13 +267,10 @@
     <string name="step_vendor_sub">حتى تعود الحماية بعد إعادة تشغيل الموبايل.</string>
     <string name="step_always_on">اجعلها تعمل دائمًا</string>
     <string name="step_always_on_sub">تعود الحماية وحدها لو توقفت.</string>
-    <string name="step_dns">حماية حتى لو حُذف التطبيق</string>
-    <string name="step_dns_sub">إعداد واحد في الموبايل، ننسخه لك.</string>
 
     <!-- The guard's guided setup. Order matters on Android 13+: the greyed-out
          switch must be tapped once before "Allow restricted settings" appears. -->
     <string name="guard_greyed">المفتاح رمادي؟</string>
-    <string name="action_open_settings">فتح الإعدادات</string>
 
     <string name="home_unlocked_title">الحماية غير مقفلة</string>
     <string name="home_unlocked_body">يمكن إيقافها بضغطة. اقفلها لتبقى ثابتة.</string>
@@ -304,14 +295,9 @@
 
     <!-- ── Leaving: the waiting period ── -->
     <string name="settings_stop">إيقاف الحماية</string>
-    <string name="stop_request_title">إيقاف الحماية؟</string>
-    <string name="stop_request_body">ستبقى الحماية تعمل ٣ أيام، وبعدها يمكنك إيقافها. تقدر تلغي الطلب في أي وقت.</string>
     <string name="stop_request_confirm">ابدأ مدة الانتظار</string>
     <string name="stop_pending">باقي %1$s، والحماية تعمل حتى ذلك الوقت.</string>
     <string name="stop_cancel">إلغاء الطلب وإبقاء الحماية</string>
-    <string name="stop_ready">يمكنك الإيقاف الآن، أو الاستمرار.</string>
-    <string name="stop_now">إيقاف الحماية الآن</string>
-    <string name="stop_now_body">سيتوقف الحجب على هذا الموبايل ويمكن حذف التطبيق.</string>
     <string name="stop_need_internet">تحتاج اتصالًا بالإنترنت. حاول مرة أخرى.</string>
     <string name="stop_too_early">لم تنتهِ المدة بعد.</string>
 
@@ -357,13 +343,11 @@
     <string name="app_allowed">مسموح</string>
     <string name="domain_invalid">اكتب اسم الموقع كاملًا، مثل: example.com</string>
     <string name="settings_reconnect_sub">لو المواقع لا تفتح، جرّب هذا أولًا.</string>
-    <string name="settings_stop_sub">بعد مدة انتظار ٣ أيام.</string>
+    <string name="settings_stop_sub">اكتب السبب، ونرد عليك.</string>
     <string name="settings_support">تواصل معنا</string>
     <string name="settings_stay">إبقاء الحماية</string>
-    <string name="stop_pending_title">طلبت إيقاف الحماية</string>
     <string name="stop_ready_title">انتهت مدة الانتظار</string>
     <string name="delete_keep">إبقاء حسابي</string>
-    <string name="delete_pending_title">حسابك في انتظار الحذف</string>
     <string name="setup_all_devices">اختر الجهاز</string>
 
     <!-- Counted nouns, in every form Arabic needs. -->
@@ -416,7 +400,7 @@
         <item quantity="many">%1$d خطوة</item>
         <item quantity="other">%1$d خطوة</item>
     </plurals>
-    <string name="lock_disclosure">بعد التشغيل تُقفل الحماية: لإيقافها، أو لإيقاف أي حجب اخترته، تطلب ذلك وتنتظر ٣ أيام، حتى لا تتوقف في لحظة ضعف.</string>
+    <string name="lock_disclosure">بعد التشغيل تُقفل الحماية: لإيقافها ترسل لنا طلبًا بالسبب ونوافق عليه، ولإيقاف أي حجب اخترته تنتظر ٣ أيام، حتى لا تتوقف في لحظة ضعف.</string>
     <string name="consent_sample_body">يريد Weekaya إعداد اتصال VPN يتيح له مراقبة حركة البيانات على الشبكة…</string>
     <string name="register_error_invalid_phone">رقم الموبايل غير صحيح. اكتبه هكذا: 01001234567</string>
     <string name="q_recommend_self">اخترنا لك ما يناسبك.</string>
@@ -430,7 +414,7 @@
     <string name="recustomize_allowlist_locked">إضافة مواقع مسموحة مقفلة ما دامت الحماية مقفلة. موقع مفيد محجوب بالخطأ؟ راسلنا.</string>
     <string name="strength_done">أكملت %1$d من %2$d</string>
     <string name="strength_full_unlocked">خطوات التثبيت مكتملة</string>
-    <string name="settings_locked_note_pending">تسجيل الخروج متاح بعد انتهاء مدة الانتظار وإيقاف الحماية.</string>
+    <string name="settings_locked_note_pending">تسجيل الخروج متاح بعد الموافقة على إيقاف الحماية.</string>
     <string name="faq_q6">هل الحجب كامل ١٠٠٪؟</string>
     <string name="faq_a6">لا يوجد حجب كامل. نحجب المواقع والتطبيقات، ولا نرى الصور المرسلة داخل واتساب أو غيره.</string>
     <plurals name="days_after">
@@ -526,9 +510,6 @@
     <string name="tap_allow_2">اختر «السماح بالإعدادات المقيّدة»</string>
     <string name="tap_pick_app">لو ظهرت قائمة، اختر Weekaya</string>
     <string name="tap_switch_on">شغّل المفتاح، ثم ارجع هنا</string>
-    <string name="tap_dns_1">ابحث عن «DNS الخاص» وافتحه</string>
-    <string name="tap_dns_2">اختر «اسم مضيف موفّر DNS الخاص»</string>
-    <string name="tap_dns_3">الصق الاسم (نسخناه لك) واضغط «حفظ»</string>
     <string name="open_battery">افتح رسالة السماح</string>
     <string name="open_admin">افتح صفحة التفعيل</string>
     <string name="open_vendor">افتح الإعداد</string>
@@ -536,13 +517,11 @@
     <string name="open_usage">افتح الإعداد</string>
     <string name="open_app_info">افتح معلومات التطبيق</string>
     <string name="open_overlay">افتح الإعداد</string>
-    <string name="open_dns">انسخ الاسم وافتح الإعدادات</string>
     <string name="mock_battery_title">السماح بالعمل في الخلفية دائمًا؟</string>
     <string name="mock_battery_body">سيعمل Weekaya في الخلفية.</string>
     <string name="mock_allow">سماح</string>
     <string name="mock_deny">رفض</string>
     <string name="mock_ok">حسنًا</string>
-    <string name="mock_save">حفظ</string>
     <string name="mock_activate">تفعيل</string>
     <string name="mock_admin_title">تفعيل مشرف الجهاز</string>
     <string name="mock_battery">البطارية</string>
@@ -562,13 +541,55 @@
     <string name="mock_allow_restricted">السماح بالإعدادات المقيّدة</string>
     <string name="mock_overlay">الظهور فوق التطبيقات</string>
     <string name="mock_overlay_switch">السماح بالظهور فوق التطبيقات</string>
-    <string name="mock_network">الشبكة والإنترنت</string>
-    <string name="mock_private_dns">DNS الخاص</string>
-    <string name="mock_hostname">اسم مضيف موفّر DNS الخاص</string>
     <string name="finish_partial_action">كمّل الباقي</string>
-    <string name="admin_way_out">لحذفه لاحقًا: اطلب إيقاف الحماية من الإعدادات داخل التطبيق وانتظر ٣ أيام.</string>
+    <string name="admin_way_out">لحذفه لاحقًا: اطلب ذلك من الإعدادات داخل التطبيق، ونرد عليك.</string>
     <string name="tap_autostart">ابحث عن Weekaya وشغّل المفتاح بجانبه</string>
     <string name="mock_agree">موافق</string>
     <string name="home_status_bypassed">الحجب لا يعمل الآن</string>
     <string name="home_hint_bypassed">إعداد آخر في موبايلك يتجاوزه. الحل بالأسفل.</string>
+
+    <!-- ── Asking to stop protection or delete the account ── -->
+    <string name="settings_uninstall">حذف التطبيق</string>
+    <string name="settings_uninstall_sub">حذفه مقفل. اطلب فتحه ونرد عليك.</string>
+    <string name="request_stop_title">طلب إيقاف الحماية</string>
+    <string name="request_stop_body">نقرأ طلبك بأنفسنا ونرد عليك. تبقى الحماية تعمل حتى نوافق.</string>
+    <string name="request_uninstall_title">طلب حذف التطبيق</string>
+    <string name="request_uninstall_body">الحماية متوقفة، لكن حذف التطبيق ما زال مقفلًا. نقرأ طلبك بأنفسنا ونرد عليك.</string>
+    <string name="request_delete_title">طلب حذف الحساب</string>
+    <string name="request_delete_body">بعد موافقتنا يُحذف حسابك وإعداداتك وأجهزتك نهائيًا، وتتوقف الحماية، ويمكنك حذف التطبيق.</string>
+    <string name="request_why">ما السبب؟</string>
+    <string name="reason_blocked">تطبيق أو موقع أحتاجه محجوب</string>
+    <string name="reason_blocked_tip">قد نحلّها بدون إيقاف الحماية. اكتب اسم التطبيق أو الموقع.</string>
+    <string name="reason_internet">الإنترنت بطيء أو لا يعمل</string>
+    <string name="reason_internet_tip">جرّب «إعادة الاتصال» من الإعدادات أولًا، فقد تحلّها.</string>
+    <string name="reason_phone">مشكلة في الموبايل أو البطارية</string>
+    <string name="reason_phone_tip">اكتب ما يحدث، فقد نساعدك بدون إيقاف الحماية.</string>
+    <string name="reason_unneeded">لم أعد أحتاج الحماية</string>
+    <string name="reason_unused">لم أعد أستخدم وقاية</string>
+    <string name="reason_privacy">لا أريد أن تُحفظ بياناتي</string>
+    <string name="reason_duplicate">عندي حساب آخر</string>
+    <string name="reason_unsuitable">وقاية لا تناسبني</string>
+    <string name="reason_other">سبب آخر</string>
+    <string name="request_details">احكِ لنا أكثر (اختياري)</string>
+    <string name="request_details_required">اكتب السبب</string>
+    <string name="request_uninstall">أريد حذف التطبيق أيضًا</string>
+    <string name="request_help">تواصلوا معي على رقمي لمساعدتي</string>
+    <string name="request_send">أرسل الطلب</string>
+    <string name="request_failed">لم يُرسل طلبك. حاول مرة أخرى.</string>
+    <string name="pending_stop_title">وصلنا طلبك</string>
+    <string name="pending_stop_body">الحماية تعمل حتى نرد عليك. ستجد الرد هنا، ونرسل لك إشعارًا.</string>
+    <string name="pending_delete_title">وصلنا طلب حذف حسابك</string>
+    <string name="pending_delete_body">حسابك كما هو حتى نرد عليك. ستجد الرد هنا، ونرسل لك إشعارًا.</string>
+    <string name="pending_delete_cancel">إلغاء الطلب وإبقاء حسابي</string>
+    <string name="declined_stop_title">لم نوافق على إيقاف الحماية الآن</string>
+    <string name="declined_delete_title">لم نوافق على حذف الحساب الآن</string>
+    <string name="approved_title">وافقنا، وتوقفت الحماية</string>
+    <string name="approved_stop">يمكنك تشغيلها من جديد في أي وقت من الصفحة الرئيسية.</string>
+    <string name="approved_uninstall">يمكنك الآن حذف التطبيق، أو تشغيل الحماية من جديد في أي وقت.</string>
+    <string name="approved_dns">بقيت خطوة: إعداد «DNS الخاص» في موبايلك ما زال يحجب. اختر «تلقائي» بدلًا منه.</string>
+    <string name="answer_from_us">رسالة من فريق وقاية</string>
+    <string name="answer_ok">حسنًا</string>
+    <string name="notif_message_title">رسالة من فريق وقاية</string>
+    <string name="notif_deleted_title">تم حذف حسابك</string>
+    <string name="notif_deleted_text">توقفت الحماية، ويمكنك الآن حذف التطبيق.</string>
 </resources>

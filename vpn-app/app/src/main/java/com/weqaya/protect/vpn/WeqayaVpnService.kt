@@ -114,6 +114,7 @@ class WeqayaVpnService : VpnService() {
     @Inject lateinit var notifications: Notifications
     @Inject lateinit var privateDns: PrivateDnsDetector
     @Inject lateinit var guard: Guard
+    @Inject lateinit var requests: com.weqaya.protect.guard.RequestCenter
     @Inject lateinit var guardWatcher: com.weqaya.protect.guard.GuardWatcher
 
     /**
@@ -162,7 +163,7 @@ class WeqayaVpnService : VpnService() {
                 shutdown(if (userInitiated) StopReason.User else StopReason.Error)
                 return START_NOT_STICKY
             }
-            else -> start()
+            else -> start(bySystem = intent?.action == SERVICE_INTERFACE)
         }
 
         // START_STICKY is the whole reason this app can promise to stay up: when
@@ -173,7 +174,8 @@ class WeqayaVpnService : VpnService() {
         return START_STICKY
     }
 
-    private fun start() {
+    /** @param bySystem Android started us itself, because Always-on is set. */
+    private fun start(bySystem: Boolean) {
         // Already up: a repeat start is the guard or watchdog nudging us after a
         // settings change, so just make sure we're in the right mode.
         if (running) {
@@ -220,6 +222,15 @@ class WeqayaVpnService : VpnService() {
             if (profile == null) {
                 // No profile chosen — nothing to protect with. Not an incident.
                 VpnLog.w("start aborted: no profile selected")
+                running = false
+                controller.update(ProtectionState.Off)
+                stopForegroundCompat()
+                stopSelf()
+                return@launch
+            }
+            if (bySystem && !store.lockedNow() && store.protectionSince.first() == null) {
+                // They were allowed to stop. Always-on would undo that at every reboot.
+                VpnLog.i("always-on start ignored: protection was stopped on purpose")
                 running = false
                 controller.update(ProtectionState.Off)
                 stopForegroundCompat()
@@ -460,7 +471,10 @@ class WeqayaVpnService : VpnService() {
             notifications.sessionExpired()
             return null
         }
-        return (outcome as? com.weqaya.protect.domain.Outcome.Ok)?.value
+        val beat = (outcome as? com.weqaya.protect.domain.Outcome.Ok)?.value ?: return null
+        // May end with this very service stopping; it runs on its own scope.
+        if (beat.syncRequests) runCatching { requests.sync() }
+        return beat.nextInMs
     }
 
     /**

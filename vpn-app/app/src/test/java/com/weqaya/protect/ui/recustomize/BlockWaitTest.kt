@@ -12,7 +12,6 @@ import com.weqaya.protect.domain.model.ProfileSettings
 import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.repository.ProfileRepository
 import com.weqaya.protect.guard.BlockRelease
-import com.weqaya.protect.guard.Guard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,13 +92,13 @@ class BlockWaitTest {
         vm.requestOff()
         vm.until { it.pending.size == 1 && it.asking == null }
 
-        serverNow = 1_000_000L + Guard.COOLDOWN_MS - 1
+        serverNow = 1_000_000L + BlockRelease.WAIT_MS - 1
         vm.toggleService("tiktok", false)
         vm.finishOff()
         vm.until { it.askMessage == R.string.stop_too_early }
         assertTrue("tiktok" in profiles.saved.services)
 
-        serverNow = 1_000_000L + Guard.COOLDOWN_MS
+        serverNow = 1_000_000L + BlockRelease.WAIT_MS
         vm.toggleCategory("dating", true) // an unsaved edit must survive, unsaved
         vm.until { !it.askBusy }
         vm.finishOff()
@@ -127,7 +126,7 @@ class BlockWaitTest {
         vm.toggleService("tiktok", false)
         vm.keepBlock()
         vm.until { it.pending.isEmpty() && it.asking == null }
-        assertEquals(Guard.ReleaseResult.NotRequested, release.check("p1", tiktok))
+        assertEquals(BlockRelease.Check.NotRequested, release.check("p1", tiktok))
     }
 
     @Test fun `an unlocked app switches off at once`() = runBlocking {

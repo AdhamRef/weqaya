@@ -2,11 +2,14 @@ package com.weqaya.protect.domain.repository
 
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Account
-import com.weqaya.protect.domain.model.AccountDeletion
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProfileSettings
 import com.weqaya.protect.domain.model.QuestionnaireResult
 import com.weqaya.protect.domain.model.SetupGuide
+import com.weqaya.protect.domain.model.ReviewDraft
+import com.weqaya.protect.domain.model.ReviewKind
+import com.weqaya.protect.domain.model.ReviewRequest
+import com.weqaya.protect.domain.model.Reviews
 import com.weqaya.protect.domain.model.StopReason
 import kotlinx.coroutines.flow.Flow
 
@@ -42,15 +45,6 @@ interface AuthRepository {
      * stateless, so there is no server call to make and no failure mode.
      */
     suspend fun signOut()
-
-    /** The pending account deletion, or null when none was requested. */
-    suspend fun deletionStatus(): Outcome<AccountDeletion?>
-
-    /** Ask to delete the account; it runs after a waiting period. */
-    suspend fun requestDeletion(): Outcome<AccountDeletion?>
-
-    /** Keep the account: cancel a pending deletion. */
-    suspend fun cancelDeletion(): Outcome<Unit>
 }
 
 interface ProfileRepository {
@@ -74,6 +68,24 @@ interface ProfileRepository {
     suspend fun loadGuides(nextDnsId: String): Outcome<List<SetupGuide>>
 }
 
+/** Requests to stop protection or delete the account. Every call returns the current state. */
+interface ReviewRepository {
+    suspend fun load(): Outcome<Reviews>
+    suspend fun send(draft: ReviewDraft): Outcome<Reviews>
+    suspend fun cancel(kind: ReviewKind): Outcome<Reviews>
+
+    /** Tell the server this phone applied the answer it was given. */
+    suspend fun acknowledge(request: ReviewRequest): Outcome<Reviews>
+}
+
+/** The server's answer to a heartbeat. */
+data class Beat(
+    /** When it wants the next one, if it said. */
+    val nextInMs: Long?,
+    /** An answer to one of our requests is waiting. */
+    val syncRequests: Boolean,
+)
+
 /**
  * Device-state reporting. Every method is intentionally fire-and-forget from the
  * caller's perspective: telemetry must never be able to stop protection.
@@ -91,8 +103,7 @@ interface DeviceRepository {
      */
     fun isBatteryOptimizationDisabled(): Boolean
 
-    /** @return the server's requested interval until the next beat, if it gave one. */
-    suspend fun sendHeartbeat(nextDnsId: String?, vpnRunning: Boolean): Outcome<Long?>
+    suspend fun sendHeartbeat(nextDnsId: String?, vpnRunning: Boolean): Outcome<Beat>
 
     suspend fun reportProtectionStopped(nextDnsId: String?, reason: StopReason): Outcome<Unit>
 

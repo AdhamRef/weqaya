@@ -1,43 +1,37 @@
 import { getMobileUser, UNAUTHORIZED, NO_DB, apiError, readJson } from "@/lib/mobile-auth";
 import { getDb } from "@/lib/prisma";
-import {
-  getDeletionStatus,
-  requestDeletion,
-  cancelDeletion,
-} from "@/lib/account-deletion";
+import { cancelReviews, createReview } from "@/lib/reviews";
 
 /*
-  Account deletion from inside the app (Google Play requirement).
-
-  GET  /api/mobile/account                      → { deletion: DeletionStatus | null }
-  POST /api/mobile/account { action: "delete" } → start the waiting period
-  POST /api/mobile/account { action: "cancel" } → keep the account
-
-  The erase itself runs after the wait — see lib/account-deletion.ts.
+  Account deletion for app versions up to 1.5.1, which ask here without a reason
+  and expect a countdown. Newer ones use /api/mobile/requests. A request made here
+  joins the same review list; there is no countdown any more, so `deletion` is null.
 */
 
 export async function GET(req: Request) {
-  const user = await getMobileUser(req);
-  if (!user) return UNAUTHORIZED();
-  if (!getDb()) return NO_DB();
-  return Response.json({ deletion: await getDeletionStatus(user.id) });
+  if (!(await getMobileUser(req))) return UNAUTHORIZED();
+  return Response.json({ deletion: null });
 }
 
 export async function POST(req: Request) {
   const user = await getMobileUser(req);
   if (!user) return UNAUTHORIZED();
-  if (!getDb()) return NO_DB();
-
+  const db = getDb();
+  if (!db) return NO_DB();
   const body = await readJson(req);
   try {
     if (body.action === "delete") {
-      return Response.json({ deletion: await requestDeletion(user.id) });
+      await createReview(db, user.id, {
+        kind: "delete",
+        reason: "other",
+        details: "أُرسل من إصدار قديم من التطبيق، بدون سبب.",
+      });
+    } else if (body.action === "cancel") {
+      await cancelReviews(db, user.id, "delete");
+    } else {
+      return apiError("invalid_action", "طلب غير صالح.", 400);
     }
-    if (body.action === "cancel") {
-      await cancelDeletion(user.id);
-      return Response.json({ deletion: null });
-    }
-    return apiError("invalid_action", "طلب غير صالح.", 400);
+    return Response.json({ deletion: null });
   } catch (err) {
     console.error("mobile account action failed:", err);
     return apiError("server_error", "تعذّر تنفيذ الطلب. حاول مرة أخرى.", 500);

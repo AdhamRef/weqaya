@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { countWaiting } from "@/lib/admin-reviews";
+import { getDb } from "@/lib/prisma";
 import { AppHeader } from "@/components/app-shell/app-header";
 
 export default async function AdminLayout({
@@ -11,8 +13,12 @@ export default async function AdminLayout({
   if (!user) redirect("/login");
   if (user.role !== "admin") redirect("/dashboard");
 
+  const db = getDb();
+  const waiting = db ? await countWaiting(db).catch(() => 0) : 0;
+
   const nav = [
     { href: "/admin", label: "نظرة عامة" },
+    { href: "/admin/reviews", label: "الإيقاف والحذف", badge: waiting },
     { href: "/admin/users", label: "المستخدمون" },
     { href: "/admin/profiles", label: "ملفات الحماية" },
     { href: "/admin/requests", label: "طلبات المساعدة" },

@@ -8,7 +8,9 @@ import {
   Database,
   HeartHandshake,
   ChevronLeft,
+  Hourglass,
 } from "lucide-react";
+import { countWaiting } from "@/lib/admin-reviews";
 import { getDb } from "@/lib/prisma";
 import { BLOCK_LABELS, type BlockCategory } from "@/lib/types";
 
@@ -31,6 +33,7 @@ export default async function AdminOverviewPage() {
     activated,
     newRequests,
     beneficiaries,
+    reviews,
     recentReqs,
     recentRows,
   ] = await Promise.all([
@@ -39,6 +42,7 @@ export default async function AdminOverviewPage() {
     db.assessment.count({ where: { activated: true } }).catch(() => 0),
     db.guidedRequest.count({ where: { status: "new" } }).catch(() => 0),
     db.beneficiary.count().catch(() => 0),
+    countWaiting(db).catch(() => 0),
     db.guidedRequest
       .findMany({ orderBy: { createdAt: "desc" }, take: 6 })
       .catch(() => []),
@@ -67,6 +71,27 @@ export default async function AdminOverviewPage() {
         </h1>
         <p className="mt-1 text-ink-500">القلب التشغيلي لمنصة وقاية.</p>
       </div>
+
+      {/* Someone is waiting for a decision: before any number. */}
+      {reviews > 0 && (
+        <Link
+          href="/admin/reviews"
+          className="group flex items-center gap-4 rounded-3xl border border-amber-200 bg-amber-50 p-5 transition-colors hover:bg-amber-100"
+        >
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-amber-400 text-brand-900">
+            <Hourglass className="size-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-extrabold text-brand-800">
+              طلبات إيقاف أو حذف تنتظر ردك: {reviews.toLocaleString("ar-EG")}
+            </span>
+            <span className="block text-sm leading-6 text-ink-700">
+              لا يستطيع أصحابها إيقاف الحماية قبل ردك.
+            </span>
+          </span>
+          <ChevronLeft className="size-5 shrink-0 text-amber-700 transition-transform group-hover:-translate-x-1" />
+        </Link>
+      )}
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">

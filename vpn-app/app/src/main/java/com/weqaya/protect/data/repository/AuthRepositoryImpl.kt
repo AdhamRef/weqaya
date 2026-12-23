@@ -1,8 +1,6 @@
 package com.weqaya.protect.data.repository
 
 import com.weqaya.protect.data.local.WeqayaStore
-import com.weqaya.protect.data.remote.AccountActionRequest
-import com.weqaya.protect.data.remote.DeletionDto
 import com.weqaya.protect.data.remote.LoginRequest
 import com.weqaya.protect.data.remote.QuestionnaireAnswers
 import com.weqaya.protect.data.remote.RegisterRequest
@@ -11,7 +9,6 @@ import com.weqaya.protect.data.remote.apiCall
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.map
 import com.weqaya.protect.domain.model.Account
-import com.weqaya.protect.domain.model.AccountDeletion
 import com.weqaya.protect.domain.model.QuestionnaireResult
 import com.weqaya.protect.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.Flow
@@ -86,15 +83,4 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun signOut() {
         store.clearSession()
     }
-
-    override suspend fun deletionStatus(): Outcome<AccountDeletion?> =
-        apiCall(json) { api.accountStatus() }.map { it.deletion?.toDomain() }
-
-    override suspend fun requestDeletion(): Outcome<AccountDeletion?> =
-        apiCall(json) { api.accountAction(AccountActionRequest("delete")) }.map { it.deletion?.toDomain() }
-
-    override suspend fun cancelDeletion(): Outcome<Unit> =
-        apiCall(json) { api.accountAction(AccountActionRequest("cancel")) }.map { }
-
-    private fun DeletionDto.toDomain() = AccountDeletion(dueAt = dueAtMs, due = due)
 }

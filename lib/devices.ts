@@ -67,6 +67,11 @@ export async function claimDevice(
   if (existing && existing.ownerId !== ownerId) {
     return { ok: false, reason: "owned_by_another" };
   }
+  // A token outlives its account: a phone whose account was deleted must not
+  // leave a new row behind when it reports in.
+  if (!existing && (await db.user.count({ where: { id: ownerId } })) === 0) {
+    return { ok: false, reason: "invalid" };
+  }
 
   const now = new Date();
   const shared = {
