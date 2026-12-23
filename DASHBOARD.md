@@ -40,3 +40,6 @@ Nothing invented: every number on a page comes from the data.
 ## Messages
 `/admin/messages` answers what people write in the app's «تواصل معنا» (`lib/messages.ts`). One conversation per account.
 A message that arrives while a reply is being written keeps the conversation waiting. Test: `node --test scripts/messages.test.mjs`.
+
+## Volunteers
+`/admin/volunteers` lists who offered to help, from `/volunteer` on the site or «تطوّع معنا» in the app (`lib/volunteers.ts`, ways in `lib/volunteer-ways.ts`). One row per phone: offering again adds to it and brings it back to «جديد», unless they already help. Test: `node --test scripts/volunteers.test.mjs`.

@@ -2,13 +2,24 @@
 
 import { useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { HELP_STATUS, helpStatusLabel } from "@/components/admin/words";
 import { toast } from "@/components/ui/toast";
-import { updateGuidedStatus } from "@/lib/admin-actions";
 import { cn } from "@/lib/utils";
 
-/** All four stages side by side: one tap moves the request. */
-export function GuidedStatus({ id, status, name }: { id: string; status: string; name: string }) {
+/** All four stages side by side: one tap moves the person. */
+export function StatusSteps({
+  id,
+  status,
+  name,
+  steps,
+  save,
+}: {
+  id: string;
+  status: string;
+  name: string;
+  steps: readonly { value: string; label: string }[];
+  /** A server action; it checks who is asking. */
+  save: (id: string, status: string) => Promise<{ ok: boolean }>;
+}) {
   const [pending, start] = useTransition();
   const [shown, setShown] = useOptimistic(status);
   const router = useRouter();
@@ -17,16 +28,16 @@ export function GuidedStatus({ id, status, name }: { id: string; status: string;
     if (to === shown) return;
     start(async () => {
       setShown(to);
-      const res = await updateGuidedStatus(id, to).catch(() => ({ ok: false }));
-      if (res.ok) toast(`طلب ${name}: ${helpStatusLabel(to)}`);
+      const res = await save(id, to).catch(() => ({ ok: false }));
+      if (res.ok) toast(`${name}: ${steps.find((s) => s.value === to)?.label}`);
       else toast("لم تتغيّر الحالة. حاول مرة أخرى.", "error");
       router.refresh();
     });
   }
 
   return (
-    <div role="group" aria-label={`حالة طلب ${name}`} aria-busy={pending} className="grid grid-cols-4 gap-1 rounded-xl bg-ink-100 p-1">
-      {HELP_STATUS.map((s) => (
+    <div role="group" aria-label={`حالة ${name}`} aria-busy={pending} className="grid grid-cols-4 gap-1 rounded-xl bg-ink-100 p-1">
+      {steps.map((s) => (
         <button
           key={s.value}
           type="button"

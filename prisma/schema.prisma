@@ -237,6 +237,23 @@ model ReviewRequest {
 
 /// «تواصل معنا»: one conversation per account, written in the app and answered in
 /// the dashboard (app/admin/messages). Rules in lib/messages.ts.
+/// Someone who offered to help, from the website or the app (lib/volunteers.ts).
+model Volunteer {
+  id      String   @id @default(auto()) @map("_id") @db.ObjectId
+  name    String
+  phone   String
+  /// Keys of WAYS in lib/volunteer-ways.ts.
+  ways    String[]
+  note    String?
+  status  String   @default("new") // new | contacted | active | closed
+  /// Their account, when they were signed in.
+  userId  String?  @db.ObjectId
+  /// When they last offered: whoever has waited longest is answered first.
+  askedAt DateTime @default(now())
+
+  @@map("volunteers")
+}
+
 model SupportThread {
   /// The user's own id: one thread each, with no extra index to keep unique.
   id       String           @id @map("_id") @db.ObjectId

@@ -30,13 +30,14 @@ export interface AppNav {
 
 /** Admins keep the same menu everywhere, also while looking at someone's protection. */
 export async function adminNav(db: PrismaClient | null): Promise<AppNav> {
-  const [waiting, help, messages] = db
+  const [waiting, help, messages, volunteers] = db
     ? await Promise.all([
         countWaiting(db).catch(() => 0),
         db.guidedRequest.count({ where: { status: "new" } }).catch(() => 0),
         countThreadsWaiting(db).catch(() => 0),
+        db.volunteer.count({ where: { status: "new" } }).catch(() => 0),
       ])
-    : [0, 0, 0];
+    : [0, 0, 0, 0];
   return {
     home: "/admin",
     subtitle: "لوحة الإدارة",
@@ -49,6 +50,7 @@ export async function adminNav(db: PrismaClient | null): Promise<AppNav> {
           { href: "/admin/messages", label: "الرسائل", icon: "messages", badge: messages },
           { href: "/admin/reviews", label: "الإيقاف والحذف", short: "الإيقاف", icon: "reviews", badge: waiting },
           { href: "/admin/requests", label: "طلبات المساعدة", short: "المساعدة", icon: "help", badge: help },
+          { href: "/admin/volunteers", label: "المتطوعون", icon: "volunteers", badge: volunteers },
         ],
       },
       {

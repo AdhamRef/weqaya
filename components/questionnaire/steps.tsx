@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, ChevronDown, Minus, Plus, X } from "lucide-react";
-import { btn, field, num } from "@/components/app-ui/kit";
+import { Ban, ChevronDown, Plus, X } from "lucide-react";
+import { btn, field } from "@/components/app-ui/kit";
 import { ChoiceRow, GroupTitle, SwitchList, SwitchRow } from "@/components/questionnaire/parts";
 import { Icon } from "@/components/icon";
 import { APP_SERVICES } from "@/lib/nextdns";
@@ -291,46 +291,6 @@ export function DetailsStep({
           </div>
         </section>
       )}
-    </div>
-  );
-}
-
-/* ── How many people ── */
-
-export function PeopleStep({ count, onCount }: { count: number; onCount: (n: number) => void }) {
-  const set = (n: number) => onCount(Math.max(1, Math.min(999, n)));
-  const round =
-    "flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600 transition-colors hover:bg-brand-100 disabled:bg-ink-100 disabled:text-ink-300";
-  return (
-    <div className="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-border sm:p-8">
-      <div className="flex items-center justify-center gap-6 sm:gap-10">
-        <button type="button" onClick={() => set(count - 1)} disabled={count <= 1} aria-label="إنقاص العدد" className={round}>
-          <Minus className="size-6" strokeWidth={2.5} />
-        </button>
-        <p aria-live="polite" className="min-w-24 text-center">
-          <span className="block text-6xl font-extrabold leading-none text-brand-800">{num(count)}</span>
-          <span className="mt-2 block text-ink-600">{count === 1 ? "شخص واحد" : count === 2 ? "شخصان" : count <= 10 ? "أشخاص" : "شخصًا"}</span>
-        </p>
-        <button type="button" onClick={() => set(count + 1)} aria-label="زيادة العدد" className={round}>
-          <Plus className="size-6" strokeWidth={2.5} />
-        </button>
-      </div>
-      <div className="mt-7 grid grid-cols-5 gap-2">
-        {[2, 3, 4, 5, 8].map((n) => (
-          <button
-            key={n}
-            type="button"
-            aria-pressed={count === n}
-            onClick={() => set(n)}
-            className={cn(
-              "min-h-12 rounded-xl text-lg font-bold transition-colors",
-              count === n ? "bg-teal-600 text-white" : "bg-ink-100 text-ink-700 hover:bg-brand-100",
-            )}
-          >
-            {num(n)}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

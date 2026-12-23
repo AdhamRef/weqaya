@@ -18,6 +18,7 @@ const COLUMNS = [
     links: [
       { href: "/about", label: "من نحن" },
       { href: "/blog", label: "المدوّنة" },
+      { href: "/volunteer", label: "تطوّع معنا" },
       { href: "/start", label: "اطلب المساعدة" },
       { href: "/#trust", label: "لماذا تثق بنا" },
     ],

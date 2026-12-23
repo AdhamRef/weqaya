@@ -9,6 +9,7 @@ import { WhyUs } from "@/components/landing/why-us";
 import { FinalCta } from "@/components/landing/final-cta";
 import { Faq } from "@/components/landing/faq";
 import { SectionHeading } from "@/components/landing/section-heading";
+import { VolunteerSection } from "@/components/volunteer/volunteer-section";
 import { Reveal } from "@/components/reveal";
 import { ButtonLink } from "@/components/ui/button";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -64,6 +65,12 @@ export default function Home() {
               <Faq />
             </Reveal>
           </div>
+        </section>
+
+        <section id="volunteer" className="scroll-mt-20 px-4 pt-12 sm:px-6 sm:pt-20">
+          <Reveal className="mx-auto max-w-5xl">
+            <VolunteerSection />
+          </Reveal>
         </section>
 
         <FinalCta />

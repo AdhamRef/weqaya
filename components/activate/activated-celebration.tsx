@@ -32,6 +32,7 @@ import {
   HeartHandshake,
   BookOpenText,
 } from "lucide-react";
+import { VolunteerSection } from "@/components/volunteer/volunteer-section";
 import { ButtonLink } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
@@ -452,8 +453,10 @@ export function ActivatedCelebration({ data }: { data: CelebrationData }) {
           </div>
         </section>
 
+        <VolunteerSection className="mt-12" />
+
         {/* ── Spread the good (from our mission) ── */}
-        <section className="relative mt-10 overflow-hidden rounded-4xl bg-linear-to-tr from-brand-600 to-teal-600 p-6 text-white shadow-lift sm:p-8">
+        <section className="relative mt-6 overflow-hidden rounded-4xl bg-linear-to-tr from-brand-600 to-teal-600 p-6 text-white shadow-lift sm:p-8">
           <div className="pointer-events-none absolute -right-12 -top-16 size-56 rounded-full bg-white/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-16 -left-12 size-64 rounded-full bg-mint-300/20 blur-3xl" />
 
@@ -488,7 +491,7 @@ export function ActivatedCelebration({ data }: { data: CelebrationData }) {
                 className="group w-full justify-center sm:w-auto"
               >
                 <UserPlus className="size-5" />
-                جهّز الحماية لغيري
+                جهّز حماية أخرى
               </ButtonLink>
               <button
                 type="button"

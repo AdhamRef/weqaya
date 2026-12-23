@@ -49,7 +49,6 @@ export function AuthForm({
     ? [
         { value: answers.block.length, label: "نوع محتوى محجوب" },
         { value: answers.devices.length, label: "جهاز محمي" },
-        { value: answers.beneficiaryCount ?? 1, label: "شخص مستفيد" },
       ].filter((s) => s.value > 0)
     : [];
 

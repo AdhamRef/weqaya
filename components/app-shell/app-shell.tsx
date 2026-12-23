@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   UserRound,
   Users,
+  HandHeart,
   HeartHandshake,
   X,
 } from "lucide-react";
@@ -32,6 +33,7 @@ const ICONS = {
   messages: MessagesSquare,
   users: Users,
   shield: ShieldCheck,
+  volunteers: HandHeart,
   people: HeartHandshake,
   account: CircleUserRound,
   person: UserRound,

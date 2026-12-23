@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { VolunteerStrip } from "@/components/volunteer/volunteer-section";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Headset, Plus, TriangleAlert } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
@@ -156,6 +157,9 @@ export default async function DashboardPage() {
             ))}
           </ul>
         </Panel>
+
+        {/* Asked for only once protection has done something for them. */}
+        {working > 0 && <VolunteerStrip />}
       </div>
     </>
   );

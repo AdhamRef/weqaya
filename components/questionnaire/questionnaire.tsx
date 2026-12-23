@@ -5,11 +5,11 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import { btn, num } from "@/components/app-ui/kit";
-import { counted, PEOPLE } from "@/components/admin/words";
+import { counted } from "@/components/admin/words";
 import { ShieldFace } from "@/components/dashboard/shield-face";
 import { ChoiceCard, GroupTitle, Step, SwitchList, SwitchRow } from "@/components/questionnaire/parts";
 import { PlanPanel, type PlanLine } from "@/components/questionnaire/plan-panel";
-import { AppsStep, DetailsStep, PeopleStep } from "@/components/questionnaire/steps";
+import { AppsStep, DetailsStep } from "@/components/questionnaire/steps";
 import { Logo } from "@/components/ui/logo";
 import { encodeAnswers } from "@/lib/answers";
 import { needsNextDns } from "@/lib/nextdns";
@@ -34,7 +34,7 @@ const LOCKED_BLOCK: BlockCategory = "pornography";
 /** The first answer moves on by itself, after a beat to see it land. */
 const ADVANCE_MS = 260;
 
-type Phase = "audience" | "block" | "apps" | "devices" | "details" | "people";
+type Phase = "audience" | "block" | "apps" | "devices" | "details";
 
 const PLAN_LABEL: Record<Phase, string> = {
   audience: "من نحمي",
@@ -42,7 +42,6 @@ const PLAN_LABEL: Record<Phase, string> = {
   apps: "التطبيقات",
   devices: "الأجهزة",
   details: "تفاصيل التركيب",
-  people: "عدد من نحميهم",
 };
 
 const KINDS = { one: "نوع واحد", two: "نوعان", few: "أنواع", many: "نوعًا" };
@@ -71,21 +70,15 @@ export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
   const [langs, setLangs] = useState<Partial<Record<Device, DeviceLanguage>>>({});
   const [windows, setWindows] = useState<WindowsVersion>("win11");
   const [routerType, setRouterType] = useState<RouterType>("we");
-  // Null until they choose, so the default can follow their other answers.
-  const [chosenCount, setCount] = useState<number | null>(null);
 
   // Windows and Mac always use the English guide, and a router has no language.
   const langDevices = devices.filter((d) => !NO_LANGUAGE_DEVICES.includes(d));
   const hasWindows = devices.includes("windows");
   const hasRouter = devices.includes("router");
   const langOf = (d: Device): DeviceLanguage => langs[d] ?? "ar";
-  // A router covers a household; a single device usually covers one person.
-  const count = chosenCount ?? (hasRouter ? 3 : 1);
 
   const showApps = needsNextDns(block);
   const showDetails = langDevices.length > 0 || hasWindows || hasRouter;
-  // One person protecting their own devices is always one.
-  const showPeople = !(audience === "self" && !hasRouter);
 
   const phases = useMemo<Phase[]>(
     () => [
@@ -94,9 +87,8 @@ export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
       ...(showApps ? (["apps"] as const) : []),
       "devices",
       ...(showDetails ? (["details"] as const) : []),
-      ...(showPeople ? (["people"] as const) : []),
     ],
-    [showApps, showDetails, showPeople],
+    [showApps, showDetails],
   );
   const phase = phases[Math.min(step, phases.length - 1)];
   const last = step >= phases.length - 1;
@@ -143,7 +135,6 @@ export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
       ...(langDevices.length > 0 ? { deviceLanguages: Object.fromEntries(langDevices.map((d) => [d, langOf(d)])) } : {}),
       ...(hasWindows ? { windowsVersion: windows } : {}),
       ...(hasRouter ? { routerType } : {}),
-      ...(showPeople ? { beneficiaryCount: count } : {}),
       ...(showApps ? { apps, safeSearch, blockBypass, ...(denylist.length > 0 ? { denylist } : {}) } : {}),
     };
     // The account is created with these answers; signed-in people are forwarded on.
@@ -156,7 +147,6 @@ export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
     apps: apps.length > 0 ? `حجب ${counted(apps.length, APPS)}` : "بدون حجب تطبيقات",
     devices: devices.map((d) => DEVICE_META[d]?.label ?? d).join("، "),
     details: "جاهزة",
-    people: counted(count, PEOPLE),
   };
   const lines: PlanLine[] = phases.map((p, i) => ({
     label: PLAN_LABEL[p],
@@ -266,11 +256,6 @@ export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
             </Step>
           )}
 
-          {phase === "people" && (
-            <Step key="people" focus title="كم شخصًا ستحمي؟" subtitle="رقم تقريبي يكفي. يساعدنا أن نعرف أثر وقاية.">
-              <PeopleStep count={count} onCount={setCount} />
-            </Step>
-          )}
         </main>
 
         {/* Nothing to press until the first answer, which moves on by itself. */}

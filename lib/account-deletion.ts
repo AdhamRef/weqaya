@@ -8,7 +8,7 @@ import { nextdns } from "@/lib/nextdns-api";
 
 /**
  * Erase the account and everything tied to it: its NextDNS profiles (settings
- * and query logs), devices, protections, people, help requests, messages, and the user.
+ * and query logs), devices, protections, people, help requests, messages, offers to volunteer, and the user.
  * A profile another account also uses is left alone. Safe to run again after a
  * failure halfway. Callers authorize first.
  *
@@ -45,6 +45,7 @@ export async function eraseAccount(db: PrismaClient, userId: string): Promise<bo
   // stripped by the caller: phones still need its answer.
   await db.reviewRequest.deleteMany({ where: { userId, kind: "stop" } });
   await db.supportThread.deleteMany({ where: { id: userId } });
+  await db.volunteer.deleteMany({ where: { userId } });
   await db.user.deleteMany({ where: { id: userId } });
   return true;
 }

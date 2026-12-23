@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Headset, Hourglass } from "lucide-react";
 import { DbNotice } from "@/components/admin/db-notice";
-import { GuidedStatus } from "@/components/admin/guided-status";
+import { StatusSteps } from "@/components/admin/status-steps";
 import { devicesLabel, HELP_STATUS, helpGreeting, routerLabel, timeLabel, type HelpStatus } from "@/components/admin/words";
 import { Avatar, ContactButtons, Empty, PageHeader, Panel, PhoneText, TabLinks } from "@/components/app-ui/kit";
+import { updateGuidedStatus } from "@/lib/admin-actions";
 import { normalizePhone } from "@/lib/phone";
 import { getDb } from "@/lib/prisma";
 import { nowMs, timeSince } from "@/lib/protection-status";
@@ -114,7 +115,7 @@ export default async function RequestsPage({
                     <div className="grid grid-cols-2 gap-2">
                       <ContactButtons phone={r.phone} message={helpGreeting(r.name)} />
                     </div>
-                    <GuidedStatus id={r.id} status={r.status} name={r.name} />
+                    <StatusSteps id={r.id} status={r.status} name={r.name} steps={HELP_STATUS} save={updateGuidedStatus} />
                   </div>
                 </li>
               );

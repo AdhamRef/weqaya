@@ -50,6 +50,7 @@ export type HelpStatus = (typeof HELP_STATUS)[number]["value"];
 export const helpStatusLabel = (v: string) => HELP_STATUS.find((s) => s.value === v)?.label ?? v;
 
 export const helpGreeting = (name: string) => `السلام عليكم ${name}، معك فريق وقاية بخصوص طلب المساعدة في تركيب الحماية.`;
+export const volunteerGreeting = (name: string) => `السلام عليكم ${name}، معك فريق وقاية. جزاك الله خيرًا على رغبتك في التطوع معنا.`;
 export const greeting = (name: string) => `السلام عليكم ${name}، معك فريق وقاية.`;
 
 /* ── Search ── */
