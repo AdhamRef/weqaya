@@ -17,11 +17,18 @@ export default async function AdminBeneficiariesPage() {
   if (!db) return <DbNotice />;
   const people = await db.beneficiary.findMany({
     orderBy: { createdAt: "desc" },
-    include: {
-      owner: { select: { id: true, name: true, phone: true } },
-      assessments: { select: { nextDnsId: true } },
-    },
+    include: { assessments: { select: { nextDnsId: true } } },
   });
+  // Looked up separately: asking for `owner` with the record fails the whole list
+  // when a single account behind one of them no longer exists.
+  const owners = new Map(
+    (
+      await db.user.findMany({
+        where: { id: { in: [...new Set(people.map((b) => b.ownerId))] } },
+        select: { id: true, name: true, phone: true },
+      })
+    ).map((u) => [u.id, u]),
+  );
   const rows: AdminBeneficiaryRow[] = people.map((b) => ({
     id: b.id,
     name: b.fullName,
@@ -30,7 +37,7 @@ export default async function AdminBeneficiariesPage() {
     notes: b.notes?.trim() || null,
     added: fmtDate(b.createdAt.toISOString()),
     protections: b.assessments.filter((a) => a.nextDnsId).length,
-    owner: b.owner ? { id: b.owner.id, name: b.owner.name, phone: b.owner.phone } : null,
+    owner: owners.get(b.ownerId) ?? null,
   }));
 
   return (
