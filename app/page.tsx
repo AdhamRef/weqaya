@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
-      <SiteHeader night />
+      <SiteHeader />
       <JsonLd data={graph(faqSchema(FAQS))} />
       <main>
         <Hero />

@@ -168,7 +168,7 @@ export function MobileMenu({
         aria-label="القائمة"
         aria-expanded={open}
         aria-controls="mobile-drawer"
-        className="flex size-10 items-center justify-center rounded-xl border border-border bg-white text-brand-700 transition-colors hover:bg-brand-50 active:scale-95"
+        className="flex size-11 items-center justify-center rounded-xl border border-white/15 bg-white/8 text-white transition-colors hover:bg-white/15 active:scale-95"
       >
         <Menu className="size-5" />
       </button>

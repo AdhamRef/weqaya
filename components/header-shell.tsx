@@ -3,24 +3,21 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-/**
- * The header's surface. Over a night sky it is clear, and turns white once the page
- * scrolls; what is inside reads `group-data-[night=true]/header` to change colour with it.
- */
-export function HeaderShell({ night, children }: { night: boolean; children: React.ReactNode }) {
+/** The header's surface: part of the night sky at the top of the page, night-blue glass once it scrolls. */
+export function HeaderShell({ children }: { children: React.ReactNode }) {
   const [top, setTop] = useState(true);
   useEffect(() => {
-    if (!night) return;
     const read = () => setTop(scrollY < 24);
     read();
     addEventListener("scroll", read, { passive: true });
     return () => removeEventListener("scroll", read);
-  }, [night]);
-  const clear = night && top;
+  }, []);
   return (
     <header
-      data-night={clear}
-      className={cn("group/header sticky top-0 z-50 transition-colors duration-300", clear ? "bg-transparent" : "border-b border-border/70 bg-white/92 backdrop-blur-md")}
+      className={cn(
+        "sticky top-0 z-50 border-b text-white transition-colors duration-300",
+        top ? "border-transparent bg-transparent" : "border-white/10 bg-brand-950/90 backdrop-blur-md",
+      )}
     >
       {children}
     </header>

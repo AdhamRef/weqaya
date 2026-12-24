@@ -23,7 +23,7 @@ const PROMISES = [
 export default function AboutPage() {
   return (
     <>
-      <SiteHeader night />
+      <SiteHeader />
       <main>
         <PageHero title="لأن من نحبهم لا ينتظرون" lead="وقاية ليس شركة تبيع لك منتجًا. إنه رسالة: أن يكون في كل بيت باب يُغلق في وجه الأذى، بسهولة، وبلا مقابل." />
 

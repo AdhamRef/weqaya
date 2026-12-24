@@ -361,9 +361,12 @@ class ScreenshotTest {
         WithNav(Tab.Home) { HomeContent(done, HomeActions()) }
     }
 
-    /** Everything on and locked: the picture the website shows of the app. */
+    /**
+     * Everything on and locked: the picture the website shows of the app. Taken while it winks,
+     * as the logo does. Blinks start at random, so check that the other eye is open.
+     */
     @Test @Config(qualifiers = "+h800dp")
-    fun homeLocked() = shot("14-home-locked") {
+    fun homeLocked() = shot("14-home-locked", after = 2_000) {
         val locked = on.copy(vendorDone = true, adminActive = true, guardEnabled = true, nativeDns = true, locked = true)
         WithNav(Tab.Home) { HomeContent(locked, HomeActions()) }
     }

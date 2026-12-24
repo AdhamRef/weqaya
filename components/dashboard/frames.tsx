@@ -20,7 +20,7 @@ export async function PageFrame({ user, children }: { user: SessionUser | null; 
   return (
     // PageHeader (app-ui/kit.tsx) reads `data-guest` to turn its words white over the sky.
     <div data-guest className="group/frame bg-surface-muted">
-      <SiteHeader night guest />
+      <SiteHeader guest />
       <main className="relative -mt-18 min-h-dvh">
         <div aria-hidden className="absolute inset-x-0 top-0 h-[25rem] overflow-hidden bg-linear-to-b from-brand-950 to-teal-800">
           <Stars className="inset-x-0 top-0 h-24 w-full opacity-80" />

@@ -71,7 +71,7 @@ export default function BlogIndexPage() {
           ]),
         )}
       />
-      <SiteHeader night />
+      <SiteHeader />
       <main>
         <PageHero title="اقرأ، ثم احمِ بيتك" lead="أدلة عملية وكلام هادئ عن حجب الإباحية، وحماية الأطفال، والتعافي منها. بلغة بسيطة." />
 

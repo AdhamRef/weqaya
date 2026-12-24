@@ -25,7 +25,7 @@ export function Hero() {
 
         <div className="relative mt-14 flex justify-center lg:mt-0">
           <div aria-hidden className="absolute -top-16 size-[44rem] rounded-full bg-[radial-gradient(closest-side,rgb(118_209_187/0.3),rgb(118_209_187/0.1)_55%,transparent)]" />
-          <PhoneShot src="/app/home.webp" alt="شاشة تطبيق وقاية: موبايلك محمي" priority className="relative -mb-24 w-60 sm:w-72 lg:mb-0 lg:h-fit" />
+          <PhoneShot src="/app/home-wink.webp" alt="شاشة تطبيق وقاية: موبايلك محمي" priority className="relative -mb-24 w-60 sm:w-72 lg:mb-0 lg:h-fit" />
         </div>
       </div>
       <City className="relative h-52 sm:h-72 lg:absolute lg:inset-x-0 lg:bottom-0 lg:h-[19rem]" />

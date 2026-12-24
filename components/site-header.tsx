@@ -14,19 +14,22 @@ const NAV = [
   { href: "/#faq", label: "الأسئلة الشائعة" },
 ];
 
+/** One quiet button, so the page's own download button stays the brightest thing on it. */
+const ACTION = "border border-mint-200/30 bg-mint-200/12 text-mint-200 shadow-none hover:bg-mint-200 hover:text-brand-900 hover:shadow-none";
+
 /**
- * [night]: the page opens with a night sky, so the header starts clear over it.
+ * The public header. Every page using it opens on a night sky (scene/page-hero.tsx).
  * [guest]: show the signed-out header whoever is reading.
  */
-export async function SiteHeader({ night = false, guest = false }: { night?: boolean; guest?: boolean }) {
+export async function SiteHeader({ guest = false }: { guest?: boolean }) {
   const user = guest ? null : await getCurrentUser();
 
   return (
-    <HeaderShell night={night}>
+    <HeaderShell>
       <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-2">
           <MobileMenu nav={NAV} user={user ? { name: user.name } : null} />
-          <Logo wordmarkClassName="group-data-[night=true]/header:text-white" />
+          <Logo wordmarkClassName="text-white" />
         </div>
 
         <nav className="hidden items-center gap-1 md:flex">
@@ -34,7 +37,7 @@ export async function SiteHeader({ night = false, guest = false }: { night?: boo
             <a
               key={item.href}
               href={item.href}
-              className="rounded-xl px-3.5 py-2.5 text-[0.9375rem] font-bold text-ink-700 transition-colors hover:text-teal-700 group-data-[night=true]/header:text-white/85 group-data-[night=true]/header:hover:text-mint-200 lg:px-4"
+              className="rounded-xl px-3.5 py-2.5 text-[0.9375rem] font-bold text-white/85 transition-colors hover:text-mint-200 lg:px-4"
             >
               {item.label}
             </a>
@@ -47,24 +50,20 @@ export async function SiteHeader({ night = false, guest = false }: { night?: boo
           ) : (
             <a
               href="/login"
-              className="hidden rounded-xl px-4 py-2.5 text-[0.9375rem] font-bold text-ink-700 transition-colors hover:text-teal-700 group-data-[night=true]/header:text-white/85 group-data-[night=true]/header:hover:text-mint-200 md:inline-flex"
+              className="hidden rounded-xl px-4 py-2.5 text-[0.9375rem] font-bold text-white/85 transition-colors hover:text-mint-200 md:inline-flex"
             >
               تسجيل دخول
             </a>
           )}
           {user ? (
-            <ButtonLink href="/start" size="sm" className="shadow-none">
+            <ButtonLink href="/start" size="sm" className={ACTION}>
               <ShieldPlus className="size-4" />
               <span className="hidden xs:inline">حماية جديدة</span>
               <span className="xs:hidden">حماية</span>
             </ButtonLink>
           ) : (
             <AppDownloadLink
-              className={buttonClasses({
-                size: "sm",
-                className:
-                  "shadow-none group-data-[night=true]/header:bg-mint-200 group-data-[night=true]/header:text-brand-900 group-data-[night=true]/header:hover:bg-white",
-              })}
+              className={buttonClasses({ size: "sm", className: ACTION })}
             >
               <Download className="size-4 shrink-0" />
               حمّل مجانًا

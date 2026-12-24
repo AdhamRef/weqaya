@@ -89,7 +89,7 @@ export default async function BlogPostPage({ params }: Params) {
   return (
     <>
       <JsonLd data={graph(...schemas)} />
-      <SiteHeader night />
+      <SiteHeader />
       <main>
         <article>
           <PageHero title={<span className="text-[2.125rem] sm:text-5xl sm:leading-snug">{post.title}</span>} lead={post.excerpt} className="max-w-3xl">

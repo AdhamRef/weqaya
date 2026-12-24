@@ -42,7 +42,7 @@ export default async function IosPage() {
 
   return (
     <>
-      <SiteHeader night />
+      <SiteHeader />
       <main className="bg-surface-muted pb-16 sm:pb-24">
         <PageHero title="وقاية للآيفون والآيباد" lead="حماية للجهاز كله، على الواي فاي وبيانات الموبايل. تثبّتها مرة واحدة، في دقائق." className="max-w-2xl" />
         <div className="mx-auto max-w-2xl px-4 sm:px-6">

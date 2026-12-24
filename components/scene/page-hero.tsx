@@ -1,7 +1,7 @@
 import { Stars } from "@/components/scene/stars";
 import { cn } from "@/lib/utils";
 
-/** The top of every public page: the home page's night sky, shorter. Use with `<SiteHeader night />`. */
+/** The top of every public page: the home page's night sky, shorter. Use with `<SiteHeader />`. */
 export function PageHero({ title, lead, children, className }: { title: React.ReactNode; lead?: React.ReactNode; children?: React.ReactNode; className?: string }) {
   return (
     <section className="relative -mt-18 overflow-hidden bg-linear-to-b from-brand-950 to-teal-800 text-white">

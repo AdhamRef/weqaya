@@ -25,15 +25,15 @@ export function SiteUserMenu({ name }: { name: string }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2 rounded-full border border-brand-100 bg-white/70 py-1 pe-3 ps-1 transition-colors hover:border-brand-200 hover:bg-white"
+        className="flex items-center gap-2 rounded-full min-h-11 border border-white/15 bg-white/8 py-1 pe-3 ps-1 transition-colors hover:bg-white/15"
       >
         <Avatar initial={initial} />
-        <span className="max-w-32 truncate text-sm font-bold text-brand-800">
+        <span className="max-w-32 truncate text-sm font-bold text-white">
           {name}
         </span>
         <ChevronDown
           className={cn(
-            "size-4 text-ink-400 transition-transform",
+            "size-4 text-white/70 transition-transform",
             open && "rotate-180",
           )}
         />

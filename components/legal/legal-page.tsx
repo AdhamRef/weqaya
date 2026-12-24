@@ -20,7 +20,7 @@ export function LegalPage({
 }) {
   return (
     <>
-      <SiteHeader night />
+      <SiteHeader />
       <main>
         <PageHero title={title} lead={intro} className="max-w-3xl">
           <p className="mt-5 text-[0.9375rem] font-bold text-mint-200">آخر تحديث: {updated}</p>
