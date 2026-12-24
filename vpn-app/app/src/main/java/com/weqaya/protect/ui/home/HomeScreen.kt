@@ -35,7 +35,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -102,7 +101,11 @@ fun HomeScreen(
     val context = LocalContext.current
     var consent by remember { mutableStateOf<Intent?>(null) }
 
-    rememberOnResume { viewModel.onResume() }
+    var visits by remember { mutableIntStateOf(0) }
+    rememberOnResume {
+        viewModel.onResume()
+        visits++
+    }
 
     fun toast(res: Int) = Toast.makeText(context, res, Toast.LENGTH_LONG).show()
 
@@ -163,15 +166,13 @@ fun HomeScreen(
         }
     }
 
-    // Straight from "it's on" into keeping it on, while the reason is fresh. Only
-    // the first time, and one tap closes it.
-    var justEnabled by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(state.isOn, justEnabled) {
-        if (state.isOn && justEnabled) {
-            justEnabled = false
+    // Straight from "it's on" into locking it, while the reason is fresh, and again on
+    // later visits until the essential steps are done. One tap closes it. The pause
+    // lets them see it's on, and the phone's own state be read.
+    LaunchedEffect(state.isOn, visits) {
+        if (state.isOn) {
             delay(1_800)
-            val done = state.steps().toMap()
-            if (done[StepId.Admin] != true && done[StepId.Guard] != true && done.values.any { !it }) viewModel.startFlow()
+            viewModel.remind()
         }
     }
 
@@ -201,10 +202,7 @@ fun HomeScreen(
     HomeContent(
         state = state,
         actions = HomeActions(
-            onEnable = {
-                justEnabled = true
-                enable(explain = true)
-            },
+            onEnable = { enable(explain = true) },
             onDisable = { viewModel.disableProtection(context) },
             onRefresh = viewModel::refresh,
             onRelock = viewModel::relock,
@@ -268,7 +266,7 @@ fun HomeContent(state: HomeUiState, actions: HomeActions) {
                     text = if (ours != null) stringResource(R.string.dns_ours_body, ours)
                     else stringResource(R.string.dns_conflict_body, state.dnsBypass),
                     icon = Icons.Rounded.ErrorOutline,
-                    tone = if (ours != null) NoticeTone.Info else NoticeTone.Bad,
+                    tone = if (ours != null && !state.locked) NoticeTone.Info else NoticeTone.Bad,
                 ) { SecondaryButton(stringResource(R.string.dns_conflict_action), actions.onFixDns) }
             }
             if (state.otherVpn && !state.isOn) {

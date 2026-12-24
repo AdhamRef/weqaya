@@ -8,7 +8,7 @@ import { getDb } from "@/lib/prisma";
 import { validateAnswers, encodeAnswers } from "@/lib/answers";
 import { getProfilesHealth, getBlockedCountsForProfiles } from "@/lib/nextdns-api";
 import type { BlockedCounts } from "@/lib/nextdns-analytics";
-import { BLOCK_WAIT_MS, type BlockKey, type BlockWait } from "@/lib/block-wait";
+import { waitLeft, type BlockKey, type BlockWait } from "@/lib/block-wait";
 import { nowMs, timeSince, type ProfileHealth } from "@/lib/protection-status";
 import { Avatar, Notice, PageHeader, Panel, Pill, btn, num } from "@/components/app-ui/kit";
 import {
@@ -95,7 +95,10 @@ export default async function DashboardPage() {
   const waitsOf = (id: string): BlockWait[] =>
     requests
       .filter((r) => r.nextDnsId === id)
-      .map((r) => ({ block: r.block as BlockKey, leftMs: r.requestedAt.getTime() + BLOCK_WAIT_MS - now }));
+      .flatMap((r) => {
+        const leftMs = waitLeft(r.requestedAt, now);
+        return leftMs === null ? [] : [{ block: r.block as BlockKey, leftMs }];
+      });
 
   const people = rows
     .map((row): Person => {

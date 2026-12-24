@@ -1,24 +1,22 @@
 /**
- * The wait before a block can be switched off, for the website's editor.
- * SERVER ONLY, auth-free like nextdns-profile.ts: callers authorize first.
- *
- * The app's own route doesn't come through here. The phone knows whether its
- * protection is locked and runs the same wait itself, so holding its changes
- * again would make people wait twice.
+ * The wait before a block can be switched off, for the website and the app alike:
+ * one set of requests per protection, so a second phone or a crafted request has no
+ * shorter way. SERVER ONLY, auth-free like nextdns-profile.ts: callers authorize first.
  */
 
 import { getDb } from "@/lib/prisma";
-import { getProfileHealth } from "@/lib/nextdns-api";
+import { wasEverUsed } from "@/lib/nextdns-api";
 import { loadProfileSettings, saveProfileSettings } from "@/lib/nextdns-profile";
 import {
   enforceLockedSettings,
   cleanDomain,
   type EditableSettings,
 } from "@/lib/nextdns-settings";
+import { listLocks } from "@/lib/block-locks";
 import {
-  BLOCK_WAIT_MS,
   blockKeys,
   keepingBlocks,
+  waitLeft,
   withoutBlock,
   type BlockKey,
   type BlockStep,
@@ -42,13 +40,13 @@ export async function isCommitted(nextDnsId: string): Promise<boolean> {
   } catch {
     return true;
   }
-  const health = await getProfileHealth(nextDnsId);
-  return !health || health.lastSeen !== null || health.queries > 0;
+  return (await wasEverUsed(nextDnsId)) !== false;
 }
 
 /**
- * Requests still standing. Ones for blocks that are already off are forgotten, so
- * an old request can't skip the wait if the block is added again.
+ * Requests still standing. Ones that ran out are forgotten. So are ones for blocks that are already off, so
+ * an old request can't skip the wait if the block is added again. So are ones for
+ * blocks that can't be switched off any more.
  */
 export async function listBlockWaits(
   nextDnsId: string,
@@ -58,15 +56,17 @@ export async function listBlockWaits(
   if (!db) return [];
   const rows = await db.blockRequest.findMany({ where: { nextDnsId } });
   const on = blockKeys(settings);
-  const stale = rows.filter((r) => !on.has(r.block as BlockKey)).map((r) => r.id);
-  if (stale.length > 0) await db.blockRequest.deleteMany({ where: { id: { in: stale } } });
+  for (const block of [...blockKeys(shape({})), ...(await listLocks(nextDnsId))]) on.delete(block);
   const now = Date.now();
-  return rows
-    .filter((r) => on.has(r.block as BlockKey))
-    .map((r) => ({
-      block: r.block as BlockKey,
-      leftMs: r.requestedAt.getTime() + BLOCK_WAIT_MS - now,
-    }));
+  const waits: BlockWait[] = [];
+  const stale: string[] = [];
+  for (const r of rows) {
+    const leftMs = waitLeft(r.requestedAt, now);
+    if (leftMs === null || !on.has(r.block as BlockKey)) stale.push(r.id);
+    else waits.push({ block: r.block as BlockKey, leftMs });
+  }
+  if (stale.length > 0) await db.blockRequest.deleteMany({ where: { id: { in: stale } } });
+  return waits;
 }
 
 const strings = (x: unknown): string[] =>
@@ -133,23 +133,20 @@ export async function blockStep(
   if (!loaded.ok || !loaded.settings) return failed;
   // Locked protections are forced on, so they never have a request.
   const locked = blockKeys(shape({}));
-  if (locked.has(block)) return failed;
+  if (locked.has(block) || (await listLocks(nextDnsId)).includes(block)) return failed;
   const isOn = blockKeys(loaded.settings).has(block);
+  // Forgets the ones that ran out, so asking again starts a new wait.
+  const waits = await listBlockWaits(nextDnsId, loaded.settings);
 
   if (step === "request" && isOn) {
     // Asking twice keeps the first request rather than restarting its wait.
-    const existing = await db.blockRequest.findFirst({ where: { nextDnsId, block } });
-    if (!existing) await db.blockRequest.create({ data: { nextDnsId, block } });
+    if (!waits.some((w) => w.block === block)) await db.blockRequest.create({ data: { nextDnsId, block } });
   }
   if (step === "keep") {
     await db.blockRequest.deleteMany({ where: { nextDnsId, block } });
   }
   if (step === "finish" && isOn) {
-    const row = await db.blockRequest.findFirst({
-      where: { nextDnsId, block },
-      orderBy: { requestedAt: "asc" },
-    });
-    if (!row || row.requestedAt.getTime() + BLOCK_WAIT_MS > Date.now()) {
+    if (!waits.some((w) => w.block === block && w.leftMs <= 0)) {
       return { ok: false, reason: "too-early" };
     }
     const next = withoutBlock(loaded.settings, block);

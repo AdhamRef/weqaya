@@ -1,3 +1,4 @@
+import java.time.Duration
 import java.util.Properties
 
 plugins {
@@ -30,8 +31,8 @@ android {
         // 36: required by Google Play for new apps and updates since 31 Aug 2026.
         // compileSdk stays 35 until the AGP upgrade; Play checks only the target.
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.7.1"
+        versionCode = 12
+        versionName = "1.8.0"
 
         // Arabic is the product's first language, not a translation, so the
         // default (unqualified) resources are Arabic and there is no fallback
@@ -116,7 +117,11 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         // Lets ScreenshotTest read real pixels back from the rendered screens.
-        unitTests.all { it.systemProperty("robolectric.pixelCopyRenderMode", "hardware") }
+        unitTests.all {
+            it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+            // A stuck test fails instead of waiting forever.
+            it.timeout.set(Duration.ofMinutes(12))
+        }
     }
 }
 

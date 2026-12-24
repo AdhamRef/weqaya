@@ -46,6 +46,7 @@ import com.weqaya.protect.domain.model.ReviewKind
 import com.weqaya.protect.domain.model.ReviewRequest
 import com.weqaya.protect.domain.model.ReviewStatus
 import com.weqaya.protect.domain.model.Reviews
+import com.weqaya.protect.ui.components.CheckRow
 import com.weqaya.protect.ui.components.GradientButton
 import com.weqaya.protect.ui.components.Notice
 import com.weqaya.protect.ui.components.NoticeTone
@@ -189,23 +190,6 @@ private fun ReasonRow(label: String, selected: Boolean, onClick: () -> Unit) {
         RadioButton(selected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Brand500))
         Spacer(Modifier.width(12.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = Brand800)
-    }
-}
-
-@Composable
-private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(TileShape)
-            .toggleable(checked, role = Role.Checkbox, onValueChange = onChange)
-            .heightIn(min = 52.dp)
-            .padding(horizontal = 4.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = Brand500))
-        Spacer(Modifier.width(12.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = Ink700)
     }
 }
 

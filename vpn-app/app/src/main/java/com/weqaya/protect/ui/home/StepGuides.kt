@@ -77,7 +77,8 @@ class StepGuide(
     val picture: @Composable () -> Unit,
 )
 
-fun guideFor(step: StepId, guard: GuardStep, vendor: Vendor): StepGuide = when (step) {
+/** [adminBlocked]: Android refuses the admin page until the app is allowed, the same way it does the guard. */
+fun guideFor(step: StepId, guard: GuardStep, vendor: Vendor, adminBlocked: Boolean = false): StepGuide = when (step) {
     StepId.Battery -> StepGuide(
         step.title, step.sub, listOf(R.string.tap_battery), R.string.open_battery,
     ) {
@@ -86,7 +87,7 @@ fun guideFor(step: StepId, guard: GuardStep, vendor: Vendor): StepGuide = when (
         }
     }
 
-    StepId.Admin -> StepGuide(
+    StepId.Admin -> if (adminBlocked) guideFor(StepId.Guard, GuardStep.AllowRestricted, vendor) else StepGuide(
         step.title, step.sub, listOf(R.string.tap_admin), R.string.open_admin, R.string.admin_way_out,
     ) {
         Screen(R.string.mock_admin_title) {

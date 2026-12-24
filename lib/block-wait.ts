@@ -1,8 +1,7 @@
 /**
  * Switching a block off takes time; adding one doesn't.
  *
- * The rules, pure and client-safe, mirroring the Android app (guard/BlockRelease.kt):
- * ask, wait BLOCK_WAIT_MS, then confirm. Nothing switches itself off when the time
+ * The rules, pure and client-safe, for the website and the Android app: ask, wait BLOCK_WAIT_MS, then confirm. Nothing switches itself off when the time
  * is up. Ad and tracker lists aren't covered: loosening those opens nothing harmful.
  */
 
@@ -10,6 +9,18 @@ import type { EditableSettings } from "@/lib/nextdns-settings";
 
 /** Same as stopping protection in the app: long enough to outlast an urge. */
 export const BLOCK_WAIT_MS = 72 * 60 * 60 * 1000;
+
+/**
+ * How long a finished wait can be confirmed. Without an end, asking for everything
+ * once would leave every block one tap from off, for good.
+ */
+export const BLOCK_CONFIRM_MS = 72 * 60 * 60 * 1000;
+
+/** Time left to wait; ≤ 0 means it can be confirmed; null means it ran out unused. */
+export function waitLeft(requestedAt: Date, now: number): number | null {
+  const left = requestedAt.getTime() + BLOCK_WAIT_MS - now;
+  return left <= -BLOCK_CONFIRM_MS ? null : left;
+}
 
 export type BlockKind = "category" | "app" | "control" | "security" | "site";
 
@@ -55,6 +66,19 @@ export function withoutBlock(s: EditableSettings, block: BlockKey): EditableSett
     case "site":
       return { ...s, denylist: drop(s.denylist) };
   }
+}
+
+/** These settings with every one of `blocks` on. */
+export function withBlocks(s: EditableSettings, blocks: BlockKey[]): EditableSettings {
+  const ids = (kind: BlockKind) => blocks.filter((b) => b.startsWith(`${kind}:`)).map((b) => b.slice(kind.length + 1));
+  const union = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])];
+  return {
+    ...s,
+    categories: union(s.categories, ids("category")),
+    services: union(s.services, ids("app")),
+    // First: the writer caps the list, and a flood of others must not push these off.
+    denylist: union(ids("site"), s.denylist),
+  };
 }
 
 /** `next`, plus every block `saved` has that it lost: only ever stricter. */

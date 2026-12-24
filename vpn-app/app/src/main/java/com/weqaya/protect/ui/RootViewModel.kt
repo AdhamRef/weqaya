@@ -8,7 +8,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** The three ways the app can open. */
@@ -31,6 +34,11 @@ class RootViewModel @Inject constructor(
     auth: AuthRepository,
     devices: DeviceRepository,
 ) : ViewModel() {
+
+    init {
+        // Once per opening, and again for whoever signs in next.
+        viewModelScope.launch { auth.isSignedIn.distinctUntilChanged().filter { it }.collect { devices.introduce() } }
+    }
 
     val start: StateFlow<StartDest?> =
         combine(auth.isSignedIn, devices.onboarded) { signedIn, onboarded ->

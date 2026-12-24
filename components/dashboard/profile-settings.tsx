@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { ChevronDown, Hourglass, Info, Lock, Search } from "lucide-react";
-import { APP_SERVICES } from "@/lib/nextdns";
+import { APP_SERVICES, isAlwaysBlockedApp } from "@/lib/nextdns";
 import {
   PARENTAL_CATEGORIES,
   SECURITY_OPTIONS,
@@ -42,6 +42,7 @@ export function ProfileSettings({
   blocksLocked = false,
   isAdmin = false,
   initialWaits = [],
+  initialLocks = [],
 }: {
   nextDnsId: string;
   initial: EditableSettings;
@@ -53,6 +54,8 @@ export function ProfileSettings({
   isAdmin?: boolean;
   /** Requests already made to switch a block off. */
   initialWaits?: BlockWait[];
+  /** Blocks locked for good: only support can switch them off. */
+  initialLocks?: BlockKey[];
 }) {
   const [tab, setTab] = useTab();
   // Locked protections show as on from the start; if the server doesn't have one
@@ -64,6 +67,8 @@ export function ProfileSettings({
   // Allowed sites that already work. New ones wait a day after saving.
   const [liveSites, setLiveSites] = useState(() => initial.allowlist.filter((d) => !waitingAllowlist.includes(d)));
   const [waits, setWaits] = useState(initialWaits);
+  const [locks, setLocks] = useState(initialLocks);
+  const heldForGood = (block: BlockKey) => !isAdmin && locks.includes(block);
   const [asking, setAsking] = useState<BlockKey | null>(null);
   const [askError, setAskError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -112,7 +117,8 @@ export function ProfileSettings({
 
   function toggleList(field: Exclude<ListField, "denylist" | "allowlist">, id: string) {
     // Locked categories (e.g. porn) can never be removed.
-    if (field === "categories" && isLockedCategory(id)) return;
+    if (field === "categories" && (isLockedCategory(id) || heldForGood(`category:${id}`))) return;
+    if (field === "services" && (isAlwaysBlockedApp(id) || heldForGood(`app:${id}`))) return;
     if (s[field].includes(id)) {
       if (field === "categories" && mustWait(`category:${id}`)) return;
       if (field === "services" && mustWait(`app:${id}`)) return;
@@ -148,11 +154,14 @@ export function ProfileSettings({
   function save(): Promise<boolean> {
     return new Promise((resolve) => {
       startTransition(async () => {
-        const res = await saveNextDnsSettings(nextDnsId, s).catch((): { ok: boolean; settings?: EditableSettings } => ({ ok: false }));
+        // Only the locks this page showed and that were switched off on it.
+        const opened = isAdmin ? locks.filter((b) => !blockKeys(s).has(b)) : [];
+        const res = await saveNextDnsSettings(nextDnsId, s, opened).catch((): { ok: boolean; settings?: EditableSettings } => ({ ok: false }));
         setFailed(!res.ok);
         if (res.ok) {
           const now = res.settings ?? s;
           setSaved(now);
+          setLocks((prev) => prev.filter((b) => !opened.includes(b)));
           setLiveSites((prev) => prev.filter((d) => now.allowlist.includes(d)));
           if (res.settings) {
             // The server put back blocks this page no longer had on.
@@ -172,6 +181,9 @@ export function ProfileSettings({
   /** What sits beside an item: a standing request first, then "not saved yet". */
   function markOf(changeKey: string, block?: BlockKey): Mark {
     const wait = block && waits.find((w) => w.block === block);
+    if (block && locks.includes(block)) {
+      return { tone: "wait", text: isAdmin ? "قفله صاحب الحماية نهائيًا" : "مقفول نهائيًا" };
+    }
     if (wait) return { tone: "wait", text: wait.leftMs > 0 ? `باقي ${formatWait(wait.leftMs)}` : "انتهت المدة" };
     return changed.has(changeKey) ? { tone: "info", text: "لم يُحفظ" } : undefined;
   }
@@ -215,6 +227,17 @@ export function ProfileSettings({
           </span>
         </p>
 
+        {locks.length > 0 && (
+          <p className="flex items-start gap-2.5 rounded-2xl bg-brand-50 px-4 py-3 text-sm leading-6 text-brand-800">
+            <Lock className="mt-0.5 size-4.5 shrink-0 text-brand-500" />
+            <span>
+              {isAdmin
+                ? "ما عليه «قفله صاحب الحماية نهائيًا» لا يستطيع هو إيقافه. لو أوقفته هنا وحفظت، يُفتح القفل."
+                : "ما قفلته نهائيًا من التطبيق لا يتوقف من هنا. لو احتجت فتحه، راسلنا من «تواصل معنا» في التطبيق."}
+            </span>
+          </p>
+        )}
+
         {waits.length > 0 && <Waiting waits={waits} onOpen={ask} />}
 
         <TabBar tab={tab} onTab={setTab} marked={new Set(changes.map((c) => c.tab))} />
@@ -233,7 +256,7 @@ export function ProfileSettings({
                       onWord="محجوب"
                       offWord="مسموح"
                       onToggle={() => toggleList("categories", o.id)}
-                      locked={isLockedCategory(o.id)}
+                      locked={isLockedCategory(o.id) || heldForGood(`category:${o.id}`)}
                       mark={markOf(`categories:${o.id}`, `category:${o.id}`)}
                     />
                   ))}
@@ -256,6 +279,7 @@ export function ProfileSettings({
               categories={s.categories}
               onToggle={(id) => toggleList("services", id)}
               markOf={(id) => markOf(`services:${id}`, `app:${id}`)}
+              isLocked={(id) => isAlwaysBlockedApp(id) || heldForGood(`app:${id}`)}
             />
           )}
 
@@ -267,6 +291,7 @@ export function ProfileSettings({
                   items={s.denylist}
                   onAdd={(d) => addSite("denylist", d)}
                   onRemove={(d) => removeSite("denylist", d)}
+                  isLocked={(d) => heldForGood(`site:${d}`)}
                   mark={(d) => markOf(`denylist:${d}`, `site:${d}`)}
                   empty="لم تضف أي موقع. ما اخترته في «المحتوى» و«التطبيقات» محجوب من غير أن تكتبه هنا."
                 />
@@ -475,6 +500,7 @@ function Apps({
   categories,
   onToggle,
   markOf,
+  isLocked,
 }: {
   selected: string[];
   saved: string[];
@@ -482,6 +508,7 @@ function Apps({
   categories: string[];
   onToggle: (id: string) => void;
   markOf: (id: string) => Mark;
+  isLocked: (id: string) => boolean;
 }) {
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
@@ -538,7 +565,12 @@ function Apps({
               <SwitchRow
                 key={o.id}
                 title={o.label}
-                desc={kind && (on ? `ومحجوب أيضًا ضمن «${kind}»` : `محجوب ضمن «${kind}»`)}
+                locked={isLocked(o.id)}
+                desc={
+                  isAlwaysBlockedApp(o.id)
+                    ? "محجوب للجميع، لأنه يعرض محتوى إباحيًا."
+                    : kind && (on ? `ومحجوب أيضًا ضمن «${kind}»` : `محجوب ضمن «${kind}»`)
+                }
                 logo={o.img}
                 ltr
                 on={on || Boolean(kind)}

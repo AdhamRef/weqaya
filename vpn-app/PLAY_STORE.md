@@ -7,7 +7,7 @@ Re-check this file whenever a permission or data flow changes.
 
 | | Website (`web`) | Google Play (`play`) |
 |---|---|---|
-| Filtering, in-app lock, 3-day wait on blocks | yes | yes |
+| Filtering, in-app lock, 3-day wait on blocks, locking a block for good | yes | yes |
 | Device admin (blocks uninstalling) | yes | **not in the build** |
 | Guard (leaves the Settings pages that stop protection) | yes | **not in the build** |
 | VPN disconnected in Settings | comes back by itself | stays off, with a notification |
@@ -78,8 +78,8 @@ Collected (all encrypted in transit, none sold, none used for ads):
   (share sheet). Optional.
 - **Device or other IDs** — an app-generated device id for the dashboard's device
   list. App functionality.
-- Device model, manufacturer, Android version, battery-optimisation state (sent with
-  the heartbeat) → "Device or other IDs"/"App info" as Play's form words it.
+- Device name (as set in the phone's settings), model, manufacturer, Android version,
+  battery-optimisation state (sent when the app opens and with the heartbeat) → "Device or other IDs"/"App info" as Play's form words it.
 - **Data deletion:** users can request deletion in the app (Settings → حذف الحساب)
   and at **https://www.weekaya.com/account/delete**. The user gives a reason, an
   admin approves it from `/admin/reviews`, and everything is erased. Answer these

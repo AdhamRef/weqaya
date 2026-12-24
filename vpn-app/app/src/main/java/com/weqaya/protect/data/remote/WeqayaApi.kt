@@ -75,6 +75,17 @@ data class HeartbeatRequest(
     val androidVersion: String,
     val manufacturer: String,
     val model: String,
+    val name: String?,
+)
+
+/** Which phone this is, before any protection runs on it. */
+@Serializable
+data class DeviceRequest(
+    val deviceId: String,
+    val androidVersion: String,
+    val manufacturer: String,
+    val model: String,
+    val name: String?,
 )
 
 @Serializable
@@ -98,13 +109,45 @@ data class ProtectionStoppedRequest(
     val androidVersion: String,
     val manufacturer: String,
     val model: String,
+    val name: String?,
 )
 
 @Serializable
-data class SettingsResponse(val name: String? = null, val settings: ProfileSettings)
+data class SettingsResponse(
+    val name: String? = null,
+    val settings: ProfileSettings,
+    /** `kind:id`, e.g. "app:tiktok". */
+    val locks: List<String> = emptyList(),
+    /** Missing means a server older than this app: assume it waits. */
+    val held: Boolean = true,
+    val waits: List<WaitDto> = emptyList(),
+)
 
 @Serializable
-data class SaveSettingsRequest(val settings: ProfileSettings)
+data class WaitDto(val block: String, val leftMs: Long)
+
+@Serializable
+data class BlockStepBody(val block: String, val step: String)
+
+@Serializable
+data class BlockStepResponse(val off: Boolean = false, val tooEarly: Boolean = false, val waits: List<WaitDto>? = null)
+
+/** What was really saved, when it isn't what was sent. */
+@Serializable
+data class SaveSettingsResponse(val settings: ProfileSettings? = null)
+
+@Serializable
+data class LocksBody(val blocks: List<String>)
+
+@Serializable
+data class LocksResponse(val locks: List<String> = emptyList())
+
+@Serializable
+data class SaveSettingsRequest(
+    val settings: ProfileSettings,
+    /** This version knows a save never drops a saved block. No default, or it wouldn't be sent. */
+    val keeps: Boolean,
+)
 
 @Serializable
 data class GuidesResponse(val guides: List<SetupGuide> = emptyList())
@@ -154,7 +197,7 @@ data class ReplyPeekResponse(val replyAtMs: Long? = null)
 
 /** [id] is ours, and stays the same on a retry, so nothing is sent twice. */
 @Serializable
-data class SendMessageRequest(val id: String, val topic: String, val text: String)
+data class SendMessageRequest(val id: String, val topic: String, val text: String, val deviceId: String)
 
 /** Who is offering comes from the token. */
 @Serializable
@@ -189,10 +232,19 @@ interface WeqayaApi {
     suspend fun saveSettings(
         @Path("id") id: String,
         @Body body: SaveSettingsRequest,
-    ): Response<Unit>
+    ): Response<SaveSettingsResponse>
+
+    @POST("api/mobile/profiles/{id}/blocks")
+    suspend fun changeBlock(@Path("id") id: String, @Body body: BlockStepBody): Response<BlockStepResponse>
+
+    @POST("api/mobile/profiles/{id}/locks")
+    suspend fun lockBlocks(@Path("id") id: String, @Body body: LocksBody): Response<LocksResponse>
 
     @GET("api/mobile/profiles/{id}/guides")
     suspend fun guides(@Path("id") id: String): Response<GuidesResponse>
+
+    @POST("api/mobile/device")
+    suspend fun device(@Body body: DeviceRequest): Response<Unit>
 
     @POST("api/mobile/heartbeat")
     suspend fun heartbeat(@Body body: HeartbeatRequest): Response<HeartbeatResponse>

@@ -6,6 +6,8 @@
  * Ids match NextDNS API ids exactly (see https://nextdns.github.io/api/).
  */
 
+import { ALWAYS_BLOCKED_APPS, ALWAYS_BLOCKED_SITES } from "@/lib/nextdns";
+
 export interface NextDnsOption {
   id: string;
   label: string;
@@ -218,6 +220,7 @@ export function enforceLockedSettings<T extends Partial<EditableSettings>>(
   return {
     ...s,
     categories,
+    services: [...new Set([...(s.services ?? []), ...ALWAYS_BLOCKED_APPS])],
     security,
     // Only the LOCKED_CONTROLS are forced. YouTube restricted mode is the
     // parent's choice — forcing it here silently reverted every "off" save.
@@ -269,7 +272,7 @@ export function parseProfile(raw: unknown): EditableSettings {
     natives: ids(privacy.natives),
     disguisedTrackers: privacy.disguisedTrackers === true,
     allowAffiliate: privacy.allowAffiliate === true,
-    denylist: activeIds(p.denylist),
+    denylist: activeIds(p.denylist).filter((d) => !ALWAYS_BLOCKED_SITES.includes(d)),
     allowlist: activeIds(p.allowlist),
   };
 }

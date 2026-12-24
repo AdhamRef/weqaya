@@ -35,7 +35,7 @@
     <string name="q_block_subtitle">اخترنا لك الأنسب، وتقدر تغيّره الآن أو بعدين.</string>
     <!-- The recommendation, said out loud: we already picked something safe. -->
 
-    <string name="q_apps_title">هل تريد حجب تطبيقات؟</string>
+    <string name="q_apps_title">هل تحجب تطبيقات أخرى؟</string>
     <string name="q_apps_subtitle">اضغط على التطبيق لحجبه، أو تخطَّ الخطوة.</string>
     <string name="q_apps_show_more">عرض تطبيقات أكثر</string>
     <string name="q_apps_show_less">عرض أقل</string>
@@ -120,7 +120,7 @@
     <string name="recustomize_denylist">مواقع تحجبها دائمًا</string>
     <string name="recustomize_denylist_desc">اكتب اسم الموقع، مثل: example.com</string>
     <string name="recustomize_allowlist">مواقع تسمح بها دائمًا</string>
-    <string name="recustomize_allowlist_desc">مواقع تثق بها تبقى مفتوحة. الموقع الجديد يُفعَّل بعد ٢٤ ساعة.</string>
+    <string name="recustomize_allowlist_desc">تبقى مفتوحة حتى لو كانت ضمن محتوى محجوب.</string>
     <string name="recustomize_recommended">موصى به</string>
 
     <!-- ── The commitment: on from the start, not an option to find. ── -->
@@ -258,7 +258,7 @@
     <string name="strength_full">حمايتك في أقوى حالاتها</string>
     <string name="step_on">تشغيل الحماية</string>
     <string name="step_admin">امنع حذف التطبيق</string>
-    <string name="step_admin_sub">يمنع حذف Weekaya في لحظة ضعف.</string>
+    <string name="step_admin_sub">أهم خطوة: تمنع حذف Weekaya في لحظة ضعف.</string>
     <string name="step_guard">شغّل حارس الحماية</string>
     <string name="step_guard_sub">يمنع إيقاف الحماية من الإعدادات.</string>
     <string name="step_battery">اسمح لها بالعمل في الخلفية</string>
@@ -366,7 +366,7 @@
     <string name="trust_names_only">أسماء المواقع فقط، لا محتواها، تُسجَّل لدى مزوّد الحجب، ويراها صاحب الحساب في التقارير.</string>
     <string name="trust_no_selling">لا نبيع بياناتك ولا نشاركها مع أي معلن.</string>
     <string name="brand_wordmark">وقاية</string>
-    <string name="q_apps_skip">تخطَّ، لا أريد حجب تطبيقات</string>
+    <string name="q_apps_skip">تخطَّ، لا أريد حجب غيرها</string>
     <string name="q_extra_title">حماية إضافية</string>
     <string name="q_summary">سنحجب لك %1$s</string>
     <string name="q_summary_apps">و%1$s</string>
@@ -391,6 +391,16 @@
     <string name="blocking_tab_apps">التطبيقات</string>
     <string name="blocking_tab_sites">المواقع</string>
     <string name="blocking_tab_safety">الأمان</string>
+    <string name="blocking_tab_ads">الإعلانات</string>
+    <string name="recustomize_more_security">حماية إضافية (%1$d من %2$d مفعّلة)</string>
+    <string name="ads_title">حجب الإعلانات والتتبّع</string>
+    <string name="ads_desc">اختياري. اختيار واحد يكفي، والأول يناسب معظم الناس.</string>
+    <string name="ads_disguised">حجب المتتبّعات المتخفّية</string>
+    <string name="ads_disguised_desc">يمنع المتتبّعات التي تتنكّر كأنها جزء من الموقع نفسه.</string>
+    <string name="ads_affiliate">السماح بروابط الإحالة</string>
+    <string name="ads_affiliate_desc">تبقى روابط العروض والتسويق بالعمولة تعمل.</string>
+    <string name="ads_makers">تتبّع الشركات المصنّعة</string>
+    <string name="ads_makers_desc">يمنع الجهاز من إرسال بيانات استخدامه إلى الشركة. شغّل ما يخص أجهزتك.</string>
     <string name="recustomize_leave_title">تحفظ التغييرات أولًا؟</string>
     <string name="recustomize_leave_body">لو خرجت الآن لن تُطبَّق تغييراتك.</string>
     <string name="recustomize_discard">خروج بدون حفظ</string>
@@ -495,7 +505,7 @@
     <!-- Switching one block off while protection is locked. -->
     <string name="off_request_title">إيقاف «%1$s»؟</string>
     <string name="off_request_title_block">إلغاء حجب «%1$s»؟</string>
-    <string name="off_request_body">لن يتغيّر شيء قبل ٣ أيام. بعدها ارجع هنا لتأكيد الإيقاف. تقدر تلغي الطلب في أي وقت.</string>
+    <string name="off_request_body">لن يتغيّر شيء قبل ٣ أيام. بعدها ارجع هنا خلال ٣ أيام لتأكيد الإيقاف. تقدر تلغي الطلب في أي وقت.</string>
     <string name="off_pending_title">طلبت إيقاف «%1$s»</string>
     <string name="off_ready_body">يمكنك إيقاف «%1$s» الآن، أو الاستمرار.</string>
     <string name="off_now">إيقاف الآن</string>
@@ -528,7 +538,7 @@
     <string name="guard_try_title">اضغط المفتاح الرمادي</string>
     <string name="guard_try_why">لن يعمل من أول مرة، وهذا طبيعي. الضغطة تُظهر لك خيار فتحه.</string>
     <string name="guard_allow_title">افتح القفل</string>
-    <string name="guard_allow_why">أندرويد يقفل هذا المفتاح لأي تطبيق من خارج المتجر. افتحه مرة واحدة فقط.</string>
+    <string name="guard_allow_why">أندرويد يقفل هذا الإعداد لأي تطبيق من خارج المتجر. افتحه مرة واحدة فقط.</string>
     <string name="guard_usage_title">شغّل المفتاح الأول</string>
     <string name="guard_usage_why">ليعرف الحارس متى تُفتح صفحة إيقاف الحماية.</string>
     <string name="guard_overlay_title">شغّل المفتاح الأخير</string>
@@ -588,6 +598,8 @@
     <string name="tap_autostart">ابحث عن Weekaya وشغّل المفتاح بجانبه</string>
     <string name="mock_agree">موافق</string>
     <string name="home_status_bypassed">الحجب لا يعمل الآن</string>
+    <string name="home_status_other">حماية أخرى تعمل الآن</string>
+    <string name="home_hint_other">موبايلك لا يتبع ما حجبته هنا. الحل بالأسفل.</string>
     <string name="home_hint_bypassed">إعداد آخر في موبايلك يتجاوزه. الحل بالأسفل.</string>
 
     <!-- ── Asking to stop protection or delete the account ── -->
@@ -634,4 +646,35 @@
     <string name="notif_message_title">رسالة من فريق وقاية</string>
     <string name="notif_deleted_title">تم حذف حسابك</string>
     <string name="notif_deleted_text">توقفت الحماية، ويمكنك الآن حذف التطبيق.</string>
+    <!-- Essential setup steps -->
+    <string name="step_essential">خطوة أساسية</string>
+    <string name="strength_title_exposed">أغلق باب الرجوع</string>
+    <string name="strength_exposed_sub">الحماية تعمل، لكن يمكن حذفها أو إيقافها في لحظة ضعف.</string>
+    <string name="flow_later">لاحقًا</string>
+    <string name="admin_restricted">ظهر «إعداد مقيّد»؟</string>
+    <string name="finish_exposed_body">باقي خطوة أساسية. بدونها يمكن إيقاف الحماية في لحظة ضعف.</string>
+    <string name="notif_setup_title">حمايتك لم تُقفل بعد</string>
+    <string name="notif_setup_text">ما زال يمكن حذفها أو إيقافها. افتح التطبيق وأكمل الخطوات الأساسية.</string>
+
+    <!-- Apps that are blocked for everyone -->
+    <string name="apps_always_title">محجوبة دائمًا</string>
+    <string name="apps_always_body">%1$s، ومواقع مشابهة. تعرض محتوى إباحيًا، فلا تُفتح.</string>
+
+    <!-- Locking a block for good -->
+    <string name="lock_title">القفل النهائي</string>
+    <string name="lock_sub">اقفل ما حجبته، فلا تستطيع فتحه بعد ذلك.</string>
+    <string name="lock_count">مقفول نهائيًا: %1$s</string>
+    <string name="lock_choose">اختر ما تقفله</string>
+    <string name="lock_after_save">اقفل ما حجبته نهائيًا</string>
+    <string name="lock_instead">اقفله نهائيًا بدل ذلك</string>
+    <string name="lock_note">مقفول نهائيًا</string>
+    <string name="lock_sheet_title">ماذا تقفل نهائيًا؟</string>
+    <string name="lock_sheet_body">اختر ما لا تريد الرجوع إليه أبدًا.</string>
+    <string name="lock_warning">لا رجوع بعد القفل: لا من التطبيق ولا من الموقع، ولا بعد ٣ أيام. لو احتجته لسبب حقيقي، تراسلنا ونراجعه.</string>
+    <string name="lock_understood">أفهم أني لن أستطيع فتحه بنفسي</string>
+    <string name="lock_confirm">اقفل نهائيًا</string>
+    <string name="lock_failed">لم نتأكد من القفل. راجع اتصالك بالإنترنت وحاول مرة أخرى.</string>
+    <string name="lock_held_title">«%1$s» مقفول نهائيًا</string>
+    <string name="lock_held_body">أنت قفلته حتى لا ترجع إليه في لحظة ضعف. لو تحتاجه لسبب حقيقي، اكتب لنا ونراجعه معك.</string>
+    <string name="lock_ask_draft">قفلت %1$s نهائيًا وأحتاج فتحه. السبب: </string>
 </resources>

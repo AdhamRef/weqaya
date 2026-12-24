@@ -126,8 +126,17 @@ fun SetupFlowScreen(state: HomeUiState, flow: SetupFlow, actions: SetupActions, 
             }
         }
         AnimatedContent(
-            // Guard is four trips to Settings; each is its own page.
-            targetState = Triple(flow.step, state.guardStep.takeIf { flow.step == StepId.Guard }, done),
+            // Guard is up to four trips to Settings, and the admin sometimes two; each
+            // is its own page.
+            targetState = Triple(
+                flow.step,
+                when (flow.step) {
+                    StepId.Guard -> state.guardStep
+                    StepId.Admin -> GuardStep.AllowRestricted.takeIf { state.adminBlocked }
+                    else -> null
+                },
+                done,
+            ),
             transitionSpec = {
                 (fadeIn(tween(240)) + slideInHorizontally(tween(240)) { -it / 8 }) togetherWith fadeOut(tween(120))
             },
@@ -152,7 +161,8 @@ private fun StepPage(
     actions: SetupActions,
     confirmAlwaysOn: Boolean,
 ) {
-    val guide = guideFor(step, guardStep, state.vendor)
+    val adminBlocked = step == StepId.Admin && state.adminBlocked
+    val guide = guideFor(step, guardStep, state.vendor, adminBlocked)
     // Settings no app can read back: ask, never assume.
     val ask = flow.opened && (step == StepId.Vendor || (step == StepId.AlwaysOn && confirmAlwaysOn))
 
@@ -160,7 +170,12 @@ private fun StepPage(
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Gutter).padding(top = 14.dp, bottom = 20.dp),
         ) {
-            if (step == StepId.Guard) GuardProgress(guardStep, state.guardRestricted)
+            if (step == StepId.Guard) {
+                GuardProgress(guardStep, state.guardRestricted)
+            } else if (step.essential) {
+                Text(stringResource(R.string.step_essential), style = MaterialTheme.typography.labelMedium, color = Gold800)
+                Spacer(Modifier.height(4.dp))
+            }
             Text(
                 stringResource(guide.title),
                 style = MaterialTheme.typography.headlineMedium,
@@ -220,12 +235,23 @@ private fun StepPage(
                 GradientButton(stringResource(guide.button), actions.onOpen)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     when {
+                        step == StepId.Admin && flow.missed && state.canBeRestricted && !adminBlocked ->
+                            QuietButton(stringResource(R.string.admin_restricted), actions.onGreyed, Modifier.weight(1f))
                         step == StepId.Guard && guardStep == GuardStep.AllowRestricted ->
                             QuietButton(stringResource(R.string.guard_no_option), actions.onTrySwitch, Modifier.weight(1f))
                         step == StepId.Guard && guardStep != GuardStep.TrySwitch && state.canBeRestricted ->
                             QuietButton(stringResource(R.string.guard_greyed), actions.onGreyed, Modifier.weight(1f))
                     }
-                    QuietButton(stringResource(R.string.flow_skip), actions.onNext, Modifier.weight(1f), color = Ink600)
+                    // Not offered up front on an essential step, only once it was tried: some
+                    // phones can't do one, and nobody may be stuck on a page.
+                    if (!step.essential || flow.missed || adminBlocked) {
+                        QuietButton(
+                            stringResource(if (step.essential) R.string.flow_later else R.string.flow_skip),
+                            actions.onNext,
+                            Modifier.weight(1f),
+                            color = Ink600,
+                        )
+                    }
                 }
             }
         }
@@ -277,11 +303,11 @@ private fun Finish(state: HomeUiState, actions: SetupActions) {
     val steps = state.steps().toMap()
     val stays = listOf(StepId.Battery, StepId.Vendor, StepId.AlwaysOn).all { steps[it] != false }
     val results = buildList {
-        add(R.string.result_stays to stays)
         if (BuildConfig.HARD_LOCK) {
             add(R.string.result_no_delete to state.adminActive)
             add(R.string.result_no_stop to state.guardEnabled)
         }
+        add(R.string.result_stays to stays)
     }
     val all = steps.values.all { it }
     Column(Modifier.fillMaxSize().padding(horizontal = Gutter)) {
@@ -300,7 +326,7 @@ private fun Finish(state: HomeUiState, actions: SetupActions) {
             )
             if (!all) {
                 Text(
-                    stringResource(R.string.finish_partial_body),
+                    stringResource(if (state.exposed) R.string.finish_exposed_body else R.string.finish_partial_body),
                     style = MaterialTheme.typography.bodyLarge,
                     color = Ink600,
                     textAlign = TextAlign.Center,

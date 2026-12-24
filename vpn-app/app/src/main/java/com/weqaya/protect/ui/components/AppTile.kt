@@ -57,6 +57,8 @@ import com.weqaya.protect.R
 import com.weqaya.protect.ui.questionnaire.normalizeDomain
 import com.weqaya.protect.ui.theme.Alert50
 import com.weqaya.protect.ui.theme.Alert500
+import com.weqaya.protect.ui.questionnaire.ALWAYS_BLOCKED_APPS
+import com.weqaya.protect.ui.questionnaire.QUESTIONNAIRE_APPS
 import com.weqaya.protect.ui.theme.Alert700
 import com.weqaya.protect.ui.theme.Brand50
 import com.weqaya.protect.ui.theme.Brand500
@@ -140,6 +142,18 @@ fun AppTile(
     }
 }
 
+/** The apps nobody has to decide about, said once instead of as tiles that can't be tapped. */
+@Composable
+fun AlwaysBlockedNote() {
+    val names = QUESTIONNAIRE_APPS.filter { it.id in ALWAYS_BLOCKED_APPS }.joinToString("، ") { "\u2068${it.label}\u2069" }
+    Notice(
+        title = stringResource(R.string.apps_always_title),
+        text = stringResource(R.string.apps_always_body, names),
+        icon = Icons.Rounded.Lock,
+        tone = NoticeTone.Good,
+    )
+}
+
 /** Three equal columns; short last rows keep their column width. */
 @Composable
 fun <T> TileGrid(items: List<T>, columns: Int = 3, tile: @Composable (T, Modifier) -> Unit) {
@@ -204,12 +218,12 @@ fun SwitchRow(
     }
 }
 
-/** Type a site, add it, see it listed. Says so when the text isn't a site name. */
+/** Type a site, add it, see it listed. Without [onAdd], only the list. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DomainEditor(
     items: List<String>,
-    onAdd: (String) -> Unit,
+    onAdd: ((String) -> Unit)?,
     onRemove: (String) -> Unit,
     note: @Composable (String) -> String? = { null },
 ) {
@@ -219,11 +233,11 @@ fun DomainEditor(
         if (normalizeDomain(value) == null) {
             invalid = value.isNotBlank()
         } else {
-            onAdd(value)
+            onAdd?.invoke(value)
             value = ""
         }
     }
-    OutlinedTextField(
+    if (onAdd != null) OutlinedTextField(
         value = value,
         onValueChange = { value = it; invalid = false },
         singleLine = true,
@@ -242,7 +256,7 @@ fun DomainEditor(
         modifier = Modifier.fillMaxWidth(),
     )
     if (items.isNotEmpty()) {
-        Spacer(Modifier.height(12.dp))
+        if (onAdd != null) Spacer(Modifier.height(12.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

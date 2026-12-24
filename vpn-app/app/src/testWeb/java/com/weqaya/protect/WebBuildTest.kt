@@ -8,9 +8,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WebBuildTest {
-    @Test fun `the full lock is on, with the guard set up before the admin`() {
+    @Test fun `the full lock is on, and what closes the ways out comes first`() {
         assertTrue(BuildConfig.HARD_LOCK)
         val steps = HomeUiState().steps().map { it.first }
-        assertEquals(listOf(StepId.Guard, StepId.Admin), steps.takeLast(2))
+        assertEquals(listOf(StepId.Admin, StepId.Guard), steps.take(2))
     }
 }

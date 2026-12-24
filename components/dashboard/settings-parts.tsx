@@ -129,6 +129,7 @@ export function SiteList({
   onAdd,
   onRemove,
   mark,
+  isLocked,
   empty,
 }: {
   label: string;
@@ -137,6 +138,8 @@ export function SiteList({
   onAdd?: (site: string) => void;
   onRemove: (site: string) => void;
   mark: (site: string) => Mark;
+  /** Can't be removed here. */
+  isLocked?: (site: string) => boolean;
   empty: string;
 }) {
   const id = useId();
@@ -201,15 +204,19 @@ export function SiteList({
                   </bdi>
                   {m && <Pill tone={m.tone}>{m.text}</Pill>}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => onRemove(site)}
-                  aria-label={`إزالة ${site}`}
-                  title="إزالة"
-                  className={cn(iconBtn, "border-transparent! bg-transparent text-ink-500")}
-                >
-                  <X className="size-5" />
-                </button>
+                {isLocked?.(site) ? (
+                  <Lock aria-hidden className="m-3 size-4 shrink-0 text-ink-600" />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onRemove(site)}
+                    aria-label={`إزالة ${site}`}
+                    title="إزالة"
+                    className={cn(iconBtn, "border-transparent! bg-transparent text-ink-500")}
+                  >
+                    <X className="size-5" />
+                  </button>
+                )}
               </li>
             );
           })}

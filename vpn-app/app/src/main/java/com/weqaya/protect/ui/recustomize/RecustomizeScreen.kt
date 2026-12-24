@@ -5,7 +5,9 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -53,10 +56,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalContext
 import com.weqaya.protect.R
 import com.weqaya.protect.domain.model.BlockItem
 import com.weqaya.protect.domain.model.BlockItem.Kind
 import com.weqaya.protect.domain.model.ProfileSettings
+import com.weqaya.protect.ui.components.AlwaysBlockedNote
 import com.weqaya.protect.ui.components.AppSheet
 import com.weqaya.protect.ui.components.AppTile
 import com.weqaya.protect.ui.components.ConfirmContent
@@ -76,6 +81,7 @@ import com.weqaya.protect.ui.components.SheetTitle
 import com.weqaya.protect.ui.components.SwitchRow
 import com.weqaya.protect.ui.components.TileGrid
 import com.weqaya.protect.ui.components.WeqayaCard
+import com.weqaya.protect.ui.questionnaire.ALWAYS_BLOCKED_APPS
 import com.weqaya.protect.ui.questionnaire.QUESTIONNAIRE_APPS
 import com.weqaya.protect.ui.questionnaire.appsCoveredBy
 import com.weqaya.protect.ui.theme.Brand500
@@ -84,13 +90,15 @@ import com.weqaya.protect.ui.theme.Ink200
 import com.weqaya.protect.ui.theme.Ink600
 import com.weqaya.protect.ui.theme.Surface
 import com.weqaya.protect.util.formatDuration
+import com.weqaya.protect.util.rememberOnResume
 
-/** The editor in four short pages instead of one very long one. */
-enum class BlockingPage(val label: Int) {
-    Content(R.string.blocking_tab_content),
-    Apps(R.string.blocking_tab_apps),
-    Sites(R.string.blocking_tab_sites),
+/** The editor in five short pages instead of one very long one. */
+enum class BlockingPage(val label: Int, /** What can be locked for good here. */ val kind: Kind? = null) {
+    Content(R.string.blocking_tab_content, Kind.Category),
+    Apps(R.string.blocking_tab_apps, Kind.App),
+    Sites(R.string.blocking_tab_sites, Kind.Site),
     Safety(R.string.blocking_tab_safety),
+    Ads(R.string.blocking_tab_ads),
 }
 
 private const val FIRST_APPS = 12
@@ -114,6 +122,11 @@ data class BlockingActions(
     val onAllApps: () -> Unit = {},
     val onControl: (String, Boolean) -> Unit = { _, _ -> },
     val onSecurity: (String, Boolean) -> Unit = { _, _ -> },
+    val onAdvanced: () -> Unit = {},
+    val onBlocklist: (String, Boolean) -> Unit = { _, _ -> },
+    val onNative: (String, Boolean) -> Unit = { _, _ -> },
+    val onDisguised: (Boolean) -> Unit = {},
+    val onAffiliate: (Boolean) -> Unit = {},
     /** First argument: true for the always-allowed list. */
     val onAddDomain: (Boolean, String) -> Unit = { _, _ -> },
     val onRemoveDomain: (Boolean, String) -> Unit = { _, _ -> },
@@ -122,11 +135,23 @@ data class BlockingActions(
     val onRequestOff: () -> Unit = {},
     val onKeepBlock: () -> Unit = {},
     val onFinishOff: () -> Unit = {},
+    val onOpenLock: (Kind, BlockItem?) -> Unit = { _, _ -> },
+    val onChooseLock: (BlockItem) -> Unit = {},
+    val onUnderstand: (Boolean) -> Unit = {},
+    val onLock: () -> Unit = {},
+    /** Write to us about opening a locked block, by name. */
+    val onAskToOpen: (String) -> Unit = {},
 )
 
 @Composable
-fun RecustomizeScreen(onOpenContact: () -> Unit, viewModel: RecustomizeViewModel = hiltViewModel()) {
+fun RecustomizeScreen(
+    /** With a first line already written, or none. */
+    onOpenContact: (String?) -> Unit,
+    viewModel: RecustomizeViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    rememberOnResume { viewModel.refresh() }
     var leaving by rememberSaveable { mutableStateOf(false) }
     val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
@@ -141,18 +166,35 @@ fun RecustomizeScreen(onOpenContact: () -> Unit, viewModel: RecustomizeViewModel
         onAllApps = viewModel::toggleAllApps,
         onControl = viewModel::setControl,
         onSecurity = viewModel::toggleSecurity,
+        onAdvanced = viewModel::toggleAdvanced,
+        onBlocklist = viewModel::toggleBlocklist,
+        onNative = viewModel::toggleNative,
+        onDisguised = viewModel::setDisguisedTrackers,
+        onAffiliate = viewModel::setAllowAffiliate,
         onAddDomain = viewModel::addDomain,
         onRemoveDomain = viewModel::removeDomain,
         onSave = viewModel::save,
-        onSupport = onOpenContact,
+        onSupport = { onOpenContact(null) },
         onRequestOff = viewModel::requestOff,
         onKeepBlock = viewModel::keepBlock,
         onFinishOff = viewModel::finishOff,
+        onOpenLock = viewModel::openLock,
+        onChooseLock = viewModel::chooseLock,
+        onUnderstand = viewModel::understandLock,
+        onLock = viewModel::lockForGood,
+        onAskToOpen = { name ->
+            viewModel.closeAsk()
+            onOpenContact(context.getString(R.string.lock_ask_draft, name))
+        },
     )
     BlockingContent(state, actions)
 
     state.asking?.let { item ->
         AppSheet(onDismiss = viewModel::closeAsk) { SwitchOffContent(item, state, actions) }
+    }
+
+    state.locking?.let { lock ->
+        AppSheet(onDismiss = viewModel::closeLock) { LockContent(lock, state.lockable(lock.kind), actions, viewModel::closeLock) }
     }
 
     if (leaving) {
@@ -213,10 +255,11 @@ fun BlockingContent(state: RecustomizeUiState, actions: BlockingActions, initial
                             BlockingPage.Apps -> AppsPage(state, settings, actions)
                             BlockingPage.Sites -> SitesPage(state, settings, actions)
                             BlockingPage.Safety -> SafetyPage(state, settings, actions)
+                            BlockingPage.Ads -> AdsPage(settings, actions)
                         }
                     }
                 }
-                SaveBar(state, actions.onSave)
+                SaveBar(state, page.kind, actions)
             }
         }
     }
@@ -224,25 +267,30 @@ fun BlockingContent(state: RecustomizeUiState, actions: BlockingActions, initial
 
 @Composable
 private fun PageTabs(current: BlockingPage, onSelect: (BlockingPage) -> Unit) {
-    Row(
+    BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = Gutter)
+            .padding(horizontal = 12.dp)
             .clip(PillShape)
-            .background(Ink200.copy(alpha = 0.7f))
-            .padding(4.dp)
-            .selectableGroup(),
+            .background(Ink200.copy(alpha = 0.7f)),
     ) {
+        // Fills the row; with large text it slides instead of cutting a name short.
+        Row(
+            Modifier
+                .horizontalScroll(rememberScrollState())
+                .widthIn(min = maxWidth)
+                .padding(4.dp)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
         BlockingPage.entries.forEach { page ->
             val selected = page == current
             Box(
                 Modifier
-                    // The longest label gets the room it needs at large font sizes.
-                    .weight(if (page == BlockingPage.Apps) 1.3f else 1f)
                     .clip(PillShape)
                     .background(if (selected) Surface else Color.Transparent)
                     .selectable(selected, role = Role.Tab) { onSelect(page) }
-                    .padding(vertical = 11.dp),
+                    .padding(horizontal = 10.dp, vertical = 11.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -255,11 +303,13 @@ private fun PageTabs(current: BlockingPage, onSelect: (BlockingPage) -> Unit) {
                 )
             }
         }
+        }
     }
 }
 
 @Composable
 private fun ContentPage(state: RecustomizeUiState, settings: ProfileSettings, actions: BlockingActions) {
+    LockCard(Kind.Category, state, actions)
     WeqayaCard(padding = 0.dp) {
         CATEGORIES.forEach { c ->
             val locked = c.id in LOCKED_CATEGORIES
@@ -279,13 +329,17 @@ private fun ContentPage(state: RecustomizeUiState, settings: ProfileSettings, ac
 @Composable
 private fun AppsPage(state: RecustomizeUiState, settings: ProfileSettings, actions: BlockingActions) {
     val showAll = state.showAllApps
+    LockCard(Kind.App, state, actions)
+    AlwaysBlockedNote()
+    Spacer(Modifier.height(18.dp))
     Text(
         stringResource(R.string.recustomize_apps_desc),
         style = MaterialTheme.typography.bodyMedium,
         color = Ink600,
         modifier = Modifier.padding(start = 4.dp, bottom = 14.dp),
     )
-    val visible = APP_SERVICES.filterIndexed { i, app -> showAll || i < FIRST_APPS || app.id in settings.services }
+    val choosable = APP_SERVICES.filter { it.id !in ALWAYS_BLOCKED_APPS }
+    val visible = choosable.filterIndexed { i, app -> showAll || i < FIRST_APPS || app.id in settings.services }
     val covered = appsCoveredBy(settings.categories)
     if (covered.isNotEmpty()) {
         Notice(stringResource(R.string.recustomize_apps_covered), Icons.Rounded.Info)
@@ -302,12 +356,12 @@ private fun AppsPage(state: RecustomizeUiState, settings: ProfileSettings, actio
             { if (!inCategory) actions.onApp(app.id, !blocked) },
             modifier,
             // No room for the time left on a tile; the sheet it opens says it.
-            note = state.waitLeft(BlockItem(Kind.App, app.id))?.takeIf { !inCategory }?.let { left ->
+            note = if (BlockItem(Kind.App, app.id) in state.locks) stringResource(R.string.lock_note) else state.waitLeft(BlockItem(Kind.App, app.id))?.takeIf { !inCategory }?.let { left ->
                 stringResource(if (left > 0) R.string.off_tile_waiting else R.string.off_tile_ready)
             },
         )
     }
-    if (visible.size < APP_SERVICES.size || showAll) {
+    if (visible.size < choosable.size || showAll) {
         QuietButton(
             stringResource(if (showAll) R.string.recustomize_show_less else R.string.q_apps_show_more),
             actions.onAllApps,
@@ -318,6 +372,7 @@ private fun AppsPage(state: RecustomizeUiState, settings: ProfileSettings, actio
 
 @Composable
 private fun SitesPage(state: RecustomizeUiState, settings: ProfileSettings, actions: BlockingActions) {
+    LockCard(Kind.Site, state, actions)
     SectionTitle(stringResource(R.string.recustomize_denylist), desc = stringResource(R.string.recustomize_denylist_desc))
     DomainEditor(
         settings.denylist,
@@ -325,6 +380,12 @@ private fun SitesPage(state: RecustomizeUiState, settings: ProfileSettings, acti
         { actions.onRemoveDomain(false, it) },
         note = { offNote(state, BlockItem(Kind.Site, it)) },
     )
+
+    if (settings.allowlist.isNotEmpty()) {
+        Spacer(Modifier.height(30.dp))
+        SectionTitle(stringResource(R.string.recustomize_allowlist), desc = stringResource(R.string.recustomize_allowlist_desc))
+        DomainEditor(settings.allowlist, null, { actions.onRemoveDomain(true, it) })
+    }
 
     // Only support adds these, and the server ignores anyone else: an allowed site
     // overrides every block, which would make it a way around the lock.
@@ -352,8 +413,21 @@ private fun SafetyPage(state: RecustomizeUiState, settings: ProfileSettings, act
     }
     Spacer(Modifier.height(26.dp))
     SectionTitle(stringResource(R.string.recustomize_security), desc = stringResource(R.string.recustomize_security_desc))
+    SecurityRows(SECURITY.filterNot { it.advanced }, state, settings, actions)
+    val advanced = SECURITY.filter { it.advanced }
+    QuietButton(
+        if (state.showAdvanced) stringResource(R.string.recustomize_show_less)
+        else stringResource(R.string.recustomize_more_security, advanced.count { settings.security[it.id] == true }, advanced.size),
+        actions.onAdvanced,
+        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+    )
+    if (state.showAdvanced) SecurityRows(advanced, state, settings, actions)
+}
+
+@Composable
+private fun SecurityRows(options: List<SettingOption>, state: RecustomizeUiState, settings: ProfileSettings, actions: BlockingActions) {
     WeqayaCard(padding = 0.dp) {
-        SECURITY.filterNot { it.advanced }.forEach { o ->
+        options.forEach { o ->
             val locked = o.id in LOCKED_SECURITY
             SwitchRow(
                 title = o.label,
@@ -368,13 +442,49 @@ private fun SafetyPage(state: RecustomizeUiState, settings: ProfileSettings, act
     }
 }
 
-/** What a row says while a request to switch it off is pending. */
+/** Ads and tracking: comfort, not protection, so nothing here is locked or waits. */
 @Composable
-private fun offNote(state: RecustomizeUiState, item: BlockItem): String? = state.waitLeft(item)?.let { left ->
+private fun AdsPage(settings: ProfileSettings, actions: BlockingActions) {
+    SectionTitle(stringResource(R.string.ads_title), desc = stringResource(R.string.ads_desc))
+    WeqayaCard(padding = 0.dp) {
+        PRIVACY_BLOCKLISTS.forEach { o ->
+            SwitchRow(
+                title = o.label,
+                subtitle = o.description,
+                checked = o.id in settings.blocklists,
+                recommended = o.recommended,
+                onChange = { actions.onBlocklist(o.id, it) },
+            )
+        }
+        SwitchRow(
+            title = stringResource(R.string.ads_disguised),
+            subtitle = stringResource(R.string.ads_disguised_desc),
+            checked = settings.disguisedTrackers,
+            onChange = actions.onDisguised,
+        )
+        SwitchRow(
+            title = stringResource(R.string.ads_affiliate),
+            subtitle = stringResource(R.string.ads_affiliate_desc),
+            checked = settings.allowAffiliate,
+            onChange = actions.onAffiliate,
+        )
+    }
+    Spacer(Modifier.height(26.dp))
+    SectionTitle(stringResource(R.string.ads_makers), desc = stringResource(R.string.ads_makers_desc))
+    WeqayaCard(padding = 0.dp) {
+        PRIVACY_NATIVES.forEach { o ->
+            SwitchRow(title = o.label, checked = o.id in settings.natives, onChange = { actions.onNative(o.id, it) })
+        }
+    }
+}
+
+/** What a row says when it's locked for good, or while a request to switch it off is pending. */
+@Composable
+private fun offNote(state: RecustomizeUiState, item: BlockItem): String? = if (item in state.locks) stringResource(R.string.lock_note) else state.waitLeft(item)?.let { left ->
     if (left > 0) stringResource(R.string.off_waiting, formatDuration(left)) else stringResource(R.string.off_ready)
 }
 
-private fun labelOf(item: BlockItem): String = when (item.kind) {
+internal fun labelOf(item: BlockItem): String = when (item.kind) {
     Kind.Category -> CATEGORIES.firstOrNull { it.id == item.id }?.label
     Kind.App -> APP_SERVICES.firstOrNull { it.id == item.id }?.label
     Kind.Control -> CONTROLS.firstOrNull { it.key == item.id }?.label
@@ -390,15 +500,26 @@ fun SwitchOffContent(item: BlockItem, state: RecustomizeUiState, actions: Blocki
     val name = "\u2068${labelOf(item)}\u2069"
     val isBlock = item.kind != Kind.Control && item.kind != Kind.Security
     when {
-        left == null -> ConfirmContent(
-            title = stringResource(if (isBlock) R.string.off_request_title_block else R.string.off_request_title, name),
-            body = stringResource(R.string.off_request_body),
-            confirm = stringResource(R.string.stop_request_confirm),
-            cancel = stringResource(R.string.settings_stay),
-            onConfirm = actions.onRequestOff,
-            onCancel = actions.onKeepBlock,
-            busy = state.askBusy,
-        )
+        item in state.locks -> {
+            SheetTitle(stringResource(R.string.lock_held_title, name), stringResource(R.string.lock_held_body))
+            GradientButton(stringResource(R.string.settings_stay), actions.onKeepBlock)
+            QuietButton(stringResource(R.string.settings_support), { actions.onAskToOpen(name) }, Modifier.fillMaxWidth().padding(top = 6.dp))
+        }
+        left == null -> {
+            ConfirmContent(
+                title = stringResource(if (isBlock) R.string.off_request_title_block else R.string.off_request_title, name),
+                body = stringResource(R.string.off_request_body),
+                confirm = stringResource(R.string.stop_request_confirm),
+                cancel = stringResource(R.string.settings_stay),
+                onConfirm = actions.onRequestOff,
+                onCancel = actions.onKeepBlock,
+                busy = state.askBusy,
+            )
+            // Whoever opened this and thought again can close the door behind them.
+            if (item in state.lockable(item.kind)) {
+                QuietButton(stringResource(R.string.lock_instead), { actions.onOpenLock(item.kind, item) }, Modifier.fillMaxWidth())
+            }
+        }
         left > 0 -> {
             SheetTitle(stringResource(R.string.off_pending_title, name), stringResource(R.string.stop_pending, formatDuration(left)))
             GradientButton(stringResource(R.string.stop_cancel), actions.onKeepBlock, loading = state.askBusy)
@@ -420,7 +541,7 @@ fun SwitchOffContent(item: BlockItem, state: RecustomizeUiState, actions: Blocki
  * the end of a long page is one people never reach.
  */
 @Composable
-private fun SaveBar(state: RecustomizeUiState, onSave: () -> Unit) {
+private fun SaveBar(state: RecustomizeUiState, kind: Kind?, actions: BlockingActions) {
     AnimatedVisibility(state.dirty || state.saving || state.saved || state.saveFailed) {
         Column(
             Modifier
@@ -437,9 +558,13 @@ private fun SaveBar(state: RecustomizeUiState, onSave: () -> Unit) {
                 Text(stringResource(R.string.off_save_note), style = MaterialTheme.typography.bodyMedium, color = Ink600)
             }
             if (state.dirty || state.saving) {
-                GradientButton(stringResource(R.string.recustomize_save), onSave, loading = state.saving)
+                GradientButton(stringResource(R.string.recustomize_save), actions.onSave, loading = state.saving)
             } else if (state.saved) {
                 Notice(stringResource(R.string.recustomize_saved), Icons.Rounded.CheckCircle, tone = NoticeTone.Good)
+                // The resolve is fresh: the moment to make it last.
+                if (kind != null && state.lockable(kind).isNotEmpty()) {
+                    SecondaryButton(stringResource(R.string.lock_after_save), { actions.onOpenLock(kind, null) }, icon = Icons.Rounded.Lock)
+                }
             }
         }
     }

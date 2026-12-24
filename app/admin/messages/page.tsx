@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, Hourglass, MessagesSquare } from "lucide-react";
+import { ChevronLeft, Hourglass, MessagesSquare, Smartphone } from "lucide-react";
 import { DbNotice } from "@/components/admin/db-notice";
 import { Avatar, Empty, PageHeader, Panel, Pill, TabLinks } from "@/components/app-ui/kit";
 import { countThreadsWaiting, listThreads } from "@/lib/messages";
@@ -65,6 +65,12 @@ export default async function MessagesPage({
                       {r.fromTeam && <span className="font-bold text-ink-600">ردك: </span>}
                       {r.text}
                     </span>
+                    {r.device && (
+                      <span className="mt-1 flex items-center gap-1.5 text-sm text-ink-600">
+                        <Smartphone className="size-4 shrink-0" />
+                        <bdi className="min-w-0 truncate">{r.device}</bdi>
+                      </span>
+                    )}
                   </span>
                   <ChevronLeft className="mt-3 size-5 shrink-0 text-ink-400" />
                 </Link>

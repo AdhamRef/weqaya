@@ -9,13 +9,41 @@ data class BlockItem(val kind: Kind, val id: String) {
     enum class Kind { Category, App, Control, Security, Site }
 }
 
-/** A request to switch one block off, waiting out the same period as stopping protection. */
-@Serializable
+/** As the server writes it (`BlockKey` in lib/block-wait.ts). */
+val BlockItem.key: String get() = "${kind.name.lowercase()}:$id"
+
+/** Null for a kind this version doesn't know. */
+fun blockItemOf(key: String): BlockItem? {
+    val kind = BlockItem.Kind.entries.firstOrNull { key.startsWith("${it.name.lowercase()}:") } ?: return null
+    return BlockItem(kind, key.substringAfter(':'))
+}
+
+/** A profile's settings, and what the server says about switching its blocks off. */
+data class SavedSettings(
+    val settings: ProfileSettings,
+    /** Locked for good. */
+    val locks: Set<BlockItem> = emptySet(),
+    /** In use, on this phone or another: switching a saved block off waits. */
+    val held: Boolean = true,
+    val waits: List<PendingOff> = emptyList(),
+)
+
+/** A request to switch one block off. The server keeps it, and decides when it's over. */
 data class PendingOff(
-    val profileId: String,
     val item: BlockItem,
-    /** Server time, so moving the phone's date can't shorten the wait. */
-    val requestedAt: Long,
+    /** By this phone's clock, so for display only. */
+    val readyAt: Long,
+)
+
+/** The steps of switching a saved block off: ask, keep it after all, or confirm. */
+enum class OffStep { Request, Keep, Finish }
+
+/** Where the block stands after a step. */
+data class OffResult(
+    val off: Boolean,
+    val tooEarly: Boolean = false,
+    /** Null when the server didn't say. */
+    val waits: List<PendingOff>? = null,
 )
 
 fun ProfileSettings.blocks(item: BlockItem): Boolean = when (item.kind) {

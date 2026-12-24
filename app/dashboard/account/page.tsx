@@ -7,6 +7,7 @@ import { Avatar, Notice, PageHeader, Panel, PhoneText, Pill, btn, type Tone } fr
 import { cairoDate, personName, protectionOf } from "@/components/dashboard/safety";
 import { getCurrentUser } from "@/lib/auth";
 import { logoutUser } from "@/lib/auth-actions";
+import { deviceName } from "@/lib/device-stats";
 import { isProtectionLive } from "@/lib/devices";
 import { getDb } from "@/lib/prisma";
 import { nowMs, timeSince } from "@/lib/protection-status";
@@ -54,7 +55,7 @@ export default async function AccountPage() {
         ? { tone: "wait", label: "لا يصلنا خبر منه", text: seen ? `آخر تواصل ${seen}. افتح التطبيق على الموبايل لنتأكد.` : "افتح التطبيق على الموبايل لنتأكد." }
         : { tone: "wait", label: "الحماية متوقفة", text: [STOPPED[d.stoppedReason ?? ""], seen && `آخر تواصل ${seen}`].filter(Boolean).join("، ") };
     const protects = d.nextDnsId ? names.get(d.nextDnsId) : undefined;
-    return { id: d.id, model: [d.manufacturer && d.manufacturer[0].toUpperCase() + d.manufacturer.slice(1), d.model].filter(Boolean).join(" ") || "موبايل أندرويد", protects, ...state };
+    return { id: d.id, model: deviceName(d), protects, ...state };
   });
 
   const phone = account?.phone ?? user.phone;

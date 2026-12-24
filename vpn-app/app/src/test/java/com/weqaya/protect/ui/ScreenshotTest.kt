@@ -64,6 +64,8 @@ import com.weqaya.protect.ui.questionnaire.presetForAudience
 import com.weqaya.protect.ui.recustomize.BlockingActions
 import com.weqaya.protect.ui.recustomize.BlockingContent
 import com.weqaya.protect.ui.recustomize.BlockingPage
+import com.weqaya.protect.ui.recustomize.LockContent
+import com.weqaya.protect.ui.recustomize.Locking
 import com.weqaya.protect.ui.recustomize.RecustomizeUiState
 import com.weqaya.protect.ui.recustomize.SwitchOffContent
 import com.weqaya.protect.ui.settings.RequestForm
@@ -272,6 +274,12 @@ class ScreenshotTest {
 
     @Test fun flowAdmin() = flow("15-flow-admin", StepId.Admin)
 
+    @Test fun flowAdminBlocked() = flow("15-flow-admin-blocked", StepId.Admin, on.copy(adminBlocked = true, canBeRestricted = true))
+
+    @Test fun flowAdminMissed() = flow(
+        "15-flow-admin-missed", StepId.Admin, on.copy(canBeRestricted = true), SetupFlow(StepId.Admin, opened = true, missed = true),
+    )
+
     @Test fun flowGuardTry() = flow("16-guard-1-try", StepId.Guard, restricted.copy(guardStep = GuardStep.TrySwitch))
 
     @Test fun flowGuardAllow() = flow("16-guard-2-allow", StepId.Guard, restricted.copy(guardStep = GuardStep.AllowRestricted))
@@ -312,6 +320,11 @@ class ScreenshotTest {
         WithNav(Tab.Home) { HomeContent(on.copy(dnsBypass = "dns.adguard.com"), HomeActions()) }
     }
 
+    @Test @Config(qualifiers = "+h1000dp")
+    fun homeOtherProtection() = shot("14-home-other") {
+        WithNav(Tab.Home) { HomeContent(on.copy(dnsBypass = "abc123.dns.nextdns.io", dnsBypassProfile = "حماية البيت"), HomeActions()) }
+    }
+
     @Test @Config(qualifiers = "+h950dp")
     fun blockingContent() = shot("17-blocking") { WithNav(Tab.Blocking) { BlockingContent(blocking, BlockingActions()) } }
 
@@ -330,9 +343,30 @@ class ScreenshotTest {
         WithNav(Tab.Blocking) { BlockingContent(blocking, BlockingActions(), BlockingPage.Apps) }
     }
 
+    private val held = blocking.copy(
+        locks = setOf(BlockItem(BlockItem.Kind.App, "tiktok"), BlockItem(BlockItem.Kind.Category, "gambling"), BlockItem(BlockItem.Kind.Site, "example.com")),
+    )
+
+    @Test @Config(qualifiers = "+h1100dp")
+    fun blockingAppsLocked() = shot("36-lock-apps") { WithNav(Tab.Blocking) { BlockingContent(held.copy(saved = true), BlockingActions(), BlockingPage.Apps) } }
+
+    @Test fun blockingContentLocked() = shot("36-lock-content") { WithNav(Tab.Blocking) { BlockingContent(held, BlockingActions()) } }
+
+    @Test fun lockSheet() = shot("36-lock-sheet") {
+        val items = blocking.lockable(BlockItem.Kind.App)
+        Sheet { LockContent(Locking(BlockItem.Kind.App, items.take(1).toSet(), understood = true), items, BlockingActions()) {} }
+    }
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h1200dp")
+    fun lockSheetLargeFont() = shot("36-lock-sheet-large-font") {
+        Sheet { LockContent(Locking(BlockItem.Kind.App, failed = true), blocking.lockable(BlockItem.Kind.App), BlockingActions()) {} }
+    }
+
+    @Test fun lockHeld() = shot("36-lock-held") { Sheet { SwitchOffContent(BlockItem(BlockItem.Kind.App, "tiktok"), held, BlockingActions()) } }
+
     private val now = System.currentTimeMillis()
     private fun off(kind: BlockItem.Kind, id: String, agoHours: Int) =
-        PendingOff(profile.profileId, BlockItem(kind, id), now - agoHours * 3_600_000L)
+        PendingOff(BlockItem(kind, id), now + (72 - agoHours) * 3_600_000L)
     private val waiting = blocking.copy(
         pending = listOf(
             off(BlockItem.Kind.Category, "gambling", 5),
@@ -375,6 +409,22 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+h1200dp")
     fun blockingSafety() = shot("20-blocking-safety") {
         WithNav(Tab.Blocking) { BlockingContent(blocking, BlockingActions(), BlockingPage.Safety) }
+    }
+
+    @Test @Config(qualifiers = "+h1500dp")
+    fun blockingSafetyAll() = shot("20-blocking-safety-all") {
+        WithNav(Tab.Blocking) { BlockingContent(blocking.copy(showAdvanced = true), BlockingActions(), BlockingPage.Safety) }
+    }
+
+    @Test @Config(qualifiers = "+h1700dp")
+    fun blockingAds() = shot("20-blocking-ads") {
+        val ads = settings.copy(blocklists = listOf("nextdns-recommended"), natives = listOf("samsung"))
+        WithNav(Tab.Blocking) { BlockingContent(blocking.copy(settings = ads, original = ads), BlockingActions(), BlockingPage.Ads) }
+    }
+
+    @Test @Config(qualifiers = "+w360dp-h700dp")
+    fun blockingAdsNarrow() = shot("20-blocking-ads-360") {
+        WithNav(Tab.Blocking) { BlockingContent(blocking, BlockingActions(), BlockingPage.Ads) }
     }
 
     @Test @Config(qualifiers = "+h900dp")

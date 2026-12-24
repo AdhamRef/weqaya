@@ -3,7 +3,9 @@ package com.weqaya.protect.data.repository
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
+import android.provider.Settings
 import com.weqaya.protect.data.local.WeqayaStore
+import com.weqaya.protect.data.remote.DeviceRequest
 import com.weqaya.protect.data.remote.HeartbeatRequest
 import com.weqaya.protect.data.remote.ProtectionStoppedRequest
 import com.weqaya.protect.data.remote.WeqayaApi
@@ -46,12 +48,23 @@ class DeviceRepositoryImpl @Inject constructor(
      * background services), and the battery-optimisation flag because that is
      * the fix we'd tell them to apply. No advertising id, no IMEI, no serial:
      * none of them would help, and all of them would be tracking identifiers.
+     * [deviceName] adds the name people know the phone by.
      */
     private fun describe() = Triple(
         Build.VERSION.RELEASE ?: Build.VERSION.SDK_INT.toString(),
         Build.MANUFACTURER ?: "unknown",
         Build.MODEL ?: "unknown",
     )
+
+    /** The name in the phone's own settings, "Galaxy A15" say: people know that, not "SM-A155F". */
+    private fun deviceName(): String? =
+        runCatching { Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME) }
+            .getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+
+    override suspend fun introduce(): Outcome<Unit> {
+        val (version, manufacturer, model) = describe()
+        return apiCall(json) { api.device(DeviceRequest(store.deviceId(), version, manufacturer, model, deviceName())) }
+    }
 
     /**
      * True when the system will let us run unrestricted in the background.
@@ -79,6 +92,7 @@ class DeviceRepositoryImpl @Inject constructor(
                     androidVersion = version,
                     manufacturer = manufacturer,
                     model = model,
+                    name = deviceName(),
                 ),
             )
         }
@@ -103,6 +117,7 @@ class DeviceRepositoryImpl @Inject constructor(
                     androidVersion = version,
                     manufacturer = manufacturer,
                     model = model,
+                    name = deviceName(),
                 ),
             )
         }.map { }

@@ -127,10 +127,6 @@ class QuestionnaireViewModel @Inject constructor(
 
     fun toggleAllApps() = _state.update { it.copy(showAllApps = !it.showAllApps) }
 
-    fun setSafeSearch(value: Boolean) = _state.update { it.copy(safeSearch = value) }
-
-    fun setBlockBypass(value: Boolean) = _state.update { it.copy(blockBypass = value) }
-
     /** Add a site to the custom denylist. Silently ignores anything unparseable. */
     fun addDomain(raw: String) {
         val domain = normalizeDomain(raw) ?: return

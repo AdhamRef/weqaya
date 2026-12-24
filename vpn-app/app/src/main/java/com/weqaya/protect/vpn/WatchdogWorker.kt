@@ -9,13 +9,21 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.data.local.WeqayaStore
 import com.weqaya.protect.domain.model.ProtectionState
 import com.weqaya.protect.domain.repository.ProfileRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
+import java.util.Calendar
 import java.util.concurrent.TimeUnit
+
+private const val DAY_MS = 24L * 60 * 60 * 1000
+
+/** Pure, so it's tested. A clock moved back counts as due, or it could be silenced for good. */
+internal fun setupReminderDue(last: Long?, now: Long, hour: Int): Boolean =
+    last != null && hour in 9..21 && (now - last >= DAY_MS || now < last)
 
 /**
  * Brings protection back after the system kills it.
@@ -42,6 +50,7 @@ class WatchdogWorker @AssistedInject constructor(
     private val store: WeqayaStore,
     private val guard: com.weqaya.protect.guard.Guard,
     private val requests: com.weqaya.protect.guard.RequestCenter,
+    private val notifications: Notifications,
 ) : CoroutineWorker(context, params) {
 
     companion object {
@@ -97,6 +106,7 @@ class WatchdogWorker @AssistedInject constructor(
     override suspend fun doWork(): Result = try {
         // While protection runs the heartbeat asks; this covers when it doesn't.
         if (store.reviewOpen.first()) requests.sync()
+        remindSetup()
         restartIfNeeded()
     } catch (e: Exception) {
         // A watchdog that crashes is worse than no watchdog: WorkManager backs
@@ -104,6 +114,23 @@ class WatchdogWorker @AssistedInject constructor(
         // check hours out. Swallow, log, and let the next tick try again.
         VpnLog.e("watchdog failed", e)
         Result.success()
+    }
+
+    /**
+     * Once a day, in the daytime, while the app can still be removed or its protection
+     * stopped from Settings. The first comes a day after protection starts: opening the
+     * app already leads to these steps.
+     */
+    private suspend fun remindSetup() {
+        if (!BuildConfig.HARD_LOCK || !store.lockedNow() || store.protectionSince.first() == null) return
+        if (guard.isAdminActive() && (guard.isGuardEnabled() || !guard.guardPossible)) return
+        val now = System.currentTimeMillis()
+        if (!setupReminderDue(store.setupRemindedAt(), now, Calendar.getInstance().get(Calendar.HOUR_OF_DAY))) {
+            if (store.setupRemindedAt() == null) store.setSetupRemindedAt(now)
+            return
+        }
+        store.setSetupRemindedAt(now)
+        notifications.finishSetup()
     }
 
     private suspend fun restartIfNeeded(): Result {

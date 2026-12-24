@@ -1,5 +1,6 @@
 package com.weqaya.protect.ui
 
+import android.net.Uri
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -123,7 +124,9 @@ fun WeqayaNavHost(
         }
     }
 
-    val openContact = { navController.navigate(Routes.CONTACT) { launchSingleTop = true } }
+    /** With a first line already written, or none. */
+    fun openContact(draft: String? = null) =
+        navController.navigate(Routes.CONTACT + draft?.let { "?draft=${Uri.encode(it)}" }.orEmpty()) { launchSingleTop = true }
 
     /** With a way to help already picked, or none. */
     fun openVolunteer(way: String? = null) =
@@ -167,13 +170,13 @@ fun WeqayaNavHost(
                 HomeScreen(
                     onOpenFaq = { navController.navigate(Routes.FAQ) },
                     onOpenDevices = { openTab(Tab.Devices) },
-                    onOpenContact = openContact,
+                    onOpenContact = { openContact() },
                     onOpenVolunteer = ::openVolunteer,
                     onFlow = { wizardOpen = it },
                 )
             }
 
-            composable(Routes.BLOCKING) { RecustomizeScreen(onOpenContact = openContact) }
+            composable(Routes.BLOCKING) { RecustomizeScreen(onOpenContact = ::openContact) }
 
             composable(Routes.SETUP) { SetupGuideScreen(onWizard = { wizardOpen = it }) }
 
@@ -184,12 +187,15 @@ fun WeqayaNavHost(
                     onSignedOut = { switchTo(Routes.LOGIN) },
                     onOpenFaq = { navController.navigate(Routes.FAQ) },
                     onOpenAbout = { navController.navigate(Routes.ABOUT) },
-                    onOpenContact = openContact,
+                    onOpenContact = { openContact() },
                 )
             }
 
             composable(Routes.FAQ) { FaqScreen(onBack = { navController.popBackStack() }) }
-            composable(Routes.CONTACT) { ContactScreen(onBack = { navController.popBackStack() }, onVolunteer = { openVolunteer() }) }
+            composable(
+                "${Routes.CONTACT}?draft={draft}",
+                arguments = listOf(navArgument("draft") { nullable = true }),
+            ) { ContactScreen(onBack = { navController.popBackStack() }, onVolunteer = { openVolunteer() }) }
             composable(
                 "${Routes.VOLUNTEER}?way={way}",
                 arguments = listOf(navArgument("way") { nullable = true }),

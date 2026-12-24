@@ -1,14 +1,24 @@
 package com.weqaya.protect.data.repository
 
 import com.weqaya.protect.data.local.WeqayaStore
+import com.weqaya.protect.data.remote.BlockStepBody
+import com.weqaya.protect.data.remote.LocksBody
 import com.weqaya.protect.data.remote.SaveSettingsRequest
+import com.weqaya.protect.data.remote.WaitDto
 import com.weqaya.protect.data.remote.WeqayaApi
 import com.weqaya.protect.data.remote.apiCall
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.map
+import com.weqaya.protect.domain.model.BlockItem
+import com.weqaya.protect.domain.model.OffResult
+import com.weqaya.protect.domain.model.OffStep
+import com.weqaya.protect.domain.model.PendingOff
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProfileSettings
+import com.weqaya.protect.domain.model.SavedSettings
 import com.weqaya.protect.domain.model.SetupGuide
+import com.weqaya.protect.domain.model.blockItemOf
+import com.weqaya.protect.domain.model.key
 import com.weqaya.protect.domain.repository.ProfileRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.Json
@@ -50,14 +60,28 @@ class ProfileRepositoryImpl @Inject constructor(
         store.selectProfile(profile.profileId)
     }
 
-    override suspend fun loadSettings(nextDnsId: String): Outcome<ProfileSettings> =
-        apiCall(json) { api.settings(nextDnsId) }.map { it.settings }
+    override suspend fun loadSettings(nextDnsId: String): Outcome<SavedSettings> =
+        apiCall(json) { api.settings(nextDnsId) }.map { SavedSettings(it.settings, it.locks.items(), it.held, it.waits.pending()) }
+
+    override suspend fun changeBlock(nextDnsId: String, item: BlockItem, step: OffStep): Outcome<OffResult> =
+        apiCall(json) { api.changeBlock(nextDnsId, BlockStepBody(item.key, step.name.lowercase())) }
+            .map { OffResult(it.off, it.tooEarly, it.waits?.pending()) }
+
+    private fun List<WaitDto>.pending(): List<PendingOff> {
+        val now = System.currentTimeMillis()
+        return mapNotNull { w -> blockItemOf(w.block)?.let { PendingOff(it, now + w.leftMs) } }
+    }
+
+    override suspend fun lockBlocks(nextDnsId: String, items: Set<BlockItem>): Outcome<Set<BlockItem>> =
+        apiCall(json) { api.lockBlocks(nextDnsId, LocksBody(items.map { it.key })) }.map { it.locks.items() }
+
+    private fun List<String>.items(): Set<BlockItem> = mapNotNullTo(mutableSetOf(), ::blockItemOf)
 
     override suspend fun saveSettings(
         nextDnsId: String,
         settings: ProfileSettings,
-    ): Outcome<Unit> =
-        apiCall(json) { api.saveSettings(nextDnsId, SaveSettingsRequest(settings)) }.map { }
+    ): Outcome<ProfileSettings> =
+        apiCall(json) { api.saveSettings(nextDnsId, SaveSettingsRequest(settings, keeps = true)) }.map { it.settings ?: settings }
 
     override suspend fun loadGuides(nextDnsId: String): Outcome<List<SetupGuide>> =
         apiCall(json) { api.guides(nextDnsId) }.map { it.guides }

@@ -1,5 +1,5 @@
 import type { BlockCategory } from "./types";
-import { normalizeApps } from "./nextdns";
+import { ALWAYS_BLOCKED_APPS, ALWAYS_BLOCKED_SITES, normalizeApps } from "./nextdns";
 import { cleanDomain } from "./nextdns-settings";
 import type { ProfileHealth } from "./protection-status";
 import {
@@ -138,6 +138,18 @@ export async function getProfileHealth(
   }
 
   return { lastSeen: typeof ts === "string" ? ts : null, queries, blocked };
+}
+
+/** Whether any device ever resolved through this profile; null when it can't be told. */
+export async function wasEverUsed(id: string): Promise<boolean | null> {
+  const [logs, status] = await Promise.all([
+    nextdns("GET", `/profiles/${id}/logs?limit=1&sort=desc`),
+    nextdns("GET", `/profiles/${id}/analytics/status?from=-24h`),
+  ]);
+  const some = (res: { data?: unknown }) => Array.isArray(res.data) && res.data.length > 0;
+  if (some(logs) || some(status)) return true;
+  // Silence only counts when both answered.
+  return logs.ok && status.ok ? false : null;
 }
 
 /**
@@ -582,8 +594,10 @@ export async function createProfile(
 ): Promise<string | null> {
   if (!apiKey()) return null;
 
-  const apps = normalizeApps(config.apps);
+  const apps = [...new Set([...normalizeApps(config.apps), ...ALWAYS_BLOCKED_APPS])];
   const wantsMalware = config.block.includes("malware");
+  // Never without the basics: a second, weaker protection would be a way around the first.
+  const block: BlockCategory[] = [...new Set<BlockCategory>(["pornography", ...config.block])];
 
   const body = {
     name: composeProfileName(config),
@@ -613,16 +627,16 @@ export async function createProfile(
     },
     parentalControl: {
       services: apps.map((id) => ({ id, active: true })),
-      categories: quizCategoryIds(config.block).map((id) => ({
+      categories: quizCategoryIds(block).map((id) => ({
         id,
         active: true,
       })),
-      safeSearch: config.safeSearch,
+      safeSearch: true,
       // OFF: YouTube Restricted Mode hides every comment section. Safe search
       // and the porn category already do the filtering; parents who want the
       // stricter mode can switch it on in the dashboard.
       youtubeRestrictedMode: false,
-      blockBypass: config.blockBypass,
+      blockBypass: true,
     },
     // Logs must be ON: the dashboard's protection heartbeat (last-query time,
     // the >24h "check the device" alert) and all analytics read from query logs.
@@ -638,14 +652,12 @@ export async function createProfile(
   // The custom denylist is a separate sub-resource — NextDNS rejects it in the
   // creation POST — so apply it via its own endpoint afterwards. Best-effort:
   // never fail profile creation just because the denylist couldn't be set.
-  const denylist = cleanDomains(config.denylist);
-  if (denylist.length > 0) {
-    await nextdns(
-      "PUT",
-      `/profiles/${id}/denylist`,
-      denylist.map((d) => ({ id: d, active: true })),
-    );
-  }
+  const denylist = [...new Set([...cleanDomains(config.denylist), ...ALWAYS_BLOCKED_SITES])];
+  await nextdns(
+    "PUT",
+    `/profiles/${id}/denylist`,
+    denylist.map((d) => ({ id: d, active: true })),
+  );
 
   return id;
 }

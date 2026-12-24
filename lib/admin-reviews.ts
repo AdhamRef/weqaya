@@ -1,5 +1,6 @@
 /** Requests as the dashboard shows them: with the person, the phone and the history. */
 import type { PrismaClient } from "@prisma/client";
+import { deviceName, latestPhone } from "@/lib/device-stats";
 import { isProtectionLive } from "@/lib/devices";
 import { adoptOldDeletions } from "@/lib/reviews";
 import { REASONS, type ReviewKind } from "@/lib/review-reasons";
@@ -54,7 +55,7 @@ export async function listReviews(
       where: { id: { in: userIds } },
       select: { id: true, name: true, phone: true, createdAt: true },
     }),
-    db.device.findMany({ where: { deviceId: { in: rows.map((r) => r.deviceId).filter(Boolean) } } }),
+    db.device.findMany({ where: { ownerId: { in: userIds } } }),
     db.reviewRequest.findMany({
       where: { userId: { in: userIds } },
       select: { userId: true, createdAt: true },
@@ -62,7 +63,9 @@ export async function listReviews(
   ]);
   return rows.map((r) => {
     const user = users.find((u) => u.id === r.userId);
-    const device = devices.find((d) => d.deviceId === r.deviceId && d.ownerId === r.userId);
+    const theirs = devices.filter((d) => d.ownerId === r.userId);
+    // A stop request is for one phone. Deleting is for the account: show the phone they use.
+    const device = r.deviceId ? theirs.find((d) => d.deviceId === r.deviceId) : latestPhone(theirs);
     const kind = r.kind as ReviewKind;
     return {
       id: r.id,
@@ -82,7 +85,7 @@ export async function listReviews(
         : null,
       device: device
         ? {
-            name: [device.manufacturer, device.model].filter(Boolean).join(" ") || "موبايل أندرويد",
+            name: deviceName(device),
             android: device.androidVersion,
             live: isProtectionLive(device),
             lastSeen: device.lastSeenAt?.toISOString() ?? null,

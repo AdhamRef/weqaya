@@ -12,12 +12,13 @@ import { rmSync } from "node:fs";
 const dir = mkdtempSync(join(import.meta.dirname, ".messages-test-"));
 process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
 const compile = (name) => {
-  const src = readFileSync(join(import.meta.dirname, "..", "lib", `${name}.ts`), "utf8").replace('"@/lib/message-topics"', '"./message-topics.mjs"');
+  const src = readFileSync(join(import.meta.dirname, "..", "lib", `${name}.ts`), "utf8").replace(/"@\/lib\/([\w-]+)"/g, '"./$1.mjs"');
   const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
   writeFileSync(join(dir, `${name}.mjs`), js.replace('import { Prisma } from "@prisma/client";', 'import pkg from "@prisma/client"; const { Prisma } = pkg;'));
   return pathToFileURL(join(dir, `${name}.mjs`)).href;
 };
 compile("message-topics");
+compile("device-stats");
 const m = await import(compile("messages"));
 
 const U = "a".repeat(24);
@@ -32,6 +33,7 @@ function fakeDb() {
   const find = (where = {}) => [...rows.values()].filter((t) => match(t, where));
   return {
     rows,
+    device: { findMany: async () => [{ deviceId: "phone-aaaaaaaa", ownerId: U, name: "Galaxy A15", manufacturer: "samsung", model: "SM-A155F", lastSeenAt: null }] },
     user: { findMany: async () => [{ id: U, name: "أحمد", phone: "+201001234567" }, { id: V, name: "سارة", phone: "+201001234568" }] },
     supportThread: {
       findUnique: async ({ where }) => structuredClone(rows.get(where.id) ?? null),
@@ -98,4 +100,13 @@ test("the longest wait comes first, and writing again doesn't cost their place",
   await tick();
   await say(db, U, "message-3");
   assert.deepEqual((await m.listThreads(db, true)).map((r) => r.name), ["أحمد", "سارة"]);
+});
+
+test("a message says which phone it came from", async () => {
+  const db = fakeDb();
+  await m.sendMessage(db, U, { id: "message-9", topic: "problem", text: "توقفت", deviceId: "phone-aaaaaaaa" });
+  await say(db, V, "message-8"); // an older app, and no phone known
+  assert.equal(db.rows.get(U).messages[0].deviceId, "phone-aaaaaaaa");
+  const names = Object.fromEntries((await m.listThreads(db, true)).map((r) => [r.id, r.device]));
+  assert.deepEqual(names, { [U]: "Galaxy A15 (Samsung SM-A155F)", [V]: null });
 });

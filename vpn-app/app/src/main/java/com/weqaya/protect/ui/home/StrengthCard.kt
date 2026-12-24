@@ -64,31 +64,34 @@ import com.weqaya.protect.ui.theme.Mint700
 import com.weqaya.protect.vpn.OemPowerManager
 
 /**
- * The layers that keep protection on, easiest first: a one-tap system prompt
- * earns the patience the longer steps need.
+ * The layers that keep protection on, most important first. The [essential] ones close
+ * the ways out someone reaches for in a weak moment: removing the app, and switching
+ * protection off in Settings. Until they're done the app keeps coming back to them.
  */
-enum class StepId(val title: Int, val sub: Int, val icon: ImageVector) {
+enum class StepId(val title: Int, val sub: Int, val icon: ImageVector, val essential: Boolean = false) {
+    Admin(R.string.step_admin, R.string.step_admin_sub, Icons.Rounded.DeleteForever, essential = true),
+    Guard(R.string.step_guard, R.string.step_guard_sub, Icons.Rounded.Security, essential = true),
+    AlwaysOn(R.string.step_always_on, R.string.step_always_on_sub, Icons.Rounded.AllInclusive, essential = true),
     Battery(R.string.step_battery, R.string.step_battery_sub, Icons.Rounded.BatteryChargingFull),
     Vendor(R.string.step_vendor, R.string.step_vendor_sub, Icons.Rounded.RestartAlt),
-    AlwaysOn(R.string.step_always_on, R.string.step_always_on_sub, Icons.Rounded.AllInclusive),
-    Admin(R.string.step_admin, R.string.step_admin_sub, Icons.Rounded.DeleteForever),
-    Guard(R.string.step_guard, R.string.step_guard_sub, Icons.Rounded.Security),
 }
 
 /** The steps this phone has, each with whether it's done. */
 fun HomeUiState.steps(): List<Pair<StepId, Boolean>> = buildList {
-    add(StepId.Battery to batteryUnrestricted)
-    if (vendor != OemPowerManager.Vendor.OTHER) add(StepId.Vendor to vendorDone)
-    // With Private DNS doing the work there's no tunnel to keep on.
-    if (!nativeDns) add(StepId.AlwaysOn to alwaysOn)
     // Website build only: Google Play doesn't allow either (see Guard).
     if (BuildConfig.HARD_LOCK) {
-        // The guard before the admin: unlocking its switch goes through App info, and
-        // once the admin is on, that page must already be guarded.
-        add(StepId.Guard to guardEnabled)
         add(StepId.Admin to adminActive)
+        // Never ask for what this phone can't do.
+        if (guardPossible) add(StepId.Guard to guardEnabled)
     }
+    // With Private DNS doing the work there's no tunnel to keep on.
+    if (!nativeDns) add(StepId.AlwaysOn to alwaysOn)
+    add(StepId.Battery to batteryUnrestricted)
+    if (vendor != OemPowerManager.Vendor.OTHER) add(StepId.Vendor to vendorDone)
 }
+
+/** An essential step is still open: protection can be ended in a weak moment. */
+val HomeUiState.exposed: Boolean get() = steps().any { (step, done) -> step.essential && !done }
 
 /**
  * One next step, with one button. The full list is a tap away for whoever wants
@@ -109,6 +112,7 @@ fun StrengthCard(state: HomeUiState, onStep: (StepId) -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(when {
+                            state.exposed -> R.string.strength_title_exposed
                             next != null -> R.string.strength_title
                             // "Strongest" would be untrue while one tap can stop it.
                             state.locked -> R.string.strength_full
@@ -121,12 +125,14 @@ fun StrengthCard(state: HomeUiState, onStep: (StepId) -> Unit) {
                 if (next != null || state.locked) {
                     Text(
                         if (next == null) stringResource(R.string.strength_full_sub)
+                        else if (state.exposed) stringResource(R.string.strength_exposed_sub)
                         else stringResource(R.string.strength_done, done, total),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Ink600,
                     )
                 }
             }
+            Spacer(Modifier.width(14.dp))
             if (next == null) Mascot(Mood.Happy, Modifier.height(56.dp)) else Ring(done, total)
         }
 
@@ -137,7 +143,7 @@ fun StrengthCard(state: HomeUiState, onStep: (StepId) -> Unit) {
                     IconTile(next.icon, tint = Gold800, background = Gold200)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.strength_next), style = MaterialTheme.typography.labelMedium, color = Gold800)
+                        Text(stringResource(if (next.essential) R.string.step_essential else R.string.strength_next), style = MaterialTheme.typography.labelMedium, color = Gold800)
                         Text(stringResource(next.title), style = MaterialTheme.typography.titleLarge, color = Brand800)
                     }
                 }
@@ -153,7 +159,7 @@ fun StrengthCard(state: HomeUiState, onStep: (StepId) -> Unit) {
             Column(Modifier.padding(top = 6.dp)) {
                 StepRow(1, stringResource(R.string.step_on), done = true, onClick = null)
                 steps.forEachIndexed { i, (step, isDone) ->
-                    StepRow(i + 2, stringResource(step.title), isDone, onClick = { onStep(step) }.takeIf { !isDone })
+                    StepRow(i + 2, stringResource(step.title), isDone, essential = step.essential, onClick = { onStep(step) }.takeIf { !isDone })
                 }
             }
         }
@@ -183,7 +189,7 @@ private fun Ring(done: Int, total: Int) {
 }
 
 @Composable
-private fun StepRow(number: Int, title: String, done: Boolean, onClick: (() -> Unit)?) {
+private fun StepRow(number: Int, title: String, done: Boolean, essential: Boolean = false, onClick: (() -> Unit)?) {
     val status = stringResource(if (done) R.string.step_done else R.string.step_open)
     Row(
         Modifier
@@ -197,12 +203,12 @@ private fun StepRow(number: Int, title: String, done: Boolean, onClick: (() -> U
     ) {
         StepMarker(number, done)
         Spacer(Modifier.width(12.dp))
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            color = if (done) Mint700 else Brand800,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = if (done) Mint700 else Brand800)
+            if (essential && !done) {
+                Text(stringResource(R.string.step_essential), style = MaterialTheme.typography.labelSmall, color = Gold800)
+            }
+        }
         if (onClick != null) {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Ink500)
         }

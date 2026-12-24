@@ -34,6 +34,7 @@ export async function POST(req: Request) {
     androidVersion: typeof body.androidVersion === "string" ? body.androidVersion : undefined,
     manufacturer: typeof body.manufacturer === "string" ? body.manufacturer : undefined,
     model: typeof body.model === "string" ? body.model : undefined,
+    name: typeof body.name === "string" ? body.name : undefined,
   };
   const vpnRunning = body.vpnRunning === true;
 

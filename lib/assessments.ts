@@ -5,6 +5,7 @@ import { recommend } from "./recommend";
 import { encodeAnswers } from "./answers";
 import { needsNextDns, normalizeApps } from "./nextdns";
 import { createProfile, isNextDnsConfigured } from "./nextdns-api";
+import { loadProfileSettings } from "./nextdns-profile";
 import { beneficiaryKindFor, type BeneficiaryInput } from "./beneficiary";
 
 export interface SavedBeneficiary {
@@ -236,6 +237,10 @@ export async function provisionAndLink(
         userId: user.id,
       },
     });
+
+    // What this person locked for good holds in their new protection too. Reading it
+    // switches on what's missing; if that fails now, the next read does it.
+    if (nextDnsId) await loadProfileSettings(nextDnsId).catch(() => null);
 
     return { token, assessmentId: row.id, nextDnsId };
   } catch {

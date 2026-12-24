@@ -93,6 +93,32 @@ export const APP_SERVICES: AppService[] = [
   { id: "ebay", label: "eBay", img: logo("ebay.com") },
 ];
 
+/**
+ * Always blocked, for everyone: they show porn, and few people in Egypt depend on
+ * them. Telegram, Facebook and the like also carry some, but people need them, so
+ * those stay a choice. Mirrored in the app (ALWAYS_BLOCKED_APPS).
+ */
+export const ALWAYS_BLOCKED_APPS = ["twitter", "reddit", "tumblr", "imgur", "9gag", "vk", "mastodon", "tinder"];
+
+/**
+ * The same, for places NextDNS has no app entry for. Added whenever settings are
+ * written and left out when they're read, so nobody's own list fills up with them.
+ */
+export const ALWAYS_BLOCKED_SITES = [
+  "bsky.app",
+  "bsky.social",
+  "onlyfans.com",
+  "fansly.com",
+  "redgifs.com",
+  "pixiv.net",
+  "deviantart.com",
+];
+
+export const isAlwaysBlockedApp = (id: string) => ALWAYS_BLOCKED_APPS.includes(id);
+
+/** The apps a person can choose about. */
+export const CHOOSABLE_APPS = APP_SERVICES.filter((a) => !isAlwaysBlockedApp(a.id));
+
 const APP_IDS = new Set(APP_SERVICES.map((s) => s.id));
 
 /** Keep only ids we actually offer — guards untrusted (URL/DB) input. */

@@ -1,11 +1,16 @@
 import { getDb } from "@/lib/prisma";
 import { isNextDnsConfigured } from "@/lib/nextdns-api";
-import { getMobileUser, UNAUTHORIZED, NO_DB, apiError, readJson } from "@/lib/mobile-auth";
-import { loadProfileSettings, saveProfileSettings } from "@/lib/nextdns-profile";
+import { getMobileUser, ownsProfile, UNAUTHORIZED, NO_DB, apiError, readJson } from "@/lib/mobile-auth";
+import { listLocks } from "@/lib/block-locks";
+import { isCommitted, listBlockWaits, saveKeepingBlocks } from "@/lib/block-requests";
+import { loadProfileSettings } from "@/lib/nextdns-profile";
 
 /*
-  GET   /api/mobile/profiles/:id/settings  → { name, settings }
-  PATCH /api/mobile/profiles/:id/settings  → { ok }
+  GET   /api/mobile/profiles/:id/settings  → { name, settings, locks, held, waits }
+  PATCH /api/mobile/profiles/:id/settings  → { ok, settings? }
+
+  `held`: this protection has been in use, so switching a saved block off waits
+  (POST …/blocks). A PATCH never drops one; `settings` comes back when it tried.
 
   The app's protection editor, mirroring the web dashboard's profile settings.
   `:id` is the NextDNS profile id — which is public (it *is* the DNS address), so
@@ -16,20 +21,6 @@ import { loadProfileSettings, saveProfileSettings } from "@/lib/nextdns-profile"
 */
 
 type Params = { params: Promise<{ id: string }> };
-
-async function ownsProfile(userId: string, nextDnsId: string): Promise<boolean> {
-  const db = getDb();
-  if (!db) return false;
-  try {
-    const row = await db.assessment.findFirst({
-      where: { nextDnsId, userId },
-      select: { id: true },
-    });
-    return Boolean(row);
-  } catch {
-    return false;
-  }
-}
 
 export async function GET(req: Request, { params }: Params) {
   const user = await getMobileUser(req);
@@ -46,11 +37,14 @@ export async function GET(req: Request, { params }: Params) {
     return apiError("forbidden", "لا تملك صلاحية على ملف الحماية هذا.", 403);
   }
 
-  const loaded = await loadProfileSettings(id);
+  const [loaded, held] = await Promise.all([loadProfileSettings(id), isCommitted(id)]);
   if (!loaded.ok || !loaded.settings) {
     return apiError("server_error", "تعذّر تحميل إعدادات الحماية.", 500);
   }
-  return Response.json({ name: loaded.name ?? null, settings: loaded.settings });
+  const locks = await listLocks(id).catch(() => null);
+  if (!locks) return apiError("server_error", "تعذّر تحميل إعدادات الحماية.", 500);
+  const waits = await listBlockWaits(id, loaded.settings).catch(() => []);
+  return Response.json({ name: loaded.name ?? null, settings: loaded.settings, locks, held, waits });
 }
 
 export async function PATCH(req: Request, { params }: Params) {
@@ -68,10 +62,14 @@ export async function PATCH(req: Request, { params }: Params) {
     return apiError("forbidden", "لا تملك صلاحية على ملف الحماية هذا.", 403);
   }
 
-  const body = await readJson(req);
-  const result = await saveProfileSettings(id, (body as { settings?: unknown }).settings);
+  const body = (await readJson(req)) as { settings?: unknown; keeps?: unknown };
+  const result = await saveKeepingBlocks(id, body.settings).catch(() => ({ ok: false as const, settings: undefined }));
   if (!result.ok) {
     return apiError("server_error", "تعذّر حفظ الإعدادات. حاول مرة أخرى.", 500);
   }
-  return Response.json({ ok: true });
+  // Apps before 1.8 ran the wait on the phone and would show the block as off.
+  if (result.settings && body.keeps !== true) {
+    return apiError("block_waits", "حدّث التطبيق لإلغاء حجب محفوظ.", 409);
+  }
+  return Response.json({ ok: true, settings: result.settings });
 }

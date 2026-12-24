@@ -37,6 +37,7 @@ export async function eraseAccount(db: PrismaClient, userId: string): Promise<bo
   const assessmentIds = assessments.map((a) => a.id);
   await db.guidedRequest.deleteMany({ where: { assessmentId: { in: assessmentIds } } });
   await db.allowlistRequest.deleteMany({ where: { nextDnsId: { in: profileIds } } });
+  await db.blockLock.deleteMany({ where: { nextDnsId: { in: profileIds } } });
   await db.blockRequest.deleteMany({ where: { nextDnsId: { in: profileIds } } });
   await db.assessment.deleteMany({ where: { userId } });
   await db.beneficiary.deleteMany({ where: { ownerId: userId } });

@@ -41,5 +41,8 @@ Nothing invented: every number on a page comes from the data.
 `/admin/messages` answers what people write in the app's «تواصل معنا» (`lib/messages.ts`). One conversation per account.
 A message that arrives while a reply is being written keeps the conversation waiting. Test: `node --test scripts/messages.test.mjs`.
 
+## Devices
+`/admin/devices` groups phones by model, most troubled first (`lib/device-stats.ts`). Trouble is a «مشكلة» message, a stop request because something didn't work, protection that stopped by itself, or a day of silence while it should run. The app says which phone it is on when it opens (`/api/mobile/device`), and messages carry it. Test: `node --test scripts/device-stats.test.mjs`.
+
 ## Volunteers
 `/admin/volunteers` lists who offered to help, from `/volunteer` on the site or «تطوّع معنا» in the app (`lib/volunteers.ts`, ways in `lib/volunteer-ways.ts`). One row per phone: offering again adds to it and brings it back to «جديد», unless they already help. Test: `node --test scripts/volunteers.test.mjs`.

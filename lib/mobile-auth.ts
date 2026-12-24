@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
+import { getDb } from "@/lib/prisma";
 import { getSessionSecret } from "@/lib/session-config";
 
 /*
@@ -76,6 +77,16 @@ export async function getMobileUser(req: Request): Promise<MobileUser | null> {
     };
   } catch {
     return null;
+  }
+}
+
+/** A profile id is public (it is the DNS address), so it's checked against the account's own. */
+export async function ownsProfile(userId: string, nextDnsId: string): Promise<boolean> {
+  try {
+    const row = await getDb()?.assessment.findFirst({ where: { nextDnsId, userId }, select: { id: true } });
+    return Boolean(row);
+  } catch {
+    return false;
   }
 }
 

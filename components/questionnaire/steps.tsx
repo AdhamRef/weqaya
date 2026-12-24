@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, ChevronDown, Plus, X } from "lucide-react";
+import { Ban, ChevronDown, Lock, Plus, X } from "lucide-react";
 import { btn, field } from "@/components/app-ui/kit";
 import { ChoiceRow, GroupTitle, SwitchList, SwitchRow } from "@/components/questionnaire/parts";
 import { Icon } from "@/components/icon";
-import { APP_SERVICES } from "@/lib/nextdns";
+import { ALWAYS_BLOCKED_APPS, CHOOSABLE_APPS, appLabels } from "@/lib/nextdns";
 import { ROUTER_PROFILE_LIST } from "@/lib/routers";
 import {
   DEVICE_LANGUAGE_LABELS,
@@ -43,29 +43,30 @@ export function AppsStep({
   onApp,
   denylist,
   onDenylist,
-  safeSearch,
-  onSafeSearch,
-  blockBypass,
-  onBlockBypass,
 }: {
   block: BlockCategory[];
   apps: string[];
   onApp: (id: string) => void;
   denylist: string[];
   onDenylist: (list: string[]) => void;
-  safeSearch: boolean;
-  onSafeSearch: () => void;
-  blockBypass: boolean;
-  onBlockBypass: () => void;
 }) {
   const [all, setAll] = useState(false);
-  const covered = block.flatMap((c) => COVERED[c] ?? []);
+  const covered = block.flatMap((c) => COVERED[c] ?? []).filter((id) => !ALWAYS_BLOCKED_APPS.includes(id));
   // Anything already blocked stays visible, so a choice never disappears.
-  const shown = APP_SERVICES.filter((a, i) => all || i < 12 || apps.includes(a.id));
+  const shown = CHOOSABLE_APPS.filter((a, i) => all || i < 12 || apps.includes(a.id));
 
   return (
     <div className="space-y-10">
       <section>
+        <div className="mb-5 flex items-start gap-3 rounded-2xl bg-mint-50 px-4 py-3.5 text-mint-700">
+          <Lock className="mt-0.5 size-5 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-bold">محجوبة دائمًا، لأنها تعرض محتوى إباحيًا</p>
+            <p className="mt-1 text-sm leading-6 text-ink-700">
+              <bdi dir="ltr" className="font-latin">{appLabels(ALWAYS_BLOCKED_APPS).join(" · ")}</bdi> ومواقع مشابهة.
+            </p>
+          </div>
+        </div>
         {covered.length > 0 && (
           <p className="mb-4 rounded-2xl bg-brand-50 px-4 py-3 text-sm font-semibold leading-6 text-brand-700">
             بعض التطبيقات محجوبة بالفعل ضمن اختيارك في «ما نحجبه».
@@ -102,7 +103,7 @@ export function AppsStep({
             );
           })}
         </div>
-        {(all || shown.length < APP_SERVICES.length) && (
+        {(all || shown.length < CHOOSABLE_APPS.length) && (
           <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={btn("outline", "mt-4 w-full sm:w-auto")}>
             <ChevronDown className={cn("size-4 transition-transform", all && "rotate-180")} />
             {all ? "عرض أقل" : "عرض تطبيقات أكثر"}
@@ -117,15 +118,15 @@ export function AppsStep({
             icon="Search"
             title="البحث الآمن"
             description="يخفي النتائج غير اللائقة من جوجل وبينج ويوتيوب."
-            checked={safeSearch}
-            onChange={onSafeSearch}
+            checked
+            locked
           />
           <SwitchRow
             icon="Lock"
             title="منع التحايل على الحجب"
             description="يمنع تطبيقات VPN والبروكسي التي تتجاوز الحماية."
-            checked={blockBypass}
-            onChange={onBlockBypass}
+            checked
+            locked
           />
         </SwitchList>
       </section>

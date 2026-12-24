@@ -97,7 +97,10 @@ fun HomeHero(state: HomeUiState, actions: HomeActions) {
         TopLine(state.account?.name.orEmpty(), actions.onHelp)
         Spacer(Modifier.height(6.dp))
         // On, but another setting is answering instead: the face must not say "safe".
-        val bypassed = state.isOn && state.dnsBypass != null && state.dnsBypassProfile == null
+        // Another of their own protections still blocks, but not what this one does: on a
+        // committed phone that's a way around it, so it isn't "safe" either.
+        val other = state.isOn && state.dnsBypassProfile != null && state.locked
+        val bypassed = state.isOn && state.dnsBypass != null && (state.dnsBypassProfile == null || other)
         HaloMascot(if (bypassed) ProtectionState.Failed(StopReason.Error) else state.protection)
         Spacer(Modifier.height(10.dp))
 
@@ -109,7 +112,7 @@ fun HomeHero(state: HomeUiState, actions: HomeActions) {
         ) {
             Text(
                 stringResource(
-                    if (bypassed) R.string.home_status_bypassed else when (state.protection) {
+                    if (other) R.string.home_status_other else if (bypassed) R.string.home_status_bypassed else when (state.protection) {
                         is ProtectionState.On -> R.string.home_status_on
                         is ProtectionState.Connecting -> R.string.home_status_connecting
                         is ProtectionState.Failed -> R.string.home_status_failed
@@ -123,7 +126,7 @@ fun HomeHero(state: HomeUiState, actions: HomeActions) {
             )
             Text(
                 stringResource(
-                    if (bypassed) R.string.home_hint_bypassed else when (state.protection) {
+                    if (other) R.string.home_hint_other else if (bypassed) R.string.home_hint_bypassed else when (state.protection) {
                         is ProtectionState.On -> R.string.home_hint_on
                         is ProtectionState.Connecting -> R.string.home_hint_connecting
                         is ProtectionState.Failed -> R.string.home_hint_failed
@@ -138,7 +141,8 @@ fun HomeHero(state: HomeUiState, actions: HomeActions) {
 
         (state.protection as? ProtectionState.On)?.takeIf { !bypassed }?.let {
             Spacer(Modifier.height(14.dp))
-            Facts(since = it.since, locked = state.locked)
+            // "Locked" only once the ways out in Settings are closed too.
+            Facts(since = it.since, locked = state.locked && !state.exposed)
         }
 
         if (state.hasProfile) {

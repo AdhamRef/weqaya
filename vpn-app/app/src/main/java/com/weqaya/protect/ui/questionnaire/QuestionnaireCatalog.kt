@@ -170,6 +170,16 @@ val QUESTIONNAIRE_APPS: List<QApp> = listOf(
     QApp("ebay", "eBay", Icons.Rounded.Payments),
 )
 
+/**
+ * Always blocked, for everyone: they show porn, and few people in Egypt depend on
+ * them. Telegram and the like stay a choice, because people need them. Mirrors
+ * ALWAYS_BLOCKED_APPS in lib/nextdns.ts, which is what enforces it.
+ */
+val ALWAYS_BLOCKED_APPS = setOf("twitter", "reddit", "tumblr", "imgur", "9gag", "vk", "mastodon", "tinder")
+
+/** The apps a person can choose about. */
+val CHOOSABLE_APPS = QUESTIONNAIRE_APPS.filter { it.id !in ALWAYS_BLOCKED_APPS }
+
 /* ── The recommendation ────────────────────────────────────────────── */
 
 /**
@@ -259,4 +269,5 @@ private val STREAMING_APPS = setOf("youtube", "netflix")
 fun appsCoveredBy(categories: Collection<String>): Set<String> = buildSet {
     if ("social" in categories || "social-networks" in categories) addAll(SOCIAL_APPS)
     if ("streaming" in categories || "video-streaming" in categories) addAll(STREAMING_APPS)
+    removeAll(ALWAYS_BLOCKED_APPS)
 }

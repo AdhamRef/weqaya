@@ -1,5 +1,5 @@
 /** What someone changed on the settings page and hasn't saved. Pure and client-safe. */
-import { APP_SERVICES } from "@/lib/nextdns";
+import { APP_SERVICES, isAlwaysBlockedApp } from "@/lib/nextdns";
 import {
   PARENTAL_CATEGORIES,
   PRIVACY_BLOCKLISTS,
@@ -70,7 +70,7 @@ export function settingsChanges(saved: EditableSettings, now: EditableSettings):
         key: `${field}:${id}`,
         tab,
         text: listText(field, options?.find((o) => o.id === id)?.label ?? id, on),
-        locked: field === "categories" && isLockedCategory(id),
+        locked: field === "categories" ? isLockedCategory(id) : field === "services" && isAlwaysBlockedApp(id),
         addsBlock: on && (field === "categories" || field === "services" || field === "denylist"),
         undo: (s) => ({ ...s, [field]: on ? s[field].filter((x) => x !== id) : [...s[field], id] }),
       });

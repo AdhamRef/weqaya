@@ -59,6 +59,8 @@ model Device {
   androidVersion             String?
   manufacturer               String?
   model                      String?
+  /// The name in the phone's own settings ("Galaxy A15"), which its owner may have changed.
+  name                       String?
 
   /// Heartbeat bookkeeping. `lastSeenAt` going stale is itself a signal —
   /// a killed VPN can't always tell us it died (see `stoppedReason`).
@@ -186,9 +188,8 @@ model AllowlistRequest {
   @@map("allowlist_requests")
 }
 
-/// A request from the website to switch a saved block off. The block stays on
-/// until the wait (lib/block-wait.ts) is over and the person confirms. The app
-/// keeps its own requests on the phone.
+/// A request, from the website or the app, to switch a saved block off. The block
+/// stays on until the wait (lib/block-wait.ts) is over and the person confirms.
 model BlockRequest {
   id          String   @id @default(auto()) @map("_id") @db.ObjectId
   nextDnsId   String
@@ -198,6 +199,20 @@ model BlockRequest {
 
   @@index([nextDnsId])
   @@map("block_requests")
+}
+
+/// A block the person locked for good (lib/block-locks.ts). It holds in every
+/// protection made for the same person. Removed only when an
+/// admin switches that block off in the protection's settings.
+model BlockLock {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  nextDnsId String
+  /// `kind:id`, as in BlockRequest.
+  block     String
+  lockedAt  DateTime @default(now())
+
+  @@index([nextDnsId])
+  @@map("block_locks")
 }
 
 /// A request to stop protection on one phone, or to delete the account. An admin
@@ -276,4 +291,6 @@ type SupportMessage {
   topic    String
   text     String
   at       DateTime
+  /// The app install it was written on (Device.deviceId).
+  deviceId String?
 }

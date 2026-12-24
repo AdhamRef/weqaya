@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
 import { profileExists, isNextDnsConfigured } from "@/lib/nextdns-api";
 import { type EditableSettings } from "@/lib/nextdns-settings";
+import { listLocks } from "@/lib/block-locks";
 import { loadProfileSettings, saveProfileSettings } from "@/lib/nextdns-profile";
 import {
   blockStep,
@@ -57,6 +58,8 @@ export async function getNextDnsSettings(nextDnsId: unknown): Promise<{
   blocksLocked?: boolean;
   /** Requests to switch a block off. */
   blockWaits?: BlockWait[];
+  /** Blocks the person locked for good in the app. */
+  blockLocks?: BlockKey[];
 }> {
   if (typeof nextDnsId !== "string") return { ok: false, reason: "unauthorized" };
 
@@ -85,8 +88,12 @@ export async function getNextDnsSettings(nextDnsId: unknown): Promise<{
     blocksLocked && loaded.settings
       ? await listBlockWaits(nextDnsId, loaded.settings).catch(() => [])
       : [];
+  // An admin must never edit without seeing what the person locked.
+  const blockLocks = await listLocks(nextDnsId).catch(() => null);
+  if (!blockLocks) return { ok: false, reason: "load-failed" };
   return {
     ok: true,
+    blockLocks,
     blocksLocked,
     blockWaits,
     settings: loaded.settings,
@@ -106,11 +113,18 @@ export async function getNextDnsSettings(nextDnsId: unknown): Promise<{
 export async function saveNextDnsSettings(
   nextDnsId: unknown,
   settings: unknown,
+  /** Admins only: permanent locks to open with this save. */
+  open?: unknown,
 ): Promise<{ ok: boolean; settings?: EditableSettings }> {
   if (typeof nextDnsId !== "string" || !(await canManage(nextDnsId)))
     return { ok: false };
   const user = await getCurrentUser();
-  if (user?.role === "admin") return saveProfileSettings(nextDnsId, settings, { mayAllow: true });
+  if (user?.role === "admin") {
+    return saveProfileSettings(nextDnsId, settings, {
+      mayAllow: true,
+      open: Array.isArray(open) ? (open as BlockKey[]) : [],
+    });
+  }
   return saveKeepingBlocks(nextDnsId, settings).catch(() => ({ ok: false }));
 }
 

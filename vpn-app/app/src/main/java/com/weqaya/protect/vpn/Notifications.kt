@@ -45,6 +45,7 @@ class Notifications @Inject constructor(
         /** Its own id: news about protection must not replace our answer. */
         const val ID_ANSWER = 1003
         const val ID_REPLY = 1004
+        const val ID_SETUP = 1005
     }
 
     private val manager = NotificationManagerCompat.from(context)
@@ -141,6 +142,13 @@ class Notifications @Inject constructor(
     fun guardOff() = alert(
         context.getString(R.string.guard_off_title),
         context.getString(R.string.guard_off_body),
+    )
+
+    /** Protection runs, but it can still be removed or stopped from Settings (website build). */
+    fun finishSetup() = alert(
+        context.getString(R.string.notif_setup_title),
+        context.getString(R.string.notif_setup_text),
+        ID_SETUP,
     )
 
     /** Keep the ongoing notice honest while a lost tunnel is being brought back. */

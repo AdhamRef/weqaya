@@ -18,6 +18,7 @@ export interface DeviceReport {
   androidVersion?: string;
   manufacturer?: string;
   model?: string;
+  name?: string;
 }
 
 /** Protection is considered stale if we haven't heard from a device this long. */
@@ -84,6 +85,8 @@ export async function claimDevice(
     androidVersion: clamp(report.androidVersion) ?? null,
     manufacturer: clamp(report.manufacturer) ?? null,
     model: clamp(report.model) ?? null,
+    // Older apps don't send it: keep what we know.
+    name: clamp(report.name),
     lastSeenAt: now,
   };
 
@@ -119,6 +122,31 @@ export async function claimDevice(
     },
   });
 
+  return { ok: true, deviceId: report.deviceId };
+}
+
+/**
+ * Record which phone someone uses, before or without protection. Says nothing about
+ * protection: a running one keeps its own state and its own last heartbeat.
+ */
+export async function introduceDevice(db: PrismaClient, ownerId: string, report: DeviceReport): Promise<ClaimResult> {
+  if (!validDeviceId(report.deviceId)) return { ok: false, reason: "invalid" };
+  const existing = await db.device.findUnique({
+    where: { deviceId: report.deviceId },
+    select: { ownerId: true, vpnRunning: true },
+  });
+  if (!existing) return claimDevice(db, ownerId, report, { vpnRunning: false });
+  if (existing.ownerId !== ownerId) return { ok: false, reason: "owned_by_another" };
+  await db.device.update({
+    where: { deviceId: report.deviceId },
+    data: {
+      androidVersion: clamp(report.androidVersion),
+      manufacturer: clamp(report.manufacturer),
+      model: clamp(report.model),
+      name: clamp(report.name),
+      ...(existing.vpnRunning ? {} : { lastSeenAt: new Date() }),
+    },
+  });
   return { ok: true, deviceId: report.deviceId };
 }
 

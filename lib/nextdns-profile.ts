@@ -12,7 +12,9 @@
 
 import { nextdns } from "@/lib/nextdns-api";
 import { getDb } from "@/lib/prisma";
-import { APP_SERVICES } from "@/lib/nextdns";
+import { ALWAYS_BLOCKED_APPS, ALWAYS_BLOCKED_SITES, APP_SERVICES } from "@/lib/nextdns";
+import { addLocks, listLocks, removeLocks, samePerson } from "@/lib/block-locks";
+import { blockKeys, withBlocks, type BlockKey } from "@/lib/block-wait";
 import {
   parseProfile,
   normalizeSecurity,
@@ -39,14 +41,14 @@ function keep(arr: unknown, allowed: Set<string>): string[] {
   ];
 }
 
-function cleanDomains(arr: unknown): string[] {
+function cleanDomains(arr: unknown, max = 200): string[] {
   const list = Array.isArray(arr) ? arr : [];
   const out = new Set<string>();
   for (const x of list) {
     if (typeof x !== "string") continue;
     const d = cleanDomain(x);
     if (d) out.add(d);
-    if (out.size >= 200) break;
+    if (out.size >= max) break;
   }
   return [...out];
 }
@@ -120,6 +122,33 @@ export async function applyDueAllowlist(
   return { active, pending };
 }
 
+/**
+ * Switch on what must be on and isn't: the always-blocked apps and sites (protections
+ * made before there were any) and permanent locks a racing save wrote over. Touches
+ * only the lists that miss something. Returns the settings as they are afterwards.
+ */
+async function switchOnMissing(nextDnsId: string, raw: unknown, locks: BlockKey[]): Promise<EditableSettings> {
+  const now = parseProfile(raw);
+  const must = withBlocks({ ...now, services: [...now.services, ...ALWAYS_BLOCKED_APPS] }, locks);
+  const services = [...new Set(must.services)];
+  const denied = activeAllowlist((raw as { denylist?: unknown } | null)?.denylist);
+  const deny = [...new Set([...must.denylist, ...ALWAYS_BLOCKED_SITES])];
+  const put = (path: string, list: string[]) =>
+    nextdns("PUT", `/profiles/${nextDnsId}${path}`, list.map((id) => ({ id, active: true })));
+  const [apps, kinds, sites] = await Promise.all([
+    services.some((id) => !now.services.includes(id)) ? put("/parentalControl/services", services) : null,
+    must.categories.some((id) => !now.categories.includes(id)) ? put("/parentalControl/categories", must.categories) : null,
+    deny.some((d) => !denied.includes(d)) ? put("/denylist", deny) : null,
+  ]);
+  // One that failed is shown as it really is, and tried again at the next read.
+  return {
+    ...now,
+    services: apps?.ok ? services : now.services,
+    categories: kinds?.ok ? must.categories : now.categories,
+    denylist: sites?.ok ? must.denylist : now.denylist,
+  };
+}
+
 /** Read + parse a profile's current settings (and its name). No auth. */
 export async function loadProfileSettings(
   nextDnsId: string,
@@ -132,7 +161,7 @@ export async function loadProfileSettings(
   const res = await nextdns("GET", `/profiles/${nextDnsId}`);
   if (!res.ok || !res.data) return { ok: false };
   const rawName = (res.data as { name?: unknown }).name;
-  const settings = parseProfile(res.data);
+  const settings = await switchOnMissing(nextDnsId, res.data, await listLocks(nextDnsId).catch(() => []));
 
   // Waiting entries are listed with the live ones, so a client that sends the
   // whole list back on save keeps them waiting instead of cancelling them.
@@ -198,15 +227,24 @@ async function allowlistToWrite(
  * The locked protections are forced ON first — this is THE enforcement point:
  * no client, tampered request, or relapse can disable them.
  *
+ * Blocks the person locked for good stay on too, for admins as well, except the ones
+ * named in `open`: that is how support opens one, and it forgets the lock. Named, not
+ * worked out from what's off: an admin's page may be older than the lock.
+ *
  * `mayAllow` is for admins only. It defaults to off so a new caller can't open
- * the allowlist by forgetting about it.
+ * the allowlist, or a locked block, by forgetting about it.
  */
 export async function saveProfileSettings(
   nextDnsId: string,
   settings: unknown,
-  { mayAllow = false }: { mayAllow?: boolean } = {},
+  { mayAllow = false, open = [] }: { mayAllow?: boolean; open?: BlockKey[] } = {},
 ): Promise<{ ok: boolean }> {
-  const s = enforceLockedSettings((settings ?? {}) as Partial<EditableSettings>);
+  const wanted = enforceLockedSettings((settings ?? {}) as EditableSettings);
+  // Can't tell what is locked: save nothing rather than open something.
+  const locks = await listLocks(nextDnsId).catch(() => null);
+  if (!locks) return { ok: false };
+  const opened = mayAllow ? locks.filter((b) => open.includes(b)) : [];
+  const s = withBlocks(wanted, locks.filter((b) => !opened.includes(b)));
   const base = `/profiles/${nextDnsId}`;
   const allowlist = await allowlistToWrite(nextDnsId, cleanDomains(s.allowlist), mayAllow).catch(() => null);
 
@@ -244,7 +282,7 @@ export async function saveProfileSettings(
     nextdns(
       "PUT",
       `${base}/denylist`,
-      cleanDomains(s.denylist).map((id) => ({ id, active: true })),
+      [...new Set([...cleanDomains(s.denylist, 200 + locks.length), ...ALWAYS_BLOCKED_SITES])].map((id) => ({ id, active: true })),
     ),
     allowlist === null
       ? Promise.resolve({ ok: true })
@@ -255,5 +293,48 @@ export async function saveProfileSettings(
         ),
   ]);
 
-  return { ok: results.every((r) => r.ok) };
+  if (!results.every((r) => r.ok)) return { ok: false };
+  try {
+    await removeLocks(nextDnsId, opened);
+    // Locked by the person while this was being written: put back what we wrote over.
+    const added = (await listLocks(nextDnsId)).filter((b) => !locks.includes(b));
+    if (added.length > 0) {
+      const res = await nextdns("GET", `/profiles/${nextDnsId}`);
+      if (!res.ok) return { ok: false };
+      await switchOnMissing(nextDnsId, res.data, added);
+    }
+  } catch {
+    return { ok: false };
+  }
+  return { ok: true };
+}
+
+/**
+ * Lock blocks for good. The lock is written first; reading the settings then switches
+ * on anything of it that isn't, and a save already under way looks for new locks when
+ * it ends, so racing the two can't leave a locked block off.
+ *
+ * The person's other protections get it too. One that can't be reached now gets it
+ * the next time it's read.
+ */
+export async function lockBlocks(
+  nextDnsId: string,
+  blocks: BlockKey[],
+): Promise<{ ok: true; locks: BlockKey[] } | { ok: false }> {
+  // A site is locked only if it's already blocked: a flood of new ones would crowd out
+  // the saved ones, which must wait.
+  if (blocks.some((b) => b.startsWith("site:"))) {
+    const before = await loadProfileSettings(nextDnsId);
+    if (!before.ok || !before.settings) return { ok: false };
+    const have = blockKeys(before.settings);
+    if (blocks.some((b) => b.startsWith("site:") && !have.has(b))) return { ok: false };
+  }
+  await addLocks(nextDnsId, blocks);
+  const loaded = await loadProfileSettings(nextDnsId);
+  if (!loaded.ok || !loaded.settings) return { ok: false };
+  const on = blockKeys(loaded.settings);
+  if (blocks.some((b) => !on.has(b))) return { ok: false };
+  const others = (await samePerson(nextDnsId)).filter((id) => id !== nextDnsId);
+  await Promise.allSettled(others.map((id) => loadProfileSettings(id)));
+  return { ok: true, locks: await listLocks(nextDnsId) };
 }

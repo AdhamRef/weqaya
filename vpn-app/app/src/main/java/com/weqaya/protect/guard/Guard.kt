@@ -1,5 +1,6 @@
 package com.weqaya.protect.guard
 
+import android.app.ActivityManager
 import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
@@ -174,6 +175,12 @@ class Guard @Inject constructor(
     }.getOrDefault(false)
 
     fun canDrawOverlays(): Boolean = Settings.canDrawOverlays(context)
+
+    /** Android 10+ on low-memory ("Go") phones has no "display over other apps" at all. */
+    val guardPossible: Boolean by lazy {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || canDrawOverlays() ||
+            context.getSystemService(ActivityManager::class.java)?.isLowRamDevice != true
+    }
 
     fun isGuardEnabled(): Boolean = hasUsageAccess() && canDrawOverlays()
 

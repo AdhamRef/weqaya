@@ -58,6 +58,7 @@ export async function adminNav(db: PrismaClient | null): Promise<AppNav> {
         items: [
           { href: "/admin/users", label: "المستخدمون", icon: "users" },
           { href: "/admin/profiles", label: "ملفات الحماية", icon: "shield", also: ["/dashboard/profiles"] },
+          { href: "/admin/devices", label: "الأجهزة", icon: "phones" },
           { href: "/admin/beneficiaries", label: "المستفيدون", icon: "people" },
         ],
       },

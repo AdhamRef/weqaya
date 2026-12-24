@@ -1,5 +1,6 @@
 package com.weqaya.protect.ui.contact
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.weqaya.protect.R
@@ -32,9 +33,9 @@ data class ContactUiState(
 }
 
 @HiltViewModel
-class ContactViewModel @Inject constructor(private val repo: MessageRepository) : ViewModel() {
+class ContactViewModel @Inject constructor(saved: SavedStateHandle, private val repo: MessageRepository) : ViewModel() {
 
-    private val _state = MutableStateFlow(ContactUiState())
+    private val _state = MutableStateFlow(ContactUiState(draft = saved.get<String>("draft").orEmpty()))
     val state: StateFlow<ContactUiState> = _state.asStateFlow()
 
     /** The id of the draft on its way: a retry must reuse it, an edit must not. */

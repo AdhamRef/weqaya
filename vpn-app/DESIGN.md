@@ -14,6 +14,18 @@ not technical, many are on budget phones (360dp wide), some use a large font.
   this phone only, and what Android's dialog will say.
 - **Adding a block is instant, removing one waits 3 days** while protection is
   locked. Before protection has ever been on, nothing waits.
+  The server keeps the requests and the clock (`lib/block-requests.ts`), so every phone
+  and the website share one wait. A finished wait can be confirmed for 3 days, then runs out.
+- **Locks belong to the person** (`samePerson` in `lib/block-locks.ts`): they hold in every
+  protection made for the same one, and never touch another child's or the parent's own.
+- **Two audiences, always:** young people protecting themselves and parents protecting
+  children. Every feature and every line has to work for both.
+- **A block can be locked for good** («القفل النهائي», `LockForGood.kt`). Nothing is chosen
+  for them, and they tick that they can't undo it. The server enforces it; only an admin
+  opens it, by switching it off in the protection's settings on the dashboard. The way to
+  ask is «تواصل معنا», with the first line already written.
+- **X, Reddit and the like are blocked for everyone** (`ALWAYS_BLOCKED_APPS`, in the app and
+  in `lib/nextdns.ts`): said in one line, never shown as tiles that can't be tapped.
 - **Stopping protection, removing the app and deleting the account are requests.** The
   person says why, we answer from `/admin/reviews`, the phone applies it by itself
   (`RequestCenter.kt`) and tells them. Never promise how long an answer takes.
@@ -79,6 +91,10 @@ Images land in `app/build/screens`.
 - One system screen per page: why, a drawing of the screen about to open, the taps, one button.
 - Gold ring + number = "touch here, in this order". Nothing else in the drawing is gold.
 - Coming back is detected. Done → tick, then the next step by itself. Not done → a gentle nudge. Settings no app can read are asked about, never assumed.
-- Every step can be skipped; the closing page says honestly what is still open.
+- Most important first (`StepId`). The essential ones (no removing, no stopping from Settings,
+  always on) have no "skip" until they were tried once: some phones can't do one, and nobody
+  may be stuck. The app opens on them again on later visits (`remind`), and a notification
+  comes at most once a day. The hero says "locked" only once they're done.
+- The other steps can be skipped; the closing page says honestly what is still open.
 - What the guard sees, and that stopping it needs our approval, stays above the button on the pages that grant it.
 - The "another DNS" alert needs evidence (`FilterEvidence`), not just an odd setting.

@@ -6,6 +6,7 @@ import { StatusSteps } from "@/components/admin/status-steps";
 import { devicesLabel, HELP_STATUS, helpGreeting, routerLabel, timeLabel, type HelpStatus } from "@/components/admin/words";
 import { Avatar, ContactButtons, Empty, PageHeader, Panel, PhoneText, TabLinks } from "@/components/app-ui/kit";
 import { updateGuidedStatus } from "@/lib/admin-actions";
+import { deviceName, latestPhone } from "@/lib/device-stats";
 import { normalizePhone } from "@/lib/phone";
 import { getDb } from "@/lib/prisma";
 import { nowMs, timeSince } from "@/lib/protection-status";
@@ -40,6 +41,7 @@ export default async function RequestsPage({
   const accounts = await db.user
     .findMany({ where: { phone: { in: [...new Set(list.map((r) => normalizePhone(r.phone)))] } }, select: { id: true, phone: true } })
     .catch(() => []);
+  const phones = await db.device.findMany({ where: { ownerId: { in: accounts.map((a) => a.id) } } }).catch(() => []);
   const now = nowMs();
   const asks = new Map<string, number>();
   for (const r of all) asks.set(normalizePhone(r.phone), (asks.get(normalizePhone(r.phone)) ?? 0) + 1);
@@ -68,6 +70,7 @@ export default async function RequestsPage({
           <ul className="divide-y divide-border">
             {list.map((r) => {
               const account = accounts.find((u) => u.phone === normalizePhone(r.phone));
+              const phone = account && latestPhone(phones.filter((p) => p.ownerId === account.id));
               return (
                 <li key={r.id} className="grid gap-x-10 gap-y-4 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
                   <div className="min-w-0">
@@ -99,6 +102,12 @@ export default async function RequestsPage({
                     </div>
                     <dl className="mt-3 grid gap-x-8 gap-y-1.5 text-sm leading-6 sm:grid-cols-2 sm:ps-14">
                       <Fact label="يريد حماية">{devicesLabel(r.devices) || "لم يحدّد أجهزة"}</Fact>
+                      {phone && (
+                        <Fact label="موبايله">
+                          <bdi>{deviceName(phone)}</bdi>
+                          {phone.androidVersion && `، أندرويد ${phone.androidVersion}`}
+                        </Fact>
+                      )}
                       {routerLabel(r.router) && <Fact label="شركة النت">{routerLabel(r.router)}</Fact>}
                       <Fact label="يناسبه">{timeLabel(r.preferredTime) ?? "لم يحدّد وقتًا"}</Fact>
                       {r.email && (

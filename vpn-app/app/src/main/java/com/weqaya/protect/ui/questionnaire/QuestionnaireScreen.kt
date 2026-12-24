@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weqaya.protect.R
+import com.weqaya.protect.ui.components.AlwaysBlockedNote
 import com.weqaya.protect.ui.components.AppTile
 import com.weqaya.protect.ui.components.BackButton
 import com.weqaya.protect.ui.components.CardShape
@@ -110,8 +111,6 @@ data class QuestionnaireActions(
     val onAllApps: () -> Unit = {},
     val onAddDomain: (String) -> Unit = {},
     val onRemoveDomain: (String) -> Unit = {},
-    val onSafeSearch: (Boolean) -> Unit = {},
-    val onBlockBypass: (Boolean) -> Unit = {},
     val onName: (String) -> Unit = {},
     val onCountry: (Country) -> Unit = {},
     val onNational: (String) -> Unit = {},
@@ -162,8 +161,6 @@ fun QuestionnaireScreen(
             onAllApps = viewModel::toggleAllApps,
             onAddDomain = viewModel::addDomain,
             onRemoveDomain = viewModel::removeDomain,
-            onSafeSearch = viewModel::setSafeSearch,
-            onBlockBypass = viewModel::setBlockBypass,
             onName = viewModel::onName,
             onCountry = viewModel::onCountry,
             onNational = viewModel::onNational,
@@ -247,7 +244,7 @@ fun QuestionnaireContent(state: QuestionnaireUiState, actions: QuestionnaireActi
                     text = stringResource(
                         when {
                             state.isLastStep -> R.string.q_create
-                            state.phase == Phase.APPS && state.apps.isEmpty() && state.denylist.isEmpty() -> R.string.q_apps_skip
+                            state.phase == Phase.APPS && (state.apps - ALWAYS_BLOCKED_APPS).isEmpty() && state.denylist.isEmpty() -> R.string.q_apps_skip
                             else -> R.string.q_next
                         },
                     ),
@@ -371,9 +368,10 @@ private fun BlockGroup(title: Int, options: List<QOption>, state: QuestionnaireU
 
 @Composable
 private fun AppsStep(state: QuestionnaireUiState, actions: QuestionnaireActions) {
-
+    AlwaysBlockedNote()
+    Spacer(Modifier.height(18.dp))
     // Anything already selected stays visible, so a choice never disappears.
-    val visible = QUESTIONNAIRE_APPS.filterIndexed { i, app ->
+    val visible = CHOOSABLE_APPS.filterIndexed { i, app ->
         state.showAllApps || i < FIRST_APPS || app.id in state.apps
     }
     val covered = appsCoveredBy(state.block)
@@ -385,7 +383,7 @@ private fun AppsStep(state: QuestionnaireUiState, actions: QuestionnaireActions)
         val inCategory = app.id in covered
         AppTile(app.id, app.label, app.icon, inCategory || app.id in state.apps, { if (!inCategory) actions.onApp(app.id) }, modifier)
     }
-    if (visible.size < QUESTIONNAIRE_APPS.size || state.showAllApps) {
+    if (visible.size < CHOOSABLE_APPS.size || state.showAllApps) {
         QuietButton(
             stringResource(if (state.showAllApps) R.string.q_apps_show_less else R.string.q_apps_show_more),
             actions.onAllApps,
@@ -400,15 +398,17 @@ private fun AppsStep(state: QuestionnaireUiState, actions: QuestionnaireActions)
             title = stringResource(R.string.q_safe_search_title),
             subtitle = stringResource(R.string.q_safe_search_desc),
             icon = Icons.Rounded.Search,
-            checked = state.safeSearch,
-            onChange = actions.onSafeSearch,
+            checked = true,
+            onChange = {},
+            locked = true,
         )
         SwitchRow(
             title = stringResource(R.string.q_block_bypass_title),
             subtitle = stringResource(R.string.q_block_bypass_desc),
             icon = Icons.Rounded.Lock,
-            checked = state.blockBypass,
-            onChange = actions.onBlockBypass,
+            checked = true,
+            onChange = {},
+            locked = true,
         )
     }
 

@@ -30,7 +30,7 @@ class MessageRepositoryImpl @Inject constructor(
     override suspend fun open(): Outcome<List<Message>> = read(apiCall(json) { api.messages() })
 
     override suspend fun send(id: String, topic: MessageTopic?, text: String): Outcome<List<Message>> =
-        read(apiCall(json) { api.sendMessage(SendMessageRequest(id, topic?.wire.orEmpty(), text)) })
+        read(apiCall(json) { api.sendMessage(SendMessageRequest(id, topic?.wire.orEmpty(), text, store.deviceId())) })
 
     override suspend fun volunteer(ways: List<String>, note: String): Outcome<Unit> =
         apiCall(json) { api.volunteer(VolunteerRequest(ways, note)) }

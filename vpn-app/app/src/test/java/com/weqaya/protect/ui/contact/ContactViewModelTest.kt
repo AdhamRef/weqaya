@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import androidx.lifecycle.SavedStateHandle
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -42,7 +43,7 @@ class ContactViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     @Test fun `a failed send keeps the text and retries under the same id`() = runBlocking {
-        val vm = ContactViewModel(repo).apply { refresh() }
+        val vm = ContactViewModel(SavedStateHandle(), repo).apply { refresh() }
         vm.onTopic(MessageTopic.Idea)
         vm.onDraft("أريد أن أساعد")
         repo.online = false
@@ -57,7 +58,7 @@ class ContactViewModelTest {
     }
 
     @Test fun `an edited message is a new one`() = runBlocking {
-        val vm = ContactViewModel(repo).apply { refresh() }
+        val vm = ContactViewModel(SavedStateHandle(), repo).apply { refresh() }
         repo.online = false
         vm.onDraft("أ")
         vm.send()
@@ -67,7 +68,7 @@ class ContactViewModelTest {
     }
 
     @Test fun `nothing to send, or not loaded yet, sends nothing`() = runBlocking {
-        val vm = ContactViewModel(repo)
+        val vm = ContactViewModel(SavedStateHandle(), repo)
         vm.onDraft("سؤال")
         vm.send()
         assertNull(vm.state.value.messages)
@@ -78,7 +79,7 @@ class ContactViewModelTest {
     }
 
     @Test fun `losing the network later keeps the conversation on screen`() = runBlocking {
-        val vm = ContactViewModel(repo).apply { refresh() }
+        val vm = ContactViewModel(SavedStateHandle(), repo).apply { refresh() }
         repo.online = false
         vm.refresh()
         assertEquals(false, vm.state.value.loadFailed)

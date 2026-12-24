@@ -3,6 +3,7 @@ package com.weqaya.protect.ui.home
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -47,7 +48,10 @@ data class HomeUiState(
 
     /* ── Strength checklist ── */
     val adminActive: Boolean = false,
+    /** Android 15+ refuses the admin page too until "restricted settings" is allowed. */
+    val adminBlocked: Boolean = false,
     val guardEnabled: Boolean = false,
+    val guardPossible: Boolean = true,
     /** Where the guided guard setup stands: the next thing to do. */
     val guardStep: GuardStep = GuardStep.UsageAccess,
     /** Whether this phone needs the "restricted settings" detour at all. */
@@ -101,13 +105,29 @@ class HomeViewModel @Inject constructor(
     private val messages: MessageRepository,
 ) : ViewModel() {
 
+    private companion object {
+        const val REMIND_MS = 10 * 60_000L
+    }
+
     private val local = MutableStateFlow(HomeUiState())
 
     /** The step the user left for Settings to do, to tell if they came back with it done. */
     private var left: Pair<StepId, GuardStep>? = null
 
+    /** That trip was to App info for the admin step, not to the admin page itself. */
+    private var unlocking = false
+
     /** They said the switch is grey: show how to unlock it. */
     private var greyed = false
+
+    /** They opened the admin page and came back without it on. */
+    private var adminTried = false
+
+    /** They said Android showed "restricted setting" instead of the admin page. */
+    private var adminRefused = false
+
+    /** When the walk-through last opened by itself. */
+    private var remindedAt: Long? = null
 
     /** They've been to App info, where the unlock lives. */
     private var visitedAppInfo = false
@@ -178,13 +198,20 @@ class HomeViewModel @Inject constructor(
             val profile = profileRepo.selectedProfile.first()
             val step = guardStep()
             if (step == GuardStep.TrySwitch || step == GuardStep.AllowRestricted) guardRestrictedSeen = true
+            val admin = guard.isAdminActive()
+            val adminBlocked = !admin && (
+                adminRefused || adminTried &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && guard.restrictedSettingsBlocked() == true
+                )
             local.update {
                 it.copy(
                     guardStep = step,
                     guardRestricted = guardRestrictedSeen,
                     nativeDns = profile != null && privateDns.alreadyProtectedBySystem(profile.dnsHostname),
-                    adminActive = guard.isAdminActive(),
+                    adminActive = admin,
+                    adminBlocked = adminBlocked,
                     guardEnabled = guard.isGuardEnabled(),
+                    guardPossible = guard.guardPossible,
                     batteryUnrestricted = oem.isIgnoringBatteryOptimizations(),
                     vendor = oem.vendor,
                     canBeRestricted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
@@ -192,10 +219,17 @@ class HomeViewModel @Inject constructor(
             }
             // Back from Settings with the same step still open: say so kindly.
             val was = left
+            val wasUnlocking = unlocking
             if (resuming && was != null) {
                 left = null
+                unlocking = false
                 local.update { ui ->
-                    val missed = ui.flow?.step == was.first && (was.first != StepId.Guard || step == was.second)
+                    val missed = ui.flow?.step == was.first && when (was.first) {
+                        StepId.Guard -> step == was.second
+                        // The page that unlocks it says what to do; "try again" would mislead.
+                        StepId.Admin -> !adminBlocked && !wasUnlocking
+                        else -> true
+                    }
                     ui.copy(flow = ui.flow?.copy(missed = missed))
                 }
             }
@@ -256,6 +290,19 @@ class HomeViewModel @Inject constructor(
         local.update { it.copy(flow = SetupFlow(target)) }
     }
 
+    /**
+     * Back in the app with an essential step still open: go straight to it. At most
+     * every [REMIND_MS], and never over an answer or a reply they came to read.
+     */
+    fun remind() {
+        val s = state.value
+        if (!s.isOn || !s.locked || !s.exposed || s.flow != null || s.answer != null || s.unreadReply) return
+        val now = SystemClock.elapsedRealtime()
+        if (remindedAt?.let { now - it < REMIND_MS } == true) return
+        remindedAt = now
+        startFlow()
+    }
+
     fun closeFlow() {
         left = null
         local.update { it.copy(flow = null) }
@@ -286,7 +333,15 @@ class HomeViewModel @Inject constructor(
                 guard.allowSetupScreens(Guard.SetupScreen.AppInfo)
                 oem.openAutoStartSettings(activity)
             }
-            StepId.Admin -> {
+            StepId.Admin -> if (state.value.adminBlocked) {
+                // Back to the admin page next, whatever they did there: where the option
+                // isn't found, this must not become a loop.
+                adminRefused = false
+                adminTried = false
+                unlocking = true
+                launchGuard(activity, guard.appInfoIntent())
+            } else {
+                adminTried = true
                 guard.allowSetupScreens(Guard.SetupScreen.Admin)
                 runCatching { activity.startActivity(guard.adminIntent()) }
             }
@@ -320,9 +375,9 @@ class HomeViewModel @Inject constructor(
         launchGuard(activity, guard.usageAccessIntent())
     }
 
-    /** "The switch is grey": show the page that unlocks it. */
+    /** "The switch is grey", or Android refused the page: show how to unlock it. */
     fun reportGreyed() {
-        greyed = true
+        if (state.value.flow?.step == StepId.Admin) adminRefused = true else greyed = true
         local.update { it.copy(flow = it.flow?.copy(missed = false)) }
         checkEnvironment()
     }

@@ -55,6 +55,7 @@ export default async function ProfileSettingsPage({
             blocksLocked={res.blocksLocked}
             isAdmin={isAdmin}
             initialWaits={res.blockWaits}
+            initialLocks={res.blockLocks}
           />
           <p className="mt-6 text-sm text-ink-600">
             رقم الحماية عند التواصل معنا:{" "}

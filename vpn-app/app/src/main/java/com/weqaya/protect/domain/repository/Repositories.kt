@@ -5,7 +5,11 @@ import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.model.Message
 import com.weqaya.protect.domain.model.MessageTopic
 import com.weqaya.protect.domain.model.Profile
+import com.weqaya.protect.domain.model.BlockItem
+import com.weqaya.protect.domain.model.OffResult
+import com.weqaya.protect.domain.model.OffStep
 import com.weqaya.protect.domain.model.ProfileSettings
+import com.weqaya.protect.domain.model.SavedSettings
 import com.weqaya.protect.domain.model.QuestionnaireResult
 import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.model.ReviewDraft
@@ -61,10 +65,22 @@ interface ProfileRepository {
     suspend fun select(profile: Profile)
 
     /** Load a profile's current NextDNS settings for the in-app editor. */
-    suspend fun loadSettings(nextDnsId: String): Outcome<ProfileSettings>
+    suspend fun loadSettings(nextDnsId: String): Outcome<SavedSettings>
 
-    /** Save edited settings back. Locked protections are re-forced server-side. */
-    suspend fun saveSettings(nextDnsId: String, settings: ProfileSettings): Outcome<Unit>
+    /** One step of switching a saved block off. The wait runs on the server, for every phone alike. */
+    suspend fun changeBlock(nextDnsId: String, item: BlockItem, step: OffStep): Outcome<OffResult>
+
+    /**
+     * Lock blocks for good. Nothing here opens one again: only an admin can.
+     * @return every locked block of the profile.
+     */
+    suspend fun lockBlocks(nextDnsId: String, items: Set<BlockItem>): Outcome<Set<BlockItem>>
+
+    /**
+     * Save edited settings back. The server re-forces locked protections and keeps
+     * saved blocks that must wait. @return what is really saved.
+     */
+    suspend fun saveSettings(nextDnsId: String, settings: ProfileSettings): Outcome<ProfileSettings>
 
     /** Every device's setup tutorial for this profile (the "تركيب" screen). */
     suspend fun loadGuides(nextDnsId: String): Outcome<List<SetupGuide>>
@@ -127,6 +143,9 @@ interface DeviceRepository {
      * get it would quietly undo the point of this layer.
      */
     fun isBatteryOptimizationDisabled(): Boolean
+
+    /** Tell the account which phone this is, so support can help even before protection runs. */
+    suspend fun introduce(): Outcome<Unit>
 
     suspend fun sendHeartbeat(nextDnsId: String?, vpnRunning: Boolean): Outcome<Beat>
 

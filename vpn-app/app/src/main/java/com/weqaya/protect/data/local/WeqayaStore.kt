@@ -10,7 +10,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.domain.model.Account
-import com.weqaya.protect.domain.model.PendingOff
+import com.weqaya.protect.domain.model.BlockItem
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ReviewRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -27,6 +27,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private val Context.dataStore by preferencesDataStore(name = "weqaya")
+
+@Serializable
+private data class OldPendingOff(val profileId: String, val item: BlockItem, val requestedAt: Long)
 
 @Serializable
 private data class StoredProfile(val profileId: String, val dnsHostname: String, val displayName: String)
@@ -69,6 +72,7 @@ class WeqayaStore @Inject constructor(
         val REVIEW_OPEN = booleanPreferencesKey("review_open")
         val VENDOR_DONE = booleanPreferencesKey("vendor_autostart_done")
         val ALWAYS_ON_DONE = booleanPreferencesKey("always_on_done")
+        val SETUP_REMINDED = longPreferencesKey("setup_reminded_at")
         val GUARD_ARMED = booleanPreferencesKey("guard_armed")
         val REPLY_HEARD = longPreferencesKey("reply_heard_at")
         val REPLY_UNREAD = booleanPreferencesKey("reply_unread")
@@ -258,15 +262,25 @@ class WeqayaStore @Inject constructor(
         it[LOCKED] != false && (it[COMMITTED] == true || it[PROTECTION_SINCE] != null)
     }
 
-    /** Only [com.weqaya.protect.guard.BlockRelease] uses these two. */
-    val pendingOff: Flow<List<PendingOff>> = prefs.map { readPendingOff(it) }
+    /**
+     * Requests to switch a block off that versions before 1.8 kept on the phone. The
+     * server keeps them now, so they are handed over and forgotten.
+     */
+    suspend fun oldPendingOff(profileId: String): List<BlockItem> =
+        readOldPendingOff(prefs.first()).filter { it.profileId == profileId }.map { it.item }
 
-    suspend fun editPendingOff(transform: (List<PendingOff>) -> List<PendingOff>) {
-        context.dataStore.edit { it[PENDING_OFF] = json.encodeToString(transform(readPendingOff(it))) }
+    internal suspend fun putOldPendingOff(raw: String) { context.dataStore.edit { it[PENDING_OFF] = raw } }
+
+    suspend fun forgetOldPendingOff(profileId: String) {
+        context.dataStore.edit { p ->
+            if (p[PENDING_OFF] == null) return@edit
+            val rest = readOldPendingOff(p).filter { it.profileId != profileId }
+            if (rest.isEmpty()) p.remove(PENDING_OFF) else p[PENDING_OFF] = json.encodeToString(rest)
+        }
     }
 
-    private fun readPendingOff(p: Preferences): List<PendingOff> =
-        p[PENDING_OFF]?.let { raw -> runCatching { json.decodeFromString<List<PendingOff>>(raw) }.getOrNull() }.orEmpty()
+    private fun readOldPendingOff(p: Preferences): List<OldPendingOff> =
+        p[PENDING_OFF]?.let { raw -> runCatching { json.decodeFromString<List<OldPendingOff>>(raw) }.getOrNull() }.orEmpty()
 
     /* ── Requests to stop or delete ───────────────── */
 
@@ -333,6 +347,10 @@ class WeqayaStore @Inject constructor(
     /** Both of the guard's switches have been on during this commitment. */
     val guardArmed: Flow<Boolean> = prefs.map { it[GUARD_ARMED] == true }
     suspend fun setGuardArmed(value: Boolean) { context.dataStore.edit { it[GUARD_ARMED] = value } }
+
+    /** When we last said an essential setup step is open. */
+    suspend fun setupRemindedAt(): Long? = prefs.first()[SETUP_REMINDED]
+    suspend fun setSetupRemindedAt(at: Long) { context.dataStore.edit { it[SETUP_REMINDED] = at } }
 
     /* ── First-run onboarding ─────────────────────── */
 

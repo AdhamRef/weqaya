@@ -1,5 +1,6 @@
 "use server";
 
+import { passOnLocks } from "@/lib/block-locks";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
@@ -32,6 +33,8 @@ async function deleteOne(nextDnsId: string): Promise<boolean> {
   const db = getDb();
   if (db) {
     try {
+      await passOnLocks(nextDnsId);
+      await db.blockRequest.deleteMany({ where: { nextDnsId } });
       await db.assessment.deleteMany({ where: { nextDnsId } });
     } catch {
       return false;

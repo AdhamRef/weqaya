@@ -7,6 +7,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { Prisma, type PrismaClient, type SupportThread } from "@prisma/client";
+import { deviceName, phoneFor } from "@/lib/device-stats";
 import { MAX_MESSAGE, TOPICS } from "@/lib/message-topics";
 
 /** The phone keeps up with this many; older ones stay in the dashboard. */
@@ -48,13 +49,14 @@ export async function unreadReplyAt(db: PrismaClient, userId: string): Promise<n
 export async function sendMessage(
   db: PrismaClient,
   userId: string,
-  input: { id?: unknown; topic?: unknown; text?: unknown },
+  input: { id?: unknown; topic?: unknown; text?: unknown; deviceId?: unknown },
 ): Promise<boolean> {
   const text = clean(input.text);
   if (!text || !isMessageId(input.id)) return false;
   const topic = typeof input.topic === "string" && Object.hasOwn(TOPICS, input.topic) ? input.topic : "";
   const at = new Date();
-  const message = { id: input.id, fromTeam: false, topic, text, at };
+  const deviceId = isMessageId(input.deviceId) ? input.deviceId : null;
+  const message = { id: input.id, fromTeam: false, topic, text, at, deviceId };
   const add = () =>
     db.supportThread.updateMany({
       where: { id: userId, messages: { none: { id: message.id } } },
@@ -117,6 +119,8 @@ export interface ThreadRow {
   topic: string;
   fromTeam: boolean;
   at: Date;
+  /** The phone it came from, or else the one they used last. */
+  device: string | null;
 }
 
 /** Threads with their person. Whoever has waited longest first; the rest newest first. */
@@ -126,14 +130,20 @@ export async function listThreads(db: PrismaClient, waiting: boolean): Promise<T
     orderBy: { lastAt: "desc" },
     take: 200,
   });
-  const users = await db.user.findMany({
-    where: { id: { in: threads.map((t) => t.id) } },
-    select: { id: true, name: true, phone: true },
-  });
+  const ids = threads.map((t) => t.id);
+  const [users, phones] = await Promise.all([
+    db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, phone: true } }),
+    // Only adds a line, so failing here must not hide who wrote.
+    db.device.findMany({ where: { ownerId: { in: ids } } }).catch(() => []),
+  ]);
   const rows = threads.flatMap((t) => {
     const user = users.find((u) => u.id === t.id);
     const last = t.messages.at(-1);
     if (!user || !last) return [];
+    const device = phoneFor(
+      phones.filter((p) => p.ownerId === t.id),
+      t.messages.findLast((m) => !m.fromTeam)?.deviceId,
+    );
     return [
       {
         id: t.id,
@@ -144,6 +154,7 @@ export async function listThreads(db: PrismaClient, waiting: boolean): Promise<T
         topic: TOPICS[latestTopic(t)] ?? "",
         fromTeam: last.fromTeam,
         at: waiting ? waitingSince(t) : last.at,
+        device: device ? deviceName(device) : null,
       },
     ];
   });

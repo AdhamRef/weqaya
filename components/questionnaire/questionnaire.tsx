@@ -12,7 +12,7 @@ import { PlanPanel, type PlanLine } from "@/components/questionnaire/plan-panel"
 import { AppsStep, DetailsStep } from "@/components/questionnaire/steps";
 import { Logo } from "@/components/ui/logo";
 import { encodeAnswers } from "@/lib/answers";
-import { needsNextDns } from "@/lib/nextdns";
+import { isAlwaysBlockedApp, needsNextDns } from "@/lib/nextdns";
 import { presetForAudience } from "@/lib/protection-presets";
 import { QUESTIONS } from "@/lib/questionnaire";
 import {
@@ -61,8 +61,6 @@ export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
   const [audience, setAudience] = useState<Audience | null>(null);
   const [block, setBlock] = useState<BlockCategory[]>([]);
   const [apps, setApps] = useState<string[]>([]);
-  const [safeSearch, setSafeSearch] = useState(true);
-  const [blockBypass, setBlockBypass] = useState(true);
   const [denylist, setDenylist] = useState<string[]>([]);
   const [devices, setDevices] = useState<Device[]>([]);
   // Interface language per device, Windows version and router company, so the
@@ -79,6 +77,9 @@ export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
 
   const showApps = needsNextDns(block);
   const showDetails = langDevices.length > 0 || hasWindows || hasRouter;
+
+  // The always-blocked ones aren't a choice, so they aren't counted as one.
+  const chosenApps = apps.filter((id) => !isAlwaysBlockedApp(id));
 
   const phases = useMemo<Phase[]>(
     () => [
@@ -112,8 +113,6 @@ export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
       setAudience(value);
       setBlock(preset.block);
       setApps(preset.apps);
-      setSafeSearch(preset.safeSearch);
-      setBlockBypass(preset.blockBypass);
     }
     window.setTimeout(() => {
       setMoved(true);
@@ -135,7 +134,7 @@ export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
       ...(langDevices.length > 0 ? { deviceLanguages: Object.fromEntries(langDevices.map((d) => [d, langOf(d)])) } : {}),
       ...(hasWindows ? { windowsVersion: windows } : {}),
       ...(hasRouter ? { routerType } : {}),
-      ...(showApps ? { apps, safeSearch, blockBypass, ...(denylist.length > 0 ? { denylist } : {}) } : {}),
+      ...(showApps ? { apps, safeSearch: true, blockBypass: true, ...(denylist.length > 0 ? { denylist } : {}) } : {}),
     };
     // The account is created with these answers; signed-in people are forwarded on.
     router.push(`/register?a=${encodeAnswers(answers)}`);
@@ -144,7 +143,7 @@ export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
   const summary: Record<Phase, string | undefined> = {
     audience: audience ? AUDIENCE_LABELS[audience] : undefined,
     block: counted(block.length, KINDS),
-    apps: apps.length > 0 ? `حجب ${counted(apps.length, APPS)}` : "بدون حجب تطبيقات",
+    apps: chosenApps.length > 0 ? `حجب ${counted(chosenApps.length, APPS)}` : "بدون تطبيقات إضافية",
     devices: devices.map((d) => DEVICE_META[d]?.label ?? d).join("، "),
     details: "جاهزة",
   };
@@ -210,17 +209,13 @@ export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
           )}
 
           {phase === "apps" && (
-            <Step key="apps" focus title="هل تريد حجب تطبيقات؟" subtitle="اضغط على التطبيق لحجبه. ولو لا تريد، انتقل للخطوة التالية.">
+            <Step key="apps" focus title="هل تحجب تطبيقات أخرى؟" subtitle="اضغط على التطبيق لحجبه. ولو لا تريد، انتقل للخطوة التالية.">
               <AppsStep
                 block={block}
                 apps={apps}
                 onApp={(id) => setApps((a) => toggled(a, id))}
                 denylist={denylist}
                 onDenylist={setDenylist}
-                safeSearch={safeSearch}
-                onSafeSearch={() => setSafeSearch(!safeSearch)}
-                blockBypass={blockBypass}
-                onBlockBypass={() => setBlockBypass(!blockBypass)}
               />
             </Step>
           )}
@@ -281,7 +276,7 @@ export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
                   </>
                 ) : (
                   <>
-                    {phase === "devices" && !canProceed ? "اختر جهازًا أولًا" : phase === "apps" && apps.length + denylist.length === 0 ? "تخطَّ" : "التالي"}
+                    {phase === "devices" && !canProceed ? "اختر جهازًا أولًا" : phase === "apps" && chosenApps.length + denylist.length === 0 ? "تخطَّ" : "التالي"}
                     <ArrowLeft className="size-5" />
                   </>
                 )}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CircleAlert, ShieldOff } from "lucide-react";
 import { DbNotice } from "@/components/admin/db-notice";
+import { PhoneFacts } from "@/components/admin/phones";
 import { ProfileCard } from "@/components/admin/profile-card";
 import { toProfileRows } from "@/components/admin/profile-rows";
 import { ReviewCard } from "@/components/admin/review-card";
@@ -27,7 +28,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   const [me, user] = await Promise.all([getCurrentUser(), db.user.findUnique({ where: { id } })]);
   if (!user) notFound();
 
-  const [records, found, help] = await Promise.all([
+  const [records, found, help, phones] = await Promise.all([
     db.assessment.findMany({ where: { userId: id }, orderBy: { createdAt: "desc" } }),
     listReviews(db, { userId: id }).catch((err) => {
       console.error("admin user, reviews:", err);
@@ -37,6 +38,10 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
     db.guidedRequest
       .findMany({ where: { phone: { in: [...new Set([user.phone, normalizePhone(user.phone)])] } }, orderBy: { createdAt: "desc" } })
       .catch(() => []),
+    db.device.findMany({ where: { ownerId: id }, orderBy: { lastSeenAt: "desc" } }).catch((err) => {
+      console.error("admin user, devices:", err);
+      return null;
+    }),
   ]);
   // Whoever still waits for an answer comes first.
   const reviews = toReviewRows(found ?? []).sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
@@ -104,6 +109,21 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
           </Panel>
 
           <div className="space-y-6">
+            <Panel title="موبايلاته">
+              {!phones ? (
+                <p className="text-sm text-ink-700">تعذّر تحميلها. حدّث الصفحة.</p>
+              ) : phones.length === 0 ? (
+                <p className="text-sm leading-6 text-ink-600">لم يفتح التطبيق بحسابه على أي موبايل بعد.</p>
+              ) : (
+                <ul className="-my-3 divide-y divide-border">
+                  {phones.map((p) => (
+                    <li key={p.id} className="py-3">
+                      <PhoneFacts phone={p} now={now} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
             {help.length > 0 && (
               <Panel title="طلبات المساعدة">
                 <ul className="-my-3 divide-y divide-border">
