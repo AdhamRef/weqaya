@@ -26,7 +26,7 @@ import javax.inject.Singleton
  *
  * The bar is high on purpose: a parent silences an app that nags, and a silenced
  * app can't tell them the one thing that matters — that protection lapsed. So
- * there are exactly two channels, and only real incidents are allowed to make a
+ * there are few channels, and only real incidents are allowed to make a
  * sound.
  */
 @Singleton
@@ -40,18 +40,27 @@ class Notifications @Inject constructor(
         /** Protection stopped, or the session expired. Allowed to interrupt. */
         const val CHANNEL_ALERTS = "protection_alerts"
 
+        /** «وقفة», after a block. Silent, and its own so it can be switched off alone. */
+        const val CHANNEL_PAUSE = "protection_pause"
+
         const val ID_FOREGROUND = 1001
+        const val ID_PAUSE = 1020
         const val ID_ALERT = 1002
         /** Its own id: news about protection must not replace our answer. */
         const val ID_ANSWER = 1003
         const val ID_REPLY = 1004
         const val ID_SETUP = 1005
+
+        /** The weekly check and milestones. Silent, and can be switched off on its own. */
+        const val CHANNEL_WEEKLY = "protection_weekly"
+        const val ID_WEEKLY = 1010
     }
 
     private val manager = NotificationManagerCompat.from(context)
 
     fun ensureChannels() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        ensurePauseChannel()
 
         val status = NotificationChannel(
             CHANNEL_STATUS,
@@ -73,8 +82,60 @@ class Notifications @Inject constructor(
             description = context.getString(R.string.channel_alerts_desc)
         }
 
+        val weekly = NotificationChannel(
+            CHANNEL_WEEKLY,
+            context.getString(R.string.channel_weekly_name),
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply { description = context.getString(R.string.channel_weekly_desc) }
+
         val system = context.getSystemService(NotificationManager::class.java)
+        system?.createNotificationChannel(weekly)
         system?.createNotificationChannels(listOf(status, alerts))
+    }
+
+    private fun ensurePauseChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val pause = NotificationChannel(
+            CHANNEL_PAUSE,
+            context.getString(R.string.channel_pause_name),
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            description = context.getString(R.string.channel_pause_desc)
+            setShowBadge(false)
+            lockscreenVisibility = Notification.VISIBILITY_SECRET
+        }
+        context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(pause)
+    }
+
+    /**
+     * Something was blocked: offers «وقفة». It takes nothing about the site, on
+     * purpose, so nothing about it can ever be shown. Hidden on a locked screen, kept
+     * off a paired watch, and gone by itself soon after.
+     */
+    fun pause() {
+        if (!manager.areNotificationsEnabled()) return
+        val open = PendingIntent.getActivity(
+            context,
+            // Its own code: extras alone don't tell two pending intents apart.
+            ID_PAUSE,
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(MainActivity.EXTRA_PAUSE, true),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_PAUSE)
+            .setSmallIcon(R.drawable.ic_shield_notification)
+            .setContentTitle(context.getString(R.string.notif_pause_title))
+            .setContentText(context.getString(R.string.notif_pause_text))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setSilent(true)
+            .setLocalOnly(true)
+            .setTimeoutAfter(PauseRules.REST_MS)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+            .build()
+        runCatching { manager.notify(ID_PAUSE, notification) }
     }
 
     private fun openApp(): PendingIntent = PendingIntent.getActivity(
@@ -109,7 +170,7 @@ class Notifications @Inject constructor(
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .build()
 
-    private fun alert(title: String, body: String, id: Int = ID_ALERT) {
+    private fun alert(title: String, body: String, id: Int = ID_ALERT, channel: String = CHANNEL_ALERTS) {
         // POST_NOTIFICATIONS is a runtime permission from API 33. Posting
         // without it is a silent no-op, but notify() would also throw on some
         // OEM builds, so check rather than catch.
@@ -120,14 +181,14 @@ class Notifications @Inject constructor(
             return
         }
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_shield_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(openApp())
             .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(if (channel == CHANNEL_ALERTS) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
             .build()
 
         runCatching { manager.notify(id, notification) }
@@ -150,6 +211,31 @@ class Notifications @Inject constructor(
         context.getString(R.string.notif_setup_text),
         ID_SETUP,
     )
+
+    /** Once a week: how many of the last seven days protection ran. */
+    fun weekly(days: Int, stepLeft: Boolean) {
+        val ran = if (days >= 7) context.getString(R.string.weekly_all)
+        else context.resources.getQuantityString(R.plurals.weekly_some, days, days)
+        alert(
+            context.getString(R.string.weekly_title),
+            if (stepLeft) ran + " " + context.getString(R.string.weekly_step) else ran,
+            ID_WEEKLY,
+            CHANNEL_WEEKLY,
+        )
+    }
+
+    fun milestone(days: Int) = alert(
+        context.getString(milestoneTitle(days)),
+        context.getString(R.string.milestone_body),
+        ID_WEEKLY,
+        CHANNEL_WEEKLY,
+    )
+
+    private fun milestoneTitle(days: Int) = when {
+        days >= 90 -> R.string.milestone_90
+        days >= 30 -> R.string.milestone_30
+        else -> R.string.milestone_7
+    }
 
     /** Keep the ongoing notice honest while a lost tunnel is being brought back. */
     fun showWaiting() {

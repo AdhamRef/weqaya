@@ -30,6 +30,9 @@ export function beneficiaryKindFor(
   return null;
 }
 
+/** Set up for a child or a teenager, so the responsible person is their parent. */
+export const isGuardianAudience = (audience: Audience | undefined) => audience === "child" || audience === "teen";
+
 /**
  * Validate + normalize an untrusted name/phone pair. The NAME is required; the
  * phone is optional (kept only when it looks like a real number) — so a parent is

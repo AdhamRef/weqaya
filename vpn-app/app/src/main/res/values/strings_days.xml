@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Protected days, the weekly check, and the responsible person's number. Every line suits
+     someone protecting themselves and a parent protecting a child. -->
+<resources>
+    <string name="days_title">أيام الحماية</string>
+    <string name="days_next">بقي %1$s على %2$s.</string>
+    <string name="days_past">كل يوم يُضاف إلى ما قبله.</string>
+    <string name="days_kept">لو توقفت الحماية يقف العدّ، ولا يضيع منه شيء.</string>
+    <string name="days_paused">العدّ متوقف، ولم يضع منه شيء. شغّل الحماية ليكمل.</string>
+    <string name="days_goal_7">أسبوع كامل</string>
+    <string name="days_goal_30">شهر كامل</string>
+    <string name="days_goal_90">ثلاثة أشهر</string>
+
+    <string name="channel_weekly_name">اطمئنان الأسبوع</string>
+    <string name="channel_weekly_desc">رسالة هادئة كل أسبوع، وعند إكمال أسبوع أو شهر أو ثلاثة أشهر من الحماية.</string>
+    <string name="weekly_title">اطمئنان الأسبوع</string>
+    <string name="weekly_all">عملت الحماية كل يوم هذا الأسبوع، والحمد لله.</string>
+    <plurals name="weekly_some">
+        <item quantity="zero">لم تعمل الحماية في آخر ٧ أيام. افتح التطبيق لتشغيلها.</item>
+        <item quantity="one">عملت الحماية يومًا واحدًا من آخر ٧ أيام.</item>
+        <item quantity="two">عملت الحماية يومين من آخر ٧ أيام.</item>
+        <item quantity="few">عملت الحماية %1$d أيام من آخر ٧ أيام.</item>
+        <item quantity="many">عملت الحماية %1$d يومًا من آخر ٧ أيام.</item>
+        <item quantity="other">عملت الحماية %1$d يوم من آخر ٧ أيام.</item>
+    </plurals>
+    <string name="weekly_step">بقيت خطوة تجعلها أقوى، افتح التطبيق لتكملها.</string>
+    <string name="milestone_7">أسبوع كامل من الحماية، ما شاء الله</string>
+    <string name="milestone_30">شهر كامل من الحماية، ما شاء الله</string>
+    <string name="milestone_90">ثلاثة أشهر من الحماية، ما شاء الله</string>
+    <string name="milestone_body">«أحبّ الأعمال إلى الله أدومها وإن قلّ» (متفق عليه).</string>
+
+    <string name="q_guardian_note">اكتب بياناتك أنت، ولي الأمر، لا بيانات من تحميه.</string>
+    <string name="q_guardian_name">اسم ولي الأمر</string>
+    <string name="q_guardian_phone">رقم ولي الأمر</string>
+    <string name="q_phone_why">يفضَّل أن يكون عليه واتساب. قد نراسلك عليه لو توقفت الحماية، ولا نذكر أي موقع.</string>
+</resources>

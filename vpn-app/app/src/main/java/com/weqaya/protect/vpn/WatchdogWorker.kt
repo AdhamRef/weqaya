@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.data.local.WeqayaStore
 import com.weqaya.protect.domain.model.ProtectionState
+import com.weqaya.protect.domain.model.weeklyCheckDue
 import com.weqaya.protect.domain.repository.ProfileRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -50,6 +51,7 @@ class WatchdogWorker @AssistedInject constructor(
     private val store: WeqayaStore,
     private val guard: com.weqaya.protect.guard.Guard,
     private val requests: com.weqaya.protect.guard.RequestCenter,
+    private val openSteps: com.weqaya.protect.guard.OpenSteps,
     private val notifications: Notifications,
 ) : CoroutineWorker(context, params) {
 
@@ -107,6 +109,7 @@ class WatchdogWorker @AssistedInject constructor(
         // While protection runs the heartbeat asks; this covers when it doesn't.
         if (store.reviewOpen.first()) requests.sync()
         remindSetup()
+        weeklyCheck()
         restartIfNeeded()
     } catch (e: Exception) {
         // A watchdog that crashes is worse than no watchdog: WorkManager backs
@@ -131,6 +134,21 @@ class WatchdogWorker @AssistedInject constructor(
         }
         store.setSetupRemindedAt(now)
         notifications.finishSetup()
+    }
+
+    /** One calm line a week: how many days protection ran, and whether a step is left. */
+    private suspend fun weeklyCheck() {
+        if (store.protectionSince.first() == null) return
+        val days = store.protectedDays.first() ?: return
+        val now = System.currentTimeMillis()
+        val last = store.weeklyCheckAt()
+        if (last == null) return store.setWeeklyCheckAt(now)
+        // An old figure would call a phone that was offline unprotected.
+        if (now - (store.lastSyncAt.first() ?: 0L) > DAY_MS) return
+        if (!weeklyCheckDue(last, now, Calendar.getInstance().get(Calendar.HOUR_OF_DAY))) return
+        store.setWeeklyCheckAt(now)
+        val nativeDns = (controller.state.value as? ProtectionState.On)?.native == true
+        notifications.weekly(days.week, stepLeft = openSteps.now(nativeDns).any { it != "battery" })
     }
 
     private suspend fun restartIfNeeded(): Result {

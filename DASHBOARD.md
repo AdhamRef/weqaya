@@ -44,5 +44,12 @@ A message that arrives while a reply is being written keeps the conversation wai
 ## Devices
 `/admin/devices` groups phones by model, most troubled first (`lib/device-stats.ts`). Trouble is a «مشكلة» message, a stop request because something didn't work, protection that stopped by itself, or a day of silence while it should run. The app says which phone it is on when it opens (`/api/mobile/device`), and messages carry it. Test: `node --test scripts/device-stats.test.mjs`.
 
+## Follow-up
+`/admin/followup` lists phones whose protection stopped or went silent for a day, and setups left unfinished (`lib/followup.ts`). The team writes by hand on WhatsApp to the account's number, which sign-up asks for as the responsible person's: their own, or the parent's for a child. Messages say only how protection is doing, never a site. «تم التواصل» lasts until protection stops again; for setup, a week.
+`lib/protected-days.ts` counts the days a protection ran. A stop pauses the count and never takes from it. Test for both: `node --test scripts/followup.test.mjs`.
+
+## The home checklist
+«احمِ البيت كله» on a protection's page and in the app's «الأجهزة» tab (`lib/home-devices.ts`, stored by `lib/home-checklist.ts`): router first, then phones, computer and TV. A tick is the person's own word: navy, never green, and never counted as protection we measured. Only the owner ticks, not admins. Test: `node --test scripts/home-devices.test.mjs`.
+
 ## Volunteers
 `/admin/volunteers` lists who offered to help, from `/volunteer` on the site or «تطوّع معنا» in the app (`lib/volunteers.ts`, ways in `lib/volunteer-ways.ts`). One row per phone: offering again adds to it and brings it back to «جديد», unless they already help. Test: `node --test scripts/volunteers.test.mjs`.

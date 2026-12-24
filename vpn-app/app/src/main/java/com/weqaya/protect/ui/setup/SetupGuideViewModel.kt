@@ -3,9 +3,14 @@ package com.weqaya.protect.ui.setup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.weqaya.protect.domain.Outcome
+import com.weqaya.protect.domain.getOrNull
+import com.weqaya.protect.domain.model.HomeDevice
+import com.weqaya.protect.domain.model.HomeMark
 import com.weqaya.protect.domain.model.SetupGuide
+import com.weqaya.protect.domain.repository.HomeDeviceRepository
 import com.weqaya.protect.domain.repository.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,6 +27,11 @@ data class SetupGuideUiState(
     /** Index into [guides] of the device being set up; null shows the device list. */
     val openGuide: Int? = null,
     val step: Int = 0,
+    /** What they said about each device at home; null when it couldn't be loaded. */
+    val marks: Map<HomeDevice, HomeMark>? = null,
+    /** A mark on its way to the server: its buttons wait. */
+    val saving: Set<HomeDevice> = emptySet(),
+    val markFailed: Boolean = false,
 ) {
     val current: SetupGuide? get() = openGuide?.let { guides.getOrNull(it) }
 }
@@ -36,7 +46,11 @@ data class SetupGuideUiState(
 @HiltViewModel
 class SetupGuideViewModel @Inject constructor(
     private val profiles: ProfileRepository,
+    private val home: HomeDeviceRepository,
 ) : ViewModel() {
+
+    /** The protection on screen: ticks go to this one, even if another was picked since. */
+    private var profileId: String? = null
 
     private val _state = MutableStateFlow(SetupGuideUiState())
     val state: StateFlow<SetupGuideUiState> = _state.asStateFlow()
@@ -48,20 +62,68 @@ class SetupGuideViewModel @Inject constructor(
     fun load() {
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = false) }
-            val profile = profiles.selectedProfile.first()
-                ?: profiles.cachedProfiles.first().firstOrNull()
-            if (profile == null) {
+            val id = currentProfile()
+            if (id == null) {
                 _state.update { it.copy(loading = false, error = true) }
                 return@launch
             }
-            when (val result = profiles.loadGuides(profile.profileId)) {
+            val marks = async { home.load(id) }
+            val result = profiles.loadGuides(id)
+            // The guides are useful without the ticks, so failing to load those is only said in place.
+            val known = marks.await().getOrNull()
+            profileId = id
+            when (result) {
                 is Outcome.Ok -> _state.update {
-                    it.copy(loading = false, error = result.value.isEmpty(), guides = result.value)
+                    it.copy(
+                        loading = false, error = result.value.isEmpty(), guides = result.value,
+                        marks = known, markFailed = false,
+                    )
                 }
                 is Outcome.Failure -> _state.update { it.copy(loading = false, error = true) }
             }
         }
     }
+
+    private suspend fun currentProfile(): String? =
+        (profiles.selectedProfile.first() ?: profiles.cachedProfiles.first().firstOrNull())?.profileId
+
+    /** Back on this tab: pick up ticks made on the website or another phone. */
+    fun refresh() {
+        // Still loading, or failed with its own retry on screen.
+        if (_state.value.loading || _state.value.error) return
+        viewModelScope.launch {
+            val id = currentProfile() ?: return@launch
+            if (id != profileId) {
+                if (_state.value.openGuide == null) load()
+                return@launch
+            }
+            val before = _state.value.marks
+            val fresh = home.load(id).getOrNull() ?: return@launch
+            // Ticked meanwhile: what's on screen is newer than the answer.
+            _state.update { if (it.marks === before && it.saving.isEmpty()) it.copy(marks = fresh) else it }
+        }
+    }
+
+    /** Shown at once, and put back if it couldn't be saved. A null [mark] takes one back. */
+    fun mark(device: HomeDevice, mark: HomeMark?) {
+        val id = profileId ?: return
+        val before = _state.value.marks ?: return
+        if (device in _state.value.saving) return
+        _state.update { it.copy(marks = before.with(device, mark), saving = it.saving + device, markFailed = false) }
+        viewModelScope.launch {
+            val saved = home.mark(id, device, mark) is Outcome.Ok
+            _state.update {
+                it.copy(
+                    marks = if (saved) it.marks else it.marks?.with(device, before[device]),
+                    saving = it.saving - device,
+                    markFailed = it.markFailed || !saved,
+                )
+            }
+        }
+    }
+
+    private fun Map<HomeDevice, HomeMark>.with(device: HomeDevice, mark: HomeMark?) =
+        if (mark == null) this - device else this + (device to mark)
 
     fun open(index: Int) = _state.update { it.copy(openGuide = index, step = 0) }
 

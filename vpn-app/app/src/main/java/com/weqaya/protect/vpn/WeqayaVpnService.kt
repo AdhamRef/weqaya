@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
@@ -123,6 +124,7 @@ class WeqayaVpnService : VpnService() {
     @Inject lateinit var notifications: Notifications
     @Inject lateinit var privateDns: PrivateDnsDetector
     @Inject lateinit var guard: Guard
+    @Inject lateinit var openSteps: com.weqaya.protect.guard.OpenSteps
     @Inject lateinit var requests: com.weqaya.protect.guard.RequestCenter
     @Inject lateinit var messages: com.weqaya.protect.domain.repository.MessageRepository
     @Inject lateinit var guardWatcher: com.weqaya.protect.guard.GuardWatcher
@@ -520,8 +522,9 @@ class WeqayaVpnService : VpnService() {
     /** @return the server's requested next interval, or null to keep the current one. */
     private suspend fun beat(): Long? {
         val profile = activeProfile ?: return null
+        val left = runCatching { openSteps.now(nativeMode) }.getOrDefault(emptyList())
         val outcome = runCatching {
-            devices.sendHeartbeat(profile.profileId, vpnRunning = tunnel != null || nativeMode)
+            devices.sendHeartbeat(profile.profileId, vpnRunning = tunnel != null || nativeMode, openSteps = left)
         }.getOrNull() ?: return null
 
         // An expired session is worth telling the user about — their dashboard
@@ -533,6 +536,7 @@ class WeqayaVpnService : VpnService() {
             return null
         }
         val beat = (outcome as? com.weqaya.protect.domain.Outcome.Ok)?.value ?: return null
+        beat.milestone?.let(notifications::milestone)
         runCatching { messages.heard(beat.replyAt) }
         // May end with this very service stopping; it runs on its own scope.
         if (beat.syncRequests) runCatching { requests.sync() }
@@ -609,6 +613,10 @@ class WeqayaVpnService : VpnService() {
         null
     }
 
+    /** «وقفة»: whether a block deserves a quiet word. Sees names, keeps none. */
+    private val pauseRules = PauseRules(android.os.SystemClock::elapsedRealtime)
+    private val askingApp by lazy { AskingApp(this) }
+
     /**
      * Read DNS queries off the tunnel, resolve each over DoT, write the answer
      * back.
@@ -638,12 +646,17 @@ class WeqayaVpnService : VpnService() {
                 // query would freeze all browsing, which users would experience
                 // as "this app broke my internet".
                 scope.launch {
+                    val sight = pauseRules.sight(datagram.payload)
+                    // Asked beside the lookup, while the socket is still open, so the
+                    // answer never waits for it. Almost no name gets this far.
+                    val asker = if (sight == PauseRules.Sight.Ordinary) null else async { askingApp.of(datagram) }
                     val answer = client.query(datagram.payload) ?: return@launch
                     evidence.answered(datagram.payload)
                     val packet = IpPacket.buildUdpResponse(datagram, answer)
                     writeLock.withLock {
                         runCatching { output.write(packet) }
                     }
+                    if (asker != null && pauseRules.deserves(sight, asker.await(), answer)) notifications.pause()
                 }
             }
         } catch (e: Exception) {

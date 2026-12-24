@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { cleanSteps } from "./followup";
 
 /*
   Device-record writes shared by the mobile heartbeat + protection-stopped
@@ -19,13 +20,15 @@ export interface DeviceReport {
   manufacturer?: string;
   model?: string;
   name?: string;
+  /** Setup steps still open. Checked here: it comes from the phone. */
+  openSteps?: unknown;
 }
 
 /** Protection is considered stale if we haven't heard from a device this long. */
 export const HEARTBEAT_STALE_MS = 15 * 60_000;
 
 export type ClaimResult =
-  | { ok: true; deviceId: string }
+  | { ok: true; deviceId: string; steadySince: Date | null }
   | { ok: false; reason: "invalid" | "owned_by_another" };
 
 /** Free-text from a phone; clamp before it reaches the database. */
@@ -62,7 +65,7 @@ export async function claimDevice(
 
   const existing = await db.device.findUnique({
     where: { deviceId: report.deviceId },
-    select: { ownerId: true, protectionStartedAt: true },
+    select: { ownerId: true, protectionStartedAt: true, lastSeenAt: true },
   });
 
   if (existing && existing.ownerId !== ownerId) {
@@ -87,6 +90,7 @@ export async function claimDevice(
     model: clamp(report.model) ?? null,
     // Older apps don't send it: keep what we know.
     name: clamp(report.name),
+    openSteps: cleanSteps(report.openSteps),
     lastSeenAt: now,
   };
 
@@ -122,7 +126,9 @@ export async function claimDevice(
     },
   });
 
-  return { ok: true, deviceId: report.deviceId };
+  // A long silence breaks what we can vouch for, even when the phone never stopped.
+  const silent = !existing?.lastSeenAt || now.getTime() - existing.lastSeenAt.getTime() > 24 * 3600_000;
+  return { ok: true, deviceId: report.deviceId, steadySince: silent ? null : startedAt };
 }
 
 /**
@@ -147,7 +153,7 @@ export async function introduceDevice(db: PrismaClient, ownerId: string, report:
       ...(existing.vpnRunning ? {} : { lastSeenAt: new Date() }),
     },
   });
-  return { ok: true, deviceId: report.deviceId };
+  return { ok: true, deviceId: report.deviceId, steadySince: null };
 }
 
 /**

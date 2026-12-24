@@ -77,7 +77,7 @@ class DeviceRepositoryImpl @Inject constructor(
         return pm.isIgnoringBatteryOptimizations(context.packageName)
     }
 
-    override suspend fun sendHeartbeat(nextDnsId: String?, vpnRunning: Boolean): Outcome<Beat> {
+    override suspend fun sendHeartbeat(nextDnsId: String?, vpnRunning: Boolean, openSteps: List<String>): Outcome<Beat> {
         val (version, manufacturer, model) = describe()
         val result = apiCall(json) {
             api.heartbeat(
@@ -93,14 +93,18 @@ class DeviceRepositoryImpl @Inject constructor(
                     manufacturer = manufacturer,
                     model = model,
                     name = deviceName(),
+                    openSteps = openSteps,
                 ),
             )
         }
+        var milestone: Int? = null
         if (result is Outcome.Ok) {
             store.markSynced(System.currentTimeMillis())
             result.value.token?.let { store.saveToken(it) }
+            val days = result.value.days
+            if (nextDnsId != null && days != null) milestone = store.saveDays(nextDnsId, days.total, days.week)
         }
-        return result.map { Beat(it.nextHeartbeatMs, it.syncRequests, it.replyAtMs) }
+        return result.map { Beat(it.nextHeartbeatMs, it.syncRequests, it.replyAtMs, milestone) }
     }
 
     override suspend fun reportProtectionStopped(

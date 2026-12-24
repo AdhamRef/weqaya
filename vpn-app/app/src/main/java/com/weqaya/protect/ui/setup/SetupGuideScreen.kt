@@ -60,6 +60,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -103,8 +104,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weqaya.protect.R
+import com.weqaya.protect.domain.model.HomeDevice
+import com.weqaya.protect.domain.model.HomeMark
 import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.model.SetupStep
 import com.weqaya.protect.ui.components.CardShape
@@ -152,6 +156,11 @@ fun SetupGuideScreen(
         onDispose { onWizard(false) }
     }
 
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
+
     // Back walks the wizard one step at a time, then out to the device list —
     // never straight off the screen from the middle of a setup.
     BackHandler(enabled = wizardOpen) {
@@ -166,6 +175,7 @@ fun SetupGuideScreen(
         onNext = viewModel::next,
         onPrev = { if (!viewModel.previous()) viewModel.close() },
         onZoom = { zoom = it },
+        onMark = viewModel::mark,
     )
 
     zoom?.let { url -> ZoomDialog(url = url, onDismiss = { zoom = null }) }
@@ -180,6 +190,7 @@ fun SetupGuideContent(
     onNext: () -> Unit = {},
     onPrev: () -> Unit = {},
     onZoom: (String) -> Unit = {},
+    onMark: (HomeDevice, HomeMark?) -> Unit = { _, _ -> },
 ) {
     Column(Modifier.fillMaxSize().background(Canvas)) {
         val guide = state.current
@@ -204,7 +215,7 @@ fun SetupGuideContent(
                     action = stringResource(R.string.action_retry),
                     onAction = onRetry,
                 )
-                open == null -> DeviceList(guides = state.guides, onOpen = onOpen)
+                open == null -> DeviceList(state, onOpen = onOpen, onMark = onMark, onRetry = onRetry)
                 else -> state.guides.getOrNull(open)?.let { g ->
                     Wizard(guide = g, stepIndex = state.step, onNext = onNext, onPrev = onPrev, onZoom = onZoom)
                 }
@@ -217,10 +228,13 @@ fun SetupGuideContent(
 
 @Composable
 private fun DeviceList(
-    guides: List<SetupGuide>,
+    state: SetupGuideUiState,
     onOpen: (Int) -> Unit,
+    onMark: (HomeDevice, HomeMark?) -> Unit,
+    onRetry: () -> Unit,
 ) {
     val context = LocalContext.current
+    val guides = state.guides
     val picked = guides.withIndex().filter { it.value.chosen }
     val others = guides.withIndex().filter { !it.value.chosen }
     // Older accounts carry no pick at all: then everything is simply "devices".
@@ -233,6 +247,9 @@ private fun DeviceList(
             .padding(horizontal = Gutter)
             .padding(top = 10.dp, bottom = 28.dp),
     ) {
+        HomeChecklist(state, onOpen = onOpen, onMark = onMark, onRetry = onRetry)
+
+        Spacer(Modifier.height(26.dp))
         SectionTitle(stringResource(if (picked.isEmpty()) R.string.setup_all_devices else R.string.setup_your_devices))
         DeviceGroup(first, onOpen)
 
@@ -310,6 +327,7 @@ private fun deviceIcon(device: String): ImageVector = when (device) {
     "android" -> Icons.Rounded.PhoneAndroid
     "iphone" -> Icons.Rounded.PhoneIphone
     "router" -> Icons.Rounded.Router
+    "tv" -> Icons.Rounded.Tv
     else -> Icons.Rounded.Devices
 }
 

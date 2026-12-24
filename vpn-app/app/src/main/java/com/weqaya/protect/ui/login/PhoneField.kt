@@ -64,6 +64,7 @@ fun PhoneField(
     modifier: Modifier = Modifier,
     imeAction: ImeAction = ImeAction.Next,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    label: Int = R.string.login_phone_label,
 ) {
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -78,7 +79,7 @@ fun PhoneField(
             enabled = enabled,
             isError = isError,
             singleLine = true,
-            label = { Text(stringResource(R.string.login_phone_label)) },
+            label = { Text(stringResource(label)) },
             placeholder = { Text(stringResource(R.string.login_phone_placeholder), color = Ink600) },
             leadingIcon = {
                 CountryChip(country = country, enabled = enabled) { sheetOpen = true }

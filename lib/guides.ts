@@ -51,8 +51,14 @@ interface RawGuideStep {
   screenshots?: Localized[];
 }
 
+/**
+ * What a guide can be for. The TV isn't a `Device`: that list is also what the
+ * questionnaire and saved answers accept, and nobody picks a TV there.
+ */
+export type GuideDevice = Device | "tv";
+
 interface RawDeviceGuide {
-  device: Device;
+  device: GuideDevice;
   /** lucide icon name (see components/icon registry). */
   icon: string;
   label: string;
@@ -71,7 +77,7 @@ export interface GuideStep {
 }
 
 export interface DeviceGuide {
-  device: Device;
+  device: GuideDevice;
   icon: string;
   label: string;
   minutes: number;
@@ -96,7 +102,7 @@ export interface DeviceGuide {
 }
 
 /** Every device we have a guide for, in display order (router last). */
-export const ALL_DEVICES: Device[] = ["windows", "mac", "android", "iphone", "router"];
+export const ALL_DEVICES: GuideDevice[] = ["windows", "mac", "android", "iphone", "tv", "router"];
 
 /**
  * The fix for "blocking doesn't work" on a manual-DNS device whose network has no
@@ -615,6 +621,67 @@ function nextDnsWindowsGuide(version: WindowsVersion): RawDeviceGuide {
   };
 }
 
+/**
+ * TVs take plain IPv4 addresses only, and a personal profile over plain IPv4 works
+ * only while the home's public IP is linked to it. Home IPs change by themselves, and
+ * then nothing at all would be blocked, silently. So, like the router, the TV gets the
+ * family resolver ({{primary}}/{{secondary}}), which needs no linking; the profile's own
+ * addresses ({{profile1}}/{{profile2}}) are an option in the tips, with that limit said.
+ *
+ * Every step says which make it's for: the website shows no step titles.
+ * Menu paths: Samsung and LG support pages, Google TV from DNS providers' guides.
+ */
+const TV_GUIDE: RawDeviceGuide = {
+  device: "tv",
+  icon: "Tv",
+  label: "التلفزيون",
+  minutes: 5,
+  intro:
+    "هذه الخطوات تحجب المواقع الإباحية والضارة على التلفزيون. لا تشمل التطبيقات والمواقع الأخرى التي اخترت حجبها، ولا ما يُعرض داخل تطبيقات مثل YouTube. " +
+    "ولو ضبطت الراوتر، فالأغلب أن التلفزيون المتصل به مشمول ولا يحتاج هذه الخطوات.",
+  steps: [
+    {
+      title: "جهّز التلفزيون",
+      detail:
+        "وصّل التلفزيون بواي فاي البيت [[Wifi]]، ثم اعرف نوعه: سامسونج، أو LG، أو تلفزيون يعمل بنظام Google TV أو Android TV. لكل نوع خطوة، فنفّذ خطوة نوعك فقط. أسماء القوائم تختلف قليلًا من موديل لآخر.",
+    },
+    {
+      title: "تلفزيون سامسونج",
+      detail:
+        "لتلفزيون سامسونج فقط: افتح (Settings) [[Settings]] ثم (All Settings) ثم (Connection) ثم (Network) ثم (Network Status) ثم (IP Settings) ثم (DNS Setting)، واختر (Enter manually). اكتب {{primary}} واضغط (OK). في موديلات أخرى تجد (Network) داخل (General).",
+    },
+    {
+      title: "تلفزيون LG",
+      detail:
+        "لتلفزيون LG فقط: افتح (Settings) [[Settings]] ثم (All Settings) ثم (General) ثم (Network) ثم (Wi-Fi Connection)، واختر (Advanced Wi-Fi Settings) ثم (Edit). ألغِ علامة (Set Automatically)، واكتب {{primary}} في خانة DNS، ثم احفظ. في الموديلات الأقدم تجد (Network) أو (Connection) داخل (All Settings) مباشرة.",
+    },
+    {
+      title: "تلفزيون Google TV أو Android TV",
+      detail:
+        "لتلفزيون Google TV أو Android TV فقط: افتح (Settings) [[Settings]] ثم (Network & Internet)، واختر شبكتك [[Wifi]] ثم (IP settings) ثم (Static). اترك باقي الخانات كما هي، واكتب {{primary}} في (DNS 1) و{{secondary}} في (DNS 2).",
+    },
+    {
+      title: "تأكد أنها تعمل",
+      detail:
+        "افتح متصفح الإنترنت على التلفزيون [[Globe]] واكتب {{nudity.testcategory.com}}. هذه صفحة اختبار: لو لم تفتح وباقي المواقع تفتح، فالحجب يعمل. ولو لم تجد متصفحًا، تأكد فقط أن الرقم محفوظ.",
+    },
+  ],
+  troubleshooting: [
+    {
+      q: "لا أجد هذه القوائم؟",
+      a: "ابحث في الإعدادات عن الشبكة أو (Network) ثم عن (DNS). بعض التلفزيونات لا تسمح بتغييره، وعندها اضبط الراوتر ليشمل التلفزيون، أو تواصل معنا وسنساعدك.",
+    },
+    {
+      q: "انقطع الإنترنت عن التلفزيون؟",
+      a: "ارجع إلى نفس القائمة وأعد الخيار التلقائي: (Obtain automatically) في سامسونج، أو (Set Automatically) في LG، أو (DHCP) في Google TV. بعدها أعد المحاولة، وتأكد من كتابة الرقم كما هو.",
+    },
+    {
+      q: "أريد أن يحجب التلفزيون كل ما اخترته؟",
+      a: "ممكن، بشرط: اكتب {{profile1}} بدل العنوان الأول و{{profile2}} بدل الثاني إن وُجدت خانته، ثم افتح هذا الرابط مرة واحدة من موبايل متصل بواي فاي البيت نفسه: {{linkIp}}. عنوان الإنترنت في البيت قد يتغيّر من نفسه، وعندها يتوقف الحجب على التلفزيون كله حتى تفتح الرابط من جديد. لو لا تريد متابعة ذلك، فعنوانا الخطوات أنسب.",
+    },
+  ],
+};
+
 /* ── Per-ISP router guides ─────────────────────────────────────────
  * The three Egyptian providers ship different routers with different admin
  * panels, so the router guide is built from the chosen provider's profile
@@ -709,7 +776,7 @@ function resolveGuide(raw: RawDeviceGuide, language?: DeviceLanguage): DeviceGui
  * The Windows guide additionally depends on the reported Windows version.
  */
 export function orderedGuides(
-  devices: Device[],
+  devices: GuideDevice[],
   languages?: Partial<Record<Device, DeviceLanguage>>,
   options?: {
     windowsVersion?: WindowsVersion;
@@ -738,6 +805,7 @@ export function orderedGuides(
         const raw = routerProfile ? routerGuideFor(routerProfile) : RAW_GUIDES.router;
         return resolveGuide(raw);
       }
+      if (d === "tv") return resolveGuide(TV_GUIDE);
       // On a personal profile the individual devices bind to it (Android via the
       // DoT hostname, Windows/Mac/iPhone via the dedicated IPv6 pair); see caller.
       if (nextDnsSet.has(d)) {

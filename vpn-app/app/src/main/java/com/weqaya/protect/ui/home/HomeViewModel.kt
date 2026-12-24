@@ -69,6 +69,8 @@ data class HomeUiState(
     val answer: ReviewRequest? = null,
     /** We answered a message and they haven't opened it. */
     val unreadReply: Boolean = false,
+    /** How many days this protection has run; null until the server has counted. */
+    val days: Int? = null,
     /** The walk-through, while it's open. */
     val flow: SetupFlow? = null,
 ) {
@@ -158,6 +160,7 @@ class HomeViewModel @Inject constructor(
         refresh()
         viewModelScope.launch { store.locked.collect { v -> local.update { it.copy(locked = v) } } }
         viewModelScope.launch { messages.unread.collect { v -> local.update { it.copy(unreadReply = v) } } }
+        viewModelScope.launch { store.protectedDays.collect { v -> local.update { it.copy(days = v?.total) } } }
         viewModelScope.launch { store.vendorDone.collect { v -> local.update { it.copy(vendorDone = v) } } }
         viewModelScope.launch {
             combine(controller.dnsBypass, profileRepo.cachedProfiles) { host, mine ->

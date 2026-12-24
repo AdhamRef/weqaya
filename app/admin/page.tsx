@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, CircleAlert, ShieldCheck, Users } from "lucide-react";
+import { BellRing, ChevronLeft, CircleAlert, ShieldCheck, Users } from "lucide-react";
 import { DbNotice } from "@/components/admin/db-notice";
 import { fmtDate } from "@/components/admin/types";
 import { UserLink } from "@/components/admin/users-table";
 import { counted, devicesLabel, helpGreeting, PEOPLE, timeLabel, volunteerGreeting } from "@/components/admin/words";
 import { btn, ContactButtons, Empty, Notice, num, PageHeader, Panel, PhoneText, Pill, Stat } from "@/components/app-ui/kit";
 import { listReviews } from "@/lib/admin-reviews";
+import { followUps, waitingCount } from "@/lib/followup";
 import { listThreads } from "@/lib/messages";
 import { nowMs, timeSince } from "@/lib/protection-status";
 import { getDb } from "@/lib/prisma";
@@ -30,7 +31,7 @@ export default async function AdminTodayPage() {
   const db = getDb();
   if (!db) return <DbNotice />;
 
-  const [reviews, help, messages, volunteers, users, protections, asked] = await Promise.all([
+  const [reviews, help, messages, volunteers, users, protections, asked, phones] = await Promise.all([
     load("reviews", listReviews(db, { status: "pending" })),
     load("help", db.guidedRequest.findMany({ where: { status: "new" }, orderBy: { createdAt: "asc" }, take: 200 })),
     load("messages", listThreads(db, true)),
@@ -41,8 +42,13 @@ export default async function AdminTodayPage() {
     ),
     load("protections", db.assessment.findMany({ where: { nextDnsId: { not: null } }, select: { userId: true } })),
     load("asked", db.assessment.findMany({ orderBy: { createdAt: "desc" }, take: 500, select: { block: true } })),
+    load("phones", db.device.findMany()),
   ]);
   const now = nowMs();
+  const owners = new Set(users?.map((u) => u.id));
+  const follow = phones && users ? followUps(phones.filter((p) => owners.has(p.ownerId)), now) : null;
+  const down = follow ? waitingCount(follow.stopped) : 0;
+  const unfinished = follow ? waitingCount(follow.setup) : 0;
 
   // One queue, whoever has waited longest first.
   const queue: Waiting[] = [
@@ -131,6 +137,27 @@ export default async function AdminTodayPage() {
         )}
 
         {(queue.length > 0 || !blind) && <Queue items={queue} people={people} reviews={reviews?.length ?? 0} help={help?.length ?? 0} messages={messages?.length ?? 0} volunteers={volunteers?.length ?? 0} now={now} />}
+
+        {!follow && (
+          <Notice tone="bad" icon={CircleAlert} title="تعذّر معرفة من توقفت حمايته">
+            حدّث الصفحة بعد قليل.
+          </Notice>
+        )}
+        {down + unfinished > 0 && (
+          <Notice
+            tone="wait"
+            icon={BellRing}
+            title={down > 0 ? `توقفت الحماية على ${counted(down, PHONES)}` : `لم يكتمل الإعداد على ${counted(unfinished, PHONES)}`}
+            action={
+              <Link href={down > 0 ? "/admin/followup" : "/admin/followup?show=setup"} className={btn("outline")}>
+                افتح المتابعة
+              </Link>
+            }
+          >
+            {down > 0 && unfinished > 0 && `ولم يكتمل الإعداد على ${counted(unfinished, PHONES)}. `}
+            رسالة قصيرة على واتساب قد تكفي.
+          </Notice>
+        )}
 
         <section aria-label="أرقام" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <Stat label="المستخدمون" value={figure(users?.length)} hint={users ? "كل من أنشأ حسابًا" : MISSING} href="/admin/users" />
@@ -225,6 +252,7 @@ export default async function AdminTodayPage() {
 }
 
 const MISSING = "تعذّر التحميل";
+const PHONES = { one: "موبايل واحد", two: "موبايلين", few: "موبايلات", many: "موبايلًا" };
 const TIMES = { one: "مرة واحدة", two: "مرتين", few: "مرات", many: "مرة" };
 const figure = (n: number | null | undefined) => (n === null || n === undefined ? "—" : num(n));
 

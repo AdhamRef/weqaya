@@ -1,5 +1,5 @@
 import type { Answers, Device } from "./types";
-import { ALL_DEVICES, orderedGuides, type DeviceGuide } from "./guides";
+import { ALL_DEVICES, orderedGuides, type DeviceGuide, type GuideDevice } from "./guides";
 import { needsNextDns, deriveNextDnsEndpoints } from "./nextdns";
 import { getProfileSetup } from "./nextdns-api";
 import { CLOUDFLARE_FAMILY_DNS } from "./routers";
@@ -24,7 +24,7 @@ export async function buildSetupGuides(answers: Answers): Promise<DeviceGuide[]>
   // NextDNS is the per-device engine: personal devices bind to the profile. The
   // router is excluded — it can't bind the profile without IPv6 (rare on
   // Egyptian home networks), so it uses the IPv4-only family resolver instead.
-  const nextDnsDevices = useNextDns ? ALL_DEVICES.filter((d) => d !== "router") : [];
+  const nextDnsDevices = useNextDns ? ALL_DEVICES.filter((d): d is Device => d !== "router" && d !== "tv") : [];
 
   const endpoints = nextDnsId ? deriveNextDnsEndpoints(nextDnsId) : null;
   // The profile's own IPv4 pair (e.g. 45.90.28.181) only exists in the API —
@@ -35,7 +35,7 @@ export async function buildSetupGuides(answers: Answers): Promise<DeviceGuide[]>
   const linkIp = setup?.linkIpUrl ?? null;
   const nextdns = PROVIDERS[0];
 
-  const chosen = new Set<Device>(answers.devices);
+  const chosen = new Set<GuideDevice>(answers.devices);
   const guides = orderedGuides(ALL_DEVICES, answers.deviceLanguages, {
     windowsVersion: answers.windowsVersion,
     routerType: answers.routerType,
@@ -44,10 +44,13 @@ export async function buildSetupGuides(answers: Answers): Promise<DeviceGuide[]>
     const values: Record<string, string> =
       // The router always points at the family resolver (IPv4-only), a
       // whole-home extra layer independent of the personal NextDNS profile.
-      g.device === "router"
+      // So does the TV, for the reason given at TV_GUIDE.
+      g.device === "router" || g.device === "tv"
         ? {
             primary: CLOUDFLARE_FAMILY_DNS.primary,
             secondary: CLOUDFLARE_FAMILY_DNS.secondary,
+            // Only the profile's real pair can be linked, never the derived fallback.
+            ...(g.device === "tv" && setup?.ipv4 && linkIp ? { profile1: setup.ipv4[0], profile2: setup.ipv4[1], linkIp } : {}),
           }
         : g.nextDns && endpoints && ipv4 && ipv6
           ? {

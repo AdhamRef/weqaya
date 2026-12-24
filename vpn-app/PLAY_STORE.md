@@ -57,9 +57,14 @@ similar definitions, so a warning on install remains possible.
 |---|---|
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Core function (continuous filtering) is killed by battery managers on many devices; the user is asked with the system dialog. |
 | `RECEIVE_BOOT_COMPLETED` | Restart filtering after reboot. |
-| `POST_NOTIFICATIONS` | Tell the user when filtering stopped. |
+| `POST_NOTIFICATIONS` | Tell the user when filtering stopped, and offer «وقفة» after a block (own silent channel). |
 
 No device admin, no usage access, no display over other apps, no accessibility service, no `QUERY_ALL_PACKAGES`, no SMS/contacts/location/storage.
+
+`<queries>` lists only apps that open web links (browsers). It isn't a permission and needs
+no declaration. When a site is blocked, the app checks on the phone whether a browser asked,
+to decide if «وقفة» should appear. The site's name, the asking app and the decision are not
+stored, shown or sent by this check, so it adds nothing to the data safety form.
 
 ### Prominent disclosures (already in the app)
 - VPN: consent screen before the system VPN dialog (strings `consent_*`, `trust_*`).
@@ -79,7 +84,7 @@ Collected (all encrypted in transit, none sold, none used for ads):
 - **Device or other IDs** — an app-generated device id for the dashboard's device
   list. App functionality.
 - Device name (as set in the phone's settings), model, manufacturer, Android version,
-  battery-optimisation state (sent when the app opens and with the heartbeat) → "Device or other IDs"/"App info" as Play's form words it.
+  battery-optimisation state, unfinished setup steps and days protected (sent when the app opens and with the heartbeat) → "Device or other IDs"/"App info" as Play's form words it.
 - **Data deletion:** users can request deletion in the app (Settings → حذف الحساب)
   and at **https://www.weekaya.com/account/delete**. The user gives a reason, an
   admin approves it from `/admin/reviews`, and everything is erased. Answer these

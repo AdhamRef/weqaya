@@ -76,6 +76,8 @@ data class HeartbeatRequest(
     val manufacturer: String,
     val model: String,
     val name: String?,
+    /** Setup steps still open, so support can offer help with exactly those. */
+    val openSteps: List<String>,
 )
 
 /** Which phone this is, before any protection runs on it. */
@@ -97,9 +99,15 @@ data class HeartbeatResponse(
     val syncRequests: Boolean = false,
     /** When we answered a message they haven't opened yet. */
     val replyAtMs: Long? = null,
+    /** How long this protection has really run. Missing from older servers. */
+    val days: DaysDto? = null,
     /** A fresh session token, sent before the old one runs out. */
     val token: String? = null,
 )
+
+/** [week]: how many of the last seven days. */
+@Serializable
+data class DaysDto(val total: Int, val week: Int)
 
 @Serializable
 data class ProtectionStoppedRequest(
@@ -151,6 +159,14 @@ data class SaveSettingsRequest(
 
 @Serializable
 data class GuidesResponse(val guides: List<SetupGuide> = emptyList())
+
+/** Device key to "done" or "absent"; nothing said yet has no entry. */
+@Serializable
+data class HomeMarksResponse(val marks: Map<String, String> = emptyMap())
+
+/** [mark]: "done", "absent", or "none" to take it back (a null is never sent: `explicitNulls` is off). */
+@Serializable
+data class HomeMarkBody(val device: String, val mark: String)
 
 @Serializable
 data class ReviewDto(
@@ -242,6 +258,12 @@ interface WeqayaApi {
 
     @GET("api/mobile/profiles/{id}/guides")
     suspend fun guides(@Path("id") id: String): Response<GuidesResponse>
+
+    @GET("api/mobile/profiles/{id}/home-devices")
+    suspend fun homeMarks(@Path("id") id: String): Response<HomeMarksResponse>
+
+    @POST("api/mobile/profiles/{id}/home-devices")
+    suspend fun markHomeDevice(@Path("id") id: String, @Body body: HomeMarkBody): Response<HomeMarksResponse>
 
     @POST("api/mobile/device")
     suspend fun device(@Body body: DeviceRequest): Response<Unit>

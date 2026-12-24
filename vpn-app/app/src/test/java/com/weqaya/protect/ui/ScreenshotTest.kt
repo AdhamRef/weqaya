@@ -200,6 +200,15 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+h1200dp")
     fun apps() = shot("04-apps") { QuestionnaireContent(quiz(2), QuestionnaireActions()) }
 
+    @Test @Config(fontScale = 1.4f, qualifiers = "+h1100dp")
+    fun signupParent() = shot("06-signup-parent") { QuestionnaireContent(quiz(3).copy(audience = "child"), QuestionnaireActions()) }
+
+    @Test @Config(qualifiers = "+h1100dp")
+    fun homeDays() = shot("14-home-days") { WithNav(Tab.Home) { HomeContent(on.copy(days = 23), HomeActions()) } }
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+h1100dp")
+    fun homeDaysPaused() = shot("14-home-days-paused") { WithNav(Tab.Home) { HomeContent(off.copy(days = 23), HomeActions()) } }
+
     @Test fun signup() = shot("06-signup") { QuestionnaireContent(quiz(3), QuestionnaireActions()) }
 
     @Test fun computing() = shot("07-computing") { QuestionnaireContent(quiz(3).copy(loading = true), QuestionnaireActions()) }

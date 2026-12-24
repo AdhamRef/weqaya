@@ -57,6 +57,18 @@
         tools:ignore="BatteryLife" />
 
     <!--
+      Which apps are browsers, and nothing else about what is installed: «وقفة» must
+      not follow what other apps look up on their own (vpn/AskingApp.kt).
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
+    <!--
       Declared as not-required so the app still installs on the (rare) device
       without VPN support, and can explain itself rather than being invisible in
       the Play Store.

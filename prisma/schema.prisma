@@ -70,11 +70,32 @@ model Device {
   /// Why protection last ended: "user" | "revoked" | "killed" | "error".
   stoppedReason       String?
 
+  /// Setup steps still open on this phone, by id (lib/followup.ts).
+  openSteps   String[]
+  /// When the team last wrote to the responsible person about this phone.
+  contactedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([ownerId])
   @@map("devices")
+}
+
+/// How many days a protection has run, for its owner (lib/protected-days.ts).
+/// Kept per person and protection, so a reinstall doesn't lose it.
+model ProtectedDays {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  nextDnsId String
+  total     Int
+  /// The last counted day in Egypt, as 2026-12-24.
+  lastDay   String
+  /// The counted days among the last seven.
+  recent    String[]
+
+  @@unique([userId, nextDnsId])
+  @@map("protected_days")
 }
 
 /// A person someone else set up protection *for* (an individual, or the person
@@ -213,6 +234,22 @@ model BlockLock {
 
   @@index([nextDnsId])
   @@map("block_locks")
+}
+
+/// «احمِ البيت كله»: what the person says about each device in their home, one row per
+/// protection (lib/home-checklist.ts). Their word, never something we measured.
+/// Each field: "done" | "absent" | null. A field per device, so the website and the
+/// app can't overwrite each other's ticks. Names are the keys in lib/home-devices.ts.
+model HomeChecklist {
+  /// The profile's own id: one row each, with no extra index to keep unique.
+  nextDnsId String  @id @map("_id")
+  router    String?
+  phone     String?
+  phones    String?
+  computer  String?
+  tv        String?
+
+  @@map("home_checklists")
 }
 
 /// A request to stop protection on one phone, or to delete the account. An admin

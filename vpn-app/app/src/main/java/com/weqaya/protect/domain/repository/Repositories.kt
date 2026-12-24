@@ -2,6 +2,8 @@ package com.weqaya.protect.domain.repository
 
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Account
+import com.weqaya.protect.domain.model.HomeDevice
+import com.weqaya.protect.domain.model.HomeMark
 import com.weqaya.protect.domain.model.Message
 import com.weqaya.protect.domain.model.MessageTopic
 import com.weqaya.protect.domain.model.Profile
@@ -86,6 +88,14 @@ interface ProfileRepository {
     suspend fun loadGuides(nextDnsId: String): Outcome<List<SetupGuide>>
 }
 
+/** «احمِ البيت كله»: what the person says about each device at home, shared with the website. */
+interface HomeDeviceRepository {
+    suspend fun load(nextDnsId: String): Outcome<Map<HomeDevice, HomeMark>>
+
+    /** A null [mark] takes one back. */
+    suspend fun mark(nextDnsId: String, device: HomeDevice, mark: HomeMark?): Outcome<Unit>
+}
+
 /** Requests to stop protection or delete the account. Every call returns the current state. */
 interface ReviewRepository {
     suspend fun load(): Outcome<Reviews>
@@ -104,6 +114,8 @@ data class Beat(
     val syncRequests: Boolean,
     /** When we answered a message they haven't opened yet. */
     val replyAt: Long? = null,
+    /** A milestone of protected days reached with this very heartbeat. */
+    val milestone: Int? = null,
 )
 
 /** «تواصل معنا»: the conversation with us, answered from the website's dashboard. */
@@ -147,7 +159,7 @@ interface DeviceRepository {
     /** Tell the account which phone this is, so support can help even before protection runs. */
     suspend fun introduce(): Outcome<Unit>
 
-    suspend fun sendHeartbeat(nextDnsId: String?, vpnRunning: Boolean): Outcome<Beat>
+    suspend fun sendHeartbeat(nextDnsId: String?, vpnRunning: Boolean, openSteps: List<String>): Outcome<Beat>
 
     suspend fun reportProtectionStopped(nextDnsId: String?, reason: StopReason): Outcome<Unit>
 

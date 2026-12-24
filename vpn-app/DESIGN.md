@@ -29,7 +29,8 @@ not technical, many are on budget phones (360dp wide), some use a large font.
 - **Stopping protection, removing the app and deleting the account are requests.** The
   person says why, we answer from `/admin/reviews`, the phone applies it by itself
   (`RequestCenter.kt`) and tells them. Never promise how long an answer takes.
-- **The devices tab is a guide**, open at any time. It never marks a device as set up.
+- **The devices tab is a guide**, open at any time. It never marks a device as set up by itself:
+  «احمِ البيت كله» at its top is ticked by the person, shared with the website, and says so.
 - Offer only what a phone really enforces. "Violence" is on the website but has no
   filter category, so the app leaves it out.
 
@@ -56,6 +57,7 @@ protection is on, sleeps when off, and worries when something broke.
 | Next step card | One task at a time that keeps protection alive |
 | Devices | Protect the rest of the house |
 | Share | Only once protected; WhatsApp first |
+| «وقفة» | A calm minute after a block, then put the phone down |
 | Contact us | Write to us, and read the answer in the same place |
 | Volunteer | Choose how to help; it arrives in `/admin/volunteers` |
 
@@ -67,6 +69,12 @@ and rows never change places. Pornography is always on: a lock, not a dead switc
 **«تواصل معنا»** is a conversation, answered from `/admin/messages`. A failed send keeps
 the text. Say that the answer arrives here, never how soon. The notification never
 shows the message itself: a lock screen isn't private.
+
+**«وقفة»** follows a blocked adult page: a silent notification, then one calm page
+(`PauseRules.kt`, `ui/pause`). It says something was blocked, never what, and never "you
+tried": it may reach a child who opened a wrong link. No timer, no count, no question.
+At most once in 10 minutes, and only when a browser asked; where Android can't say who
+asked, only for the best-known sites. The du'a is quoted from Sahih Muslim (2721); never reword it.
 
 **Activation event:** protection turned on for the first time.
 **Watch weekly:** sign-up → activation, still protected after 7 days, second device added.

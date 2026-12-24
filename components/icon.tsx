@@ -31,6 +31,7 @@ import {
   Swords,
   TabletSmartphone,
   Terminal,
+  Tv,
   User,
   UserPlus,
   Users,
@@ -83,6 +84,7 @@ const REGISTRY = {
   Save,
   Globe,
   SquarePen,
+  Tv,
 } as const;
 
 export type IconName = keyof typeof REGISTRY;

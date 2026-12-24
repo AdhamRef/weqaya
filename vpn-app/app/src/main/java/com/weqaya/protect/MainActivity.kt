@@ -9,6 +9,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.weqaya.protect.guard.Guard
 import com.weqaya.protect.ui.WeqayaNavHost
 import com.weqaya.protect.ui.theme.WeqayaTheme
@@ -23,7 +26,14 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        /** Opened from the «وقفة» notification. */
+        const val EXTRA_PAUSE = "weqaya.pause"
+    }
+
     @Inject lateinit var guard: Guard
+
+    private var pauseAsked by mutableStateOf(false)
 
     /**
      * Resources always resolve as Egyptian Arabic, whatever the phone's language:
@@ -39,13 +49,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         handle(intent)
+        // A rebuilt activity gets its old intent again; only a fresh one is a tap.
+        if (savedInstanceState == null) askPause(intent)
 
         setContent {
             WeqayaTheme {
                 // Edge to edge: each screen handles its own insets, so the navy
                 // hero can run under the status bar.
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    WeqayaNavHost()
+                    WeqayaNavHost(pauseAsked = pauseAsked, onPauseOpened = { pauseAsked = false })
                 }
             }
         }
@@ -64,6 +76,13 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
+        askPause(intent)
+    }
+
+    private fun askPause(intent: Intent?) {
+        // Coming back through Recents replays the last intent: that isn't a tap either.
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.getBooleanExtra(EXTRA_PAUSE, false)) pauseAsked = true
     }
 
     /** Reopened because protection was switched off: turn it straight back on. */

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  «وقفة»: shown after something was blocked. It may reach a child who opened a wrong
+  link, so it never says what was blocked, and never says anyone tried.
+-->
+<resources>
+    <string name="channel_pause_name">وقفة</string>
+    <string name="channel_pause_desc">إشعار صامت بعد حجب صفحة. يمكنك إيقافه، وتبقى الحماية تعمل.</string>
+    <string name="notif_pause_title">وقفة هادئة</string>
+    <string name="notif_pause_text">حُجبت صفحة على هذا الجهاز. اضغط لتأخذ لحظة هدوء.</string>
+
+    <string name="pause_title">وقفة هادئة</string>
+    <string name="pause_body">حُجبت صفحة على هذا الجهاز. قد تظهر الصفحات بالخطأ، من إعلان أو رابط. لا تقلق، الحماية تعمل.</string>
+    <!-- Sahih Muslim 2721, the Prophet's own du'a. Do not reword. -->
+    <string name="pause_dua">اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى</string>
+    <string name="pause_dua_source">دعاء النبي ﷺ، رواه مسلم</string>
+    <string name="pause_next">اشرب ماءً، أو تحرّك قليلًا، أو اجلس مع من تحب.</string>
+    <string name="pause_leave">سأترك الموبايل قليلًا</string>
+    <string name="pause_talk">لو أزعجك شيء، احكِ لشخص تثق به، أو اكتب لنا.</string>
+</resources>

@@ -431,11 +431,17 @@ private fun SignupStep(state: QuestionnaireUiState, actions: QuestionnaireAction
         tone = NoticeTone.Good,
     )
     Spacer(Modifier.height(16.dp))
+    // Often filled in on the child's own phone, so say whose details these are.
+    val guardian = state.audience == "child" || state.audience == "teen"
+    if (guardian) {
+        Text(stringResource(R.string.q_guardian_note), style = MaterialTheme.typography.titleMedium, color = Brand800)
+        Spacer(Modifier.height(12.dp))
+    }
     WeqayaCard {
         OutlinedTextField(
             value = state.name,
             onValueChange = actions.onName,
-            label = { Text(stringResource(R.string.q_name_label)) },
+            label = { Text(stringResource(if (guardian) R.string.q_guardian_name else R.string.q_name_label)) },
             singleLine = true,
             shape = ControlShape,
             colors = fieldColors(),
@@ -451,7 +457,10 @@ private fun SignupStep(state: QuestionnaireUiState, actions: QuestionnaireAction
             enabled = true,
             isError = false,
             imeAction = ImeAction.Next,
+            label = if (guardian) R.string.q_guardian_phone else R.string.login_phone_label,
         )
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.q_phone_why), style = MaterialTheme.typography.bodySmall, color = Ink600)
         Spacer(Modifier.height(12.dp))
         PasswordField(
             value = state.password,

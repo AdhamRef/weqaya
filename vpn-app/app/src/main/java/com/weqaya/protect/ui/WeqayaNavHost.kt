@@ -34,6 +34,7 @@ import com.weqaya.protect.ui.info.FaqScreen
 import com.weqaya.protect.ui.login.LoginScreen
 import com.weqaya.protect.ui.onboarding.OnboardingScreen
 import com.weqaya.protect.ui.questionnaire.QuestionnaireScreen
+import com.weqaya.protect.ui.pause.PauseScreen
 import com.weqaya.protect.ui.recustomize.RecustomizeScreen
 import com.weqaya.protect.ui.settings.SettingsScreen
 import com.weqaya.protect.ui.setup.SetupGuideScreen
@@ -51,6 +52,7 @@ object Routes {
     const val SETUP = "setup"
     const val CONTACT = "contact"
     const val VOLUNTEER = "volunteer"
+    const val PAUSE = "pause"
 }
 
 private fun routeFor(dest: StartDest): String = when (dest) {
@@ -78,6 +80,9 @@ private val TAB_ROUTES = mapOf(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WeqayaNavHost(
+    /** The «وقفة» notification was tapped. */
+    pauseAsked: Boolean = false,
+    onPauseOpened: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
     rootViewModel: RootViewModel = hiltViewModel(),
 ) {
@@ -98,7 +103,7 @@ fun WeqayaNavHost(
     // The wizards have their own bottom bar; two stacked would bury the steps.
     var wizardOpen by remember { mutableStateOf(false) }
 
-    StatusBarIcons(light = (route == Routes.HOME && !wizardOpen) || route == Routes.ONBOARDING || route == Routes.QUESTIONNAIRE)
+    StatusBarIcons(light = (route == Routes.HOME && !wizardOpen) || route == Routes.ONBOARDING || route == Routes.QUESTIONNAIRE || route == Routes.PAUSE)
 
     /** Replace everything: used where nothing behind is worth returning to. */
     fun switchTo(target: String) {
@@ -113,6 +118,14 @@ fun WeqayaNavHost(
     // Signed out from outside the UI: the account was deleted while the app was open.
     LaunchedEffect(resolved) {
         if (resolved != StartDest.HOME && tab != null) switchTo(Routes.LOGIN)
+    }
+
+    // On top of whatever was open, so closing it returns there. Signed out there is
+    // no protection for it to speak of.
+    LaunchedEffect(pauseAsked) {
+        if (!pauseAsked) return@LaunchedEffect
+        if (resolved == StartDest.HOME) navController.navigate(Routes.PAUSE) { launchSingleTop = true }
+        onPauseOpened()
     }
 
     /** Tabs keep their own state, and Back from any of them leads home. */
@@ -200,6 +213,13 @@ fun WeqayaNavHost(
                 "${Routes.VOLUNTEER}?way={way}",
                 arguments = listOf(navArgument("way") { nullable = true }),
             ) { VolunteerScreen(onBack = { navController.popBackStack() }) }
+            composable(Routes.PAUSE) {
+                PauseScreen(
+                    // By name: a second tap while it fades must not close what is under it.
+                    onClose = { navController.popBackStack(Routes.PAUSE, inclusive = true) },
+                    onContact = { openContact() },
+                )
+            }
             composable(Routes.ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
         }
 

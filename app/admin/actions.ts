@@ -36,6 +36,8 @@ async function deleteOne(nextDnsId: string): Promise<boolean> {
       await passOnLocks(nextDnsId);
       await db.blockRequest.deleteMany({ where: { nextDnsId } });
       await db.assessment.deleteMany({ where: { nextDnsId } });
+      await db.protectedDays.deleteMany({ where: { nextDnsId } });
+      await db.homeChecklist.deleteMany({ where: { nextDnsId } });
     } catch {
       return false;
     }

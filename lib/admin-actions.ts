@@ -31,6 +31,22 @@ export async function updateGuidedStatus(
   }
 }
 
+/** Note that the team wrote to a phone's responsible person, or take that back. Admin-only. */
+export async function markContacted(id: unknown, done: unknown): Promise<{ ok: boolean }> {
+  const user = await getCurrentUser();
+  if (user?.role !== "admin") return { ok: false };
+  if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) return { ok: false };
+  const db = getDb();
+  if (!db) return { ok: false };
+  try {
+    await db.device.update({ where: { id }, data: { contactedAt: done === true ? new Date() : null } });
+    revalidatePath("/admin", "layout");
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
 /** Move a volunteer along. Admin-only; validates input. */
 export async function updateVolunteerStatus(id: unknown, status: unknown): Promise<{ ok: boolean }> {
   const user = await getCurrentUser();

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BellRing,
   CircleUserRound,
   Headset,
   Hourglass,
@@ -38,6 +39,7 @@ const ICONS = {
   people: HeartHandshake,
   phones: Smartphone,
   account: CircleUserRound,
+  followup: BellRing,
   person: UserRound,
   add: Plus,
 } as const;

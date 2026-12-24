@@ -15,7 +15,7 @@ import { LogoMark } from "@/components/ui/logo";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { registerUser, loginUser } from "@/lib/auth-actions";
 import { decodeAnswers } from "@/lib/answers";
-import { beneficiaryKindFor } from "@/lib/beneficiary";
+import { beneficiaryKindFor, isGuardianAudience } from "@/lib/beneficiary";
 import {
   BeneficiarySection,
   beneficiaryReady,
@@ -42,6 +42,8 @@ export function AuthForm({
   const fromQuiz = Boolean(answersToken);
   const answers = answersToken ? decodeAnswers(answersToken) : null;
   const beneKind = beneficiaryKindFor(answers?.audience);
+  // The number we write to if protection stops: the parent's when it's for a child.
+  const guardian = isRegister && isGuardianAudience(answers?.audience);
 
   // A quick snapshot of what the person just configured — shown on the brand side
   // so signing up reads as "save the protection I built", not a cold form.
@@ -208,13 +210,21 @@ export function AuthForm({
           </p>
 
           <form action={onSubmit} className="mt-6 space-y-3.5 sm:mt-7 sm:space-y-4">
+            {guardian && <p className="font-bold leading-7 text-brand-800">اكتب بياناتك أنت، ولي الأمر، لا بيانات من تحميه.</p>}
             {isRegister && (
               <div className="grid grid-cols-2 gap-3">
                 <Input name="firstName" label="الاسم الأول" placeholder="محمد" required />
                 <Input name="lastName" label="اسم العائلة" placeholder="أحمد" required />
               </div>
             )}
-            <PhoneInput name="phone" label="رقم الهاتف" required />
+            <div>
+              <PhoneInput name="phone" label={guardian ? "رقم ولي الأمر" : isRegister ? "رقم موبايلك" : "رقم الهاتف"} required />
+              {isRegister && (
+                <p className="mt-1.5 text-sm leading-6 text-ink-600">
+                  يفضَّل أن يكون عليه واتساب. قد نراسلك عليه لو توقفت الحماية، ولا نذكر أي موقع.
+                </p>
+              )}
+            </div>
             <Input
               name="password"
               label={isRegister ? "كلمة مرور جديدة" : "كلمة المرور"}

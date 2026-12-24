@@ -12,6 +12,8 @@ import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.model.BlockItem
 import com.weqaya.protect.domain.model.Profile
+import com.weqaya.protect.domain.model.ProtectedDays
+import com.weqaya.protect.domain.model.milestoneReached
 import com.weqaya.protect.domain.model.ReviewRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -76,6 +78,8 @@ class WeqayaStore @Inject constructor(
         val GUARD_ARMED = booleanPreferencesKey("guard_armed")
         val REPLY_HEARD = longPreferencesKey("reply_heard_at")
         val REPLY_UNREAD = booleanPreferencesKey("reply_unread")
+        val DAYS = stringPreferencesKey("protected_days")
+        val WEEKLY_AT = longPreferencesKey("weekly_check_at")
     }
 
     private val prefs: Flow<Preferences> get() = context.dataStore.data
@@ -131,6 +135,8 @@ class WeqayaStore @Inject constructor(
             p.remove(REVIEW_OPEN)
             p.remove(REPLY_HEARD)
             p.remove(REPLY_UNREAD)
+            p.remove(DAYS)
+            p.remove(WEEKLY_AT)
         }
         // The old ciphertext is already gone; rotating the key means any copy of
         // it that escaped in a backup can never be decrypted either.
@@ -351,6 +357,29 @@ class WeqayaStore @Inject constructor(
     /** When we last said an essential setup step is open. */
     suspend fun setupRemindedAt(): Long? = prefs.first()[SETUP_REMINDED]
     suspend fun setSetupRemindedAt(at: Long) { context.dataStore.edit { it[SETUP_REMINDED] = at } }
+
+    /* ── Protected days ───────────────────────────── */
+
+    /** The selected protection's count, as the server last told it. */
+    val protectedDays: Flow<ProtectedDays?> = prefs.map { p ->
+        p[DAYS]?.let { raw -> runCatching { json.decodeFromString<ProtectedDays>(raw) }.getOrNull() }
+            ?.takeIf { it.profileId == p[SELECTED] }
+    }
+
+    /** @return a milestone this count has just reached. */
+    suspend fun saveDays(profileId: String, total: Int, week: Int): Int? {
+        var reached: Int? = null
+        context.dataStore.edit { p ->
+            val before = p[DAYS]?.let { raw -> runCatching { json.decodeFromString<ProtectedDays>(raw) }.getOrNull() }
+            // A first count, or another protection's, isn't something that happened today.
+            reached = before?.takeIf { it.profileId == profileId }?.let { milestoneReached(it.total, total) }
+            p[DAYS] = json.encodeToString(ProtectedDays(profileId, total, week))
+        }
+        return reached
+    }
+
+    suspend fun weeklyCheckAt(): Long? = prefs.first()[WEEKLY_AT]
+    suspend fun setWeeklyCheckAt(at: Long) { context.dataStore.edit { it[WEEKLY_AT] = at } }
 
     /* ── First-run onboarding ─────────────────────── */
 

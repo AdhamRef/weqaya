@@ -51,6 +51,7 @@ export function Activation({
   nextDnsId = null,
   name,
   workedBefore = false,
+  openOn,
 }: {
   token: string;
   guides: DeviceGuide[];
@@ -59,6 +60,8 @@ export function Activation({
   name?: string;
   /** It has run before: this is a fix or one more device, not a start. */
   workedBefore?: boolean;
+  /** Start on this device's steps: the home checklist links straight to one. */
+  openOn?: string;
 }) {
   // Non-router devices bind to the personal NextDNS profile — those are the ones
   // whose live activity we can detect automatically.
@@ -75,10 +78,10 @@ export function Activation({
   const others = picked.length > 0 ? guides.filter((g) => !g.chosen) : [];
 
   // The devices we wait to see come alive: the ones they worked on, else the
-  // ones they picked. (The router never binds the profile, so it's excluded.)
+  // ones they picked. (The router and TV steps never bind the profile, so they're excluded.)
   const touched = guides.filter((g) => done[g.device].some(Boolean));
   const autoLabels = (touched.length > 0 ? touched : core)
-    .filter((g) => g.device !== "router")
+    .filter((g) => g.device !== "router" && g.device !== "tv")
     .map((g) => g.label);
   const canAutoDetect = Boolean(nextDnsId) && autoLabels.length > 0;
   const [view, setView] = useState<"setup" | "verify" | "detect" | "success">(
@@ -91,9 +94,10 @@ export function Activation({
   );
   // Which device is being set up right now. `null` shows the device chooser; a
   // single-device journey skips the chooser and starts on its first step.
-  const [chosen, setChosen] = useState<number | null>(
-    guides.length === 1 ? 0 : null,
-  );
+  const [chosen, setChosen] = useState<number | null>(() => {
+    const asked = guides.findIndex((g) => g.device === openOn);
+    return asked >= 0 ? asked : guides.length === 1 ? 0 : null;
+  });
   const [stepIndex, setStepIndex] = useState(0);
   // The user's explicit "I've set up every device I care about" attestation —
   // the gate that unlocks the final verify/apply action.

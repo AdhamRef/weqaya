@@ -76,6 +76,7 @@ export default async function ActivatePage({
         nextDnsId={detectId}
         name={own ? protectionOf(personName(own)) : undefined}
         workedBefore={own?.activated}
+        openOn={typeof sp.device === "string" ? sp.device : undefined}
       />
     </Frame>
   );

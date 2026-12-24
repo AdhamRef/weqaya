@@ -18,7 +18,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class SetupGuide(
-    /** windows | mac | android | iphone | router */
+    /** windows | mac | android | iphone | tv | router. New kinds may appear before an app update. */
     val device: String,
     val label: String,
     val minutes: Int = 0,

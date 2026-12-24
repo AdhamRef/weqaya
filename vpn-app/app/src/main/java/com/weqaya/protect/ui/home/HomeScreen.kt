@@ -299,6 +299,7 @@ fun HomeContent(state: HomeUiState, actions: HomeActions) {
                     ) { SecondaryButton(stringResource(R.string.home_unlocked_action), actions.onRelock) }
                 }
                 StrengthCard(state, actions.onStep)
+                state.days?.let { DaysCard(it, running = true) }
                 Row(
                     Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -324,6 +325,7 @@ fun HomeContent(state: HomeUiState, actions: HomeActions) {
             } else {
                 // Before the tap that opens Android's VPN warning, the only useful
                 // thing to say is why it's safe. Everything else can wait.
+                state.days?.let { DaysCard(it, running = false) }
                 TrustCard()
                 if (state.locked && state.hasProfile) Notice(stringResource(R.string.lock_disclosure), Icons.Rounded.Lock)
                 WeqayaCard(padding = 0.dp) {
