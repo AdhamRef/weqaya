@@ -85,8 +85,8 @@ export function PageHeader({
       )}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-balance text-2xl font-extrabold leading-tight text-brand-800 sm:text-3xl">{title}</h1>
-          {desc && <p className="mt-1.5 max-w-2xl leading-7 text-ink-600">{desc}</p>}
+          <h1 className="text-balance text-2xl font-extrabold leading-tight text-brand-800 group-data-guest/frame:text-4xl group-data-guest/frame:leading-snug group-data-guest/frame:text-white sm:text-3xl sm:group-data-guest/frame:text-5xl">{title}</h1>
+          {desc && <p className="mt-1.5 max-w-2xl leading-7 text-ink-600 group-data-guest/frame:mt-3 group-data-guest/frame:text-lg group-data-guest/frame:leading-8 group-data-guest/frame:text-brand-100">{desc}</p>}
         </div>
         {children && <div className="flex flex-wrap gap-2.5">{children}</div>}
       </div>

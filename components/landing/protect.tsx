@@ -1,129 +1,92 @@
-import { Ban, Plus, ShieldCheck } from "lucide-react";
-import { Reveal } from "@/components/reveal";
-import { Icon } from "@/components/icon";
-import { SectionHeading } from "@/components/landing/section-heading";
-import { MediaFrame } from "@/components/landing/media-frame";
-import { BLOCK_LABELS } from "@/lib/types";
+"use client";
 
-// What you can put on your custom block list — leading with what matters most.
-const PROTECT: { label: string; icon: string }[] = [
-  { label: BLOCK_LABELS.pornography, icon: "ShieldOff" },
-  { label: BLOCK_LABELS.gambling, icon: "Dice5" },
-  { label: BLOCK_LABELS.dating, icon: "Heart" },
-  { label: BLOCK_LABELS.violence, icon: "Swords" },
-  { label: BLOCK_LABELS.malware, icon: "Bug" },
-  { label: "تطبيقات بعينها", icon: "Smartphone" },
-  { label: "مواقع تكتبها أنت", icon: "Globe" },
+import { useState } from "react";
+import { Globe, House, Lock, ShieldCheck, type LucideIcon } from "lucide-react";
+import { PhoneShot } from "@/components/landing/phone-shot";
+import { cn } from "@/lib/utils";
+
+const PARTS: { icon: LucideIcon; title: string; text: string; src: string; alt: string }[] = [
+  {
+    icon: ShieldCheck,
+    title: "الإباحية محجوبة من أول يوم",
+    text: "ومعها ما تختاره: القمار، والمواعدة، والعنف، وتطبيقات مثل X وReddit.",
+    src: "/app/block.webp",
+    alt: "شاشة «ما الذي نحجبه؟» في تطبيق وقاية",
+  },
+  {
+    icon: Globe,
+    title: "موقع يقلقك؟ اكتبه بنفسك",
+    text: "تضيف أي موقع بالاسم، ويُحجب على أجهزتك.",
+    src: "/app/sites.webp",
+    alt: "شاشة إضافة المواقع التي تريد حجبها",
+  },
+  {
+    icon: Lock,
+    title: "قفل يحميك من لحظة ضعف",
+    text: "إيقاف أي حجب ينتظر ٣ أيام. ولو أردت، تقفله قفلًا نهائيًا لا يُفتح.",
+    src: "/app/lock.webp",
+    alt: "شاشة القفل النهائي في تطبيق وقاية",
+  },
+  {
+    icon: House,
+    title: "كل أجهزة البيت، لا موبايل واحد",
+    text: "الكمبيوتر والآيفون والراوتر، بدليل مصوّر لكل جهاز.",
+    src: "/app/devices.webp",
+    alt: "شاشة أجهزة البيت ودليل كل جهاز",
+  },
 ];
 
-// Illustrative rows for the "block list" mock — copy only, not live data.
-const BLOCKED_ROWS = [
-  { label: BLOCK_LABELS.pornography, icon: "ShieldOff" },
-  { label: BLOCK_LABELS.gambling, icon: "Dice5" },
-  { label: "تطبيق تختاره أنت", icon: "Smartphone" },
-];
-
+/** What it does, shown in the app itself: each line opens its real screen. */
 export function Protect() {
+  const [open, setOpen] = useState(0);
   return (
-    <section id="protect" className="scroll-mt-20 bg-surface-muted py-12 sm:py-20">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <SectionHeading
-          eyebrow="تحكّم كامل"
-          title="احجب ما يؤذي القلب والبيت"
-          subtitle="من الإباحية والمحتوى الضار، إلى التطبيقات والمواقع التي تقلقك — أنت تختار، ونحن نحجب. والقائمة كلها بيدك، تعدّلها متى شئت."
-        />
-
-        <div className="mt-8 grid items-start gap-6 sm:mt-12 lg:grid-cols-[0.85fr_1fr] lg:gap-10">
-          {/* ── Visual: the protection, made tangible ── */}
-          <Reveal className="lg:sticky lg:top-24">
-            <div className="relative">
-              <div
-                aria-hidden
-                className="pointer-events-none absolute -inset-4 rounded-[2.5rem] bg-linear-to-br from-mint-200/40 to-teal-200/30 blur-2xl"
-              />
-              <div className="relative overflow-hidden rounded-4xl bg-white p-2.5 shadow-lift ring-1 ring-ink-100">
-                <div className="relative">
-                  <MediaFrame
-                    src="/img3.webp"
-                    alt="طفل يتصفّح هاتفه داخل درع حماية وقاية"
-                    hint="طفل/عائلة داخل درع حماية — لقطة دافئة داخل البيت"
-                    ratio="aspect-4/3"
-                    className="rounded-3xl"
-                  />
-                  {/* Blocked badge floating over the art */}
-                  <span className="absolute bottom-3 right-3 inline-flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-brand-700 shadow-card backdrop-blur">
-                    <span className="flex size-5 items-center justify-center rounded-full bg-red-50 text-danger">
-                      <Ban className="size-3" strokeWidth={3} />
+    <section id="protect" className="scroll-mt-16 bg-white py-20 sm:py-32">
+      <div className="mx-auto grid max-w-6xl items-start gap-9 px-5 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-x-16 lg:gap-y-0">
+        <h2 className="text-balance text-4xl font-extrabold leading-snug text-brand-800 sm:text-[3.375rem] sm:leading-snug">
+          أنت تختار ما يُغلق، ووقاية يحرس الباب
+        </h2>
+          <ul className="lg:col-start-1">
+            {PARTS.map((p, i) => {
+              const on = i === open;
+              return (
+                <li key={p.src} className="border-b border-ink-200 last:border-0">
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setOpen(i)}
+                    className="group flex w-full cursor-pointer items-start gap-4 py-5 text-start sm:gap-5 sm:py-6"
+                  >
+                    <span
+                      className={cn(
+                        "flex size-12 shrink-0 items-center justify-center rounded-2xl transition-colors duration-300",
+                        on ? "bg-brand-800 text-mint-200" : "bg-mint-50 text-teal-700 group-hover:bg-mint-100",
+                      )}
+                    >
+                      <p.icon className="size-6" strokeWidth={1.75} />
                     </span>
-                    حُجب المحتوى الضار
-                  </span>
-                </div>
-
-                {/* Block-list mock */}
-                <div className="px-2 pb-2 pt-4">
-                  <div className="flex items-center justify-between px-1">
-                    <span className="inline-flex items-center gap-2 text-sm font-extrabold text-brand-800">
-                      <ShieldCheck className="size-4 text-mint-500" />
-                      قائمة الحجب
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-mint-100 px-2 py-0.5 text-[11px] font-bold text-mint-700">
-                      <span className="size-1.5 animate-pulse rounded-full bg-mint-500" />
-                      نشطة على كل الأجهزة
-                    </span>
-                  </div>
-
-                  <ul className="mt-3 space-y-2">
-                    {BLOCKED_ROWS.map((row) => (
-                      <li
-                        key={row.label}
-                        className="flex items-center gap-3 rounded-2xl bg-ink-50 px-3 py-2.5 ring-1 ring-ink-100"
-                      >
-                        <span className="flex size-7 items-center justify-center rounded-lg bg-white text-teal-500 shadow-soft">
-                          <Icon name={row.icon} className="size-4" />
-                        </span>
-                        <span className="text-sm font-bold text-brand-700">
-                          {row.label}
-                        </span>
-                        <span className="ms-auto text-[11px] font-bold text-mint-600">
-                          محجوب
-                        </span>
-                      </li>
-                    ))}
-                    <li className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-brand-200 px-3 py-2.5 text-brand-500">
-                      <span className="flex size-7 items-center justify-center rounded-lg bg-brand-50">
-                        <Plus className="size-4" />
+                    <span>
+                      <span className={cn("block text-xl font-extrabold leading-8 transition-colors sm:text-2xl sm:leading-10", on ? "text-brand-800" : "text-ink-600 group-hover:text-brand-700")}>
+                        {p.title}
                       </span>
-                      <span className="text-sm font-bold">أضِف ما تشاء…</span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </Reveal>
+                      <span className="mt-1 block max-w-md text-pretty text-base leading-8 text-ink-600">{p.text}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
 
-          {/* ── The categories ── */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-            {PROTECT.map((item, i) => (
-              <Reveal key={item.label} delay={i * 60}>
-                <div className="group flex h-full flex-col items-center rounded-3xl border border-border bg-white p-4 text-center shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-mint-200 hover:shadow-card sm:p-6">
-                  <div className="flex size-12 items-center justify-center rounded-2xl bg-linear-to-br from-mint-50 to-teal-50 text-teal-500 transition-transform duration-300 group-hover:scale-110 sm:size-14">
-                    <Icon name={item.icon} className="size-6 sm:size-7" />
-                  </div>
-                  <h3 className="mt-3 text-sm font-bold text-brand-800 sm:mt-4 sm:text-base">
-                    {item.label}
-                  </h3>
-                </div>
-              </Reveal>
-            ))}
-            <Reveal delay={PROTECT.length * 60}>
-              <a
-                href="/start"
-                className="flex h-full min-h-32 flex-col items-center justify-center rounded-3xl border-2 border-dashed border-brand-200 bg-brand-50/40 p-4 text-center transition-colors hover:border-brand-300 hover:bg-brand-50 sm:p-6"
+        <div className="relative row-start-2 flex justify-center rounded-4xl bg-linear-to-b from-mint-100 to-teal-100 px-6 pt-9 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-16">
+          <div className="relative h-[21rem] w-64 overflow-hidden sm:h-[33rem] sm:w-76">
+            {PARTS.map((p, i) => (
+              <div
+                key={p.src}
+                aria-hidden={i !== open}
+                className={cn("absolute inset-x-0 top-1 transition duration-500 ease-out", i === open ? "opacity-100" : "translate-y-8 opacity-0")}
               >
-                <span className="font-bold text-brand-600">وأنت تختار الباقي</span>
-                <span className="mt-1 text-sm text-ink-500">ابدأ حمايتك الآن</span>
-              </a>
-            </Reveal>
+                <PhoneShot src={p.src} alt={p.alt} className="mx-auto w-62 sm:w-74" />
+              </div>
+            ))}
           </div>
         </div>
       </div>

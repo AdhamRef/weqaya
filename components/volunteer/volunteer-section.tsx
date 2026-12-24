@@ -31,7 +31,7 @@ export function VolunteerSection({ className }: { className?: string }) {
 
       <div className="grid gap-8 p-5 pb-7 sm:p-10 lg:grid-cols-[1fr_1.35fr] lg:gap-12 lg:p-12">
         <figure className="self-center">
-          <blockquote className="text-pretty text-2xl font-extrabold leading-[1.9] text-brand-800 sm:text-[1.75rem] sm:leading-[1.9]">
+          <blockquote className="text-balance font-quran text-[1.75rem] font-bold leading-[2] text-brand-800 sm:text-[2.125rem] sm:leading-[2]">
             ﴿ وَمَنْ أَحْيَاهَا فَكَأَنَّمَا أَحْيَا النَّاسَ جَمِيعًا ﴾
           </blockquote>
           <figcaption className="mt-2 text-sm font-bold text-teal-600">سورة المائدة، الآية ٣٢</figcaption>

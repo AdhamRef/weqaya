@@ -3,25 +3,30 @@ import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { MobileMenu } from "@/components/mobile-menu";
 import { SiteUserMenu } from "@/components/site-user-menu";
 import { getCurrentUser } from "@/lib/auth";
+import { HeaderShell } from "@/components/header-shell";
 import { Download, ShieldPlus } from "lucide-react";
 import { AppDownloadLink } from "@/components/app-download-link";
 
 const NAV = [
-  { href: "/#protect", label: "ما يمكنك حجبه" },
+  { href: "/#protect", label: "ما الذي يحجبه" },
   { href: "/blog", label: "المدوّنة" },
   { href: "/about", label: "من نحن" },
   { href: "/#faq", label: "الأسئلة الشائعة" },
 ];
 
-export async function SiteHeader() {
-  const user = await getCurrentUser();
+/**
+ * [night]: the page opens with a night sky, so the header starts clear over it.
+ * [guest]: show the signed-out header whoever is reading.
+ */
+export async function SiteHeader({ night = false, guest = false }: { night?: boolean; guest?: boolean }) {
+  const user = guest ? null : await getCurrentUser();
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/40 glass backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+    <HeaderShell night={night}>
+      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-2">
           <MobileMenu nav={NAV} user={user ? { name: user.name } : null} />
-          <Logo />
+          <Logo wordmarkClassName="group-data-[night=true]/header:text-white" />
         </div>
 
         <nav className="hidden items-center gap-1 md:flex">
@@ -29,7 +34,7 @@ export async function SiteHeader() {
             <a
               key={item.href}
               href={item.href}
-              className="rounded-full px-3.5 py-2 text-sm font-bold text-ink-600 transition-colors hover:bg-brand-50 hover:text-brand-700 lg:px-4"
+              className="rounded-xl px-3.5 py-2.5 text-[0.9375rem] font-bold text-ink-700 transition-colors hover:text-teal-700 group-data-[night=true]/header:text-white/85 group-data-[night=true]/header:hover:text-mint-200 lg:px-4"
             >
               {item.label}
             </a>
@@ -42,7 +47,7 @@ export async function SiteHeader() {
           ) : (
             <a
               href="/login"
-              className="hidden rounded-full px-4 py-2 text-sm font-bold text-ink-600 transition-colors hover:bg-brand-50 hover:text-brand-700 md:inline-flex"
+              className="hidden rounded-xl px-4 py-2.5 text-[0.9375rem] font-bold text-ink-700 transition-colors hover:text-teal-700 group-data-[night=true]/header:text-white/85 group-data-[night=true]/header:hover:text-mint-200 md:inline-flex"
             >
               تسجيل دخول
             </a>
@@ -58,18 +63,15 @@ export async function SiteHeader() {
               className={buttonClasses({
                 size: "sm",
                 className:
-                  "shadow-none cursor-pointer group relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[linear-gradient(120deg,var(--color-brand-500),var(--color-teal-400)_55%,var(--color-mint-400))] bg-size-[200%_auto] px-4 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_18px_42px_-10px_rgba(76,160,168,0.95)] active:translate-y-0 active:scale-[0.98] sm:px-7 sm:py-3 sm:text-[15px]",
+                  "shadow-none group-data-[night=true]/header:bg-mint-200 group-data-[night=true]/header:text-brand-900 group-data-[night=true]/header:hover:bg-white",
               })}
             >
-              {/* Shine sweep on hover */}
-              <span className="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
               <Download className="size-4 shrink-0" />
-              <span className="hidden xs:inline">حمّل التطبيق مجانًا</span>
-              <span className="xs:hidden">حمّل مجانًا</span>
+              حمّل مجانًا
             </AppDownloadLink>
           )}
         </div>
       </div>
-    </header>
+    </HeaderShell>
   );
 }

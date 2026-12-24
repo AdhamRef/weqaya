@@ -58,10 +58,10 @@ export function KeyTakeaways({ items }: { items: string[] }) {
           أبرز النقاط
         </h2>
       </div>
-      <ul className="space-y-3">
+      <ul className="space-y-3 ps-0!">
         {items.map((it) => (
-          <li key={it} className="flex items-start gap-3 leading-8 text-ink-600">
-            <ShieldCheck className="mt-1 size-4 shrink-0 text-mint-500" />
+          <li key={it} className="flex items-start gap-3 leading-8 text-ink-600 ps-0! before:hidden!">
+            <ShieldCheck className="mt-1.5 size-5 shrink-0 text-teal-600" />
             <span>{it}</span>
           </li>
         ))}

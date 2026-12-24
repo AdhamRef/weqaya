@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import { btn, num } from "@/components/app-ui/kit";
 import { counted } from "@/components/admin/words";
+import { NightScreen } from "@/components/scene/night-screen";
 import { ShieldFace } from "@/components/ui/shield-face";
 import { ChoiceCard, GroupTitle, Step, SwitchList, SwitchRow } from "@/components/questionnaire/parts";
 import { PlanPanel, type PlanLine } from "@/components/questionnaire/plan-panel";
@@ -335,11 +336,10 @@ function BlockGroups({ audience, block, onToggle }: { audience: Audience; block:
 
 function Finishing() {
   return (
-    <main role="status" className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-brand-900 px-6 text-center text-white">
-      <div className="bg-stars pointer-events-none absolute inset-0 opacity-70" />
-      <ShieldFace mood="happy" className="relative h-auto w-28 animate-float" />
-      <p className="relative mt-8 text-2xl font-extrabold">نحفظ اختياراتك</p>
-      <p className="relative mt-2 text-brand-200">خطوة واحدة وتبدأ حمايتك.</p>
-    </main>
+    <NightScreen role="status">
+      <ShieldFace mood="happy" className="h-auto w-28 animate-float" />
+      <p className="mt-8 text-3xl font-extrabold">نحفظ اختياراتك</p>
+      <p className="mt-2 text-lg text-brand-100">خطوة واحدة وتبدأ حمايتك.</p>
+    </NightScreen>
   );
 }

@@ -361,6 +361,13 @@ class ScreenshotTest {
         WithNav(Tab.Home) { HomeContent(done, HomeActions()) }
     }
 
+    /** Everything on and locked: the picture the website shows of the app. */
+    @Test @Config(qualifiers = "+h800dp")
+    fun homeLocked() = shot("14-home-locked") {
+        val locked = on.copy(vendorDone = true, adminActive = true, guardEnabled = true, nativeDns = true, locked = true)
+        WithNav(Tab.Home) { HomeContent(locked, HomeActions()) }
+    }
+
     /** [english]: a phone set to English. Our words stay Arabic; the buttons' names don't. */
     private fun flow(name: String, step: StepId?, state: HomeUiState = on, flow: SetupFlow = SetupFlow(step), english: Boolean = false) =
         shot(name) {

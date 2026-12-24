@@ -2,15 +2,7 @@ import { LogoMark } from "@/components/ui/logo";
 
 export default function Loading() {
   return (
-    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-aurora">
-      {/* Texture + ambient light */}
-      <div className="bg-grid pointer-events-none absolute inset-0" />
-      <div className="animate-float pointer-events-none absolute -left-24 top-1/4 size-72 rounded-full bg-teal-300/25 blur-3xl" />
-      <div
-        className="animate-float pointer-events-none absolute -right-20 bottom-1/5 size-80 rounded-full bg-mint-300/25 blur-3xl"
-        style={{ animationDelay: "-3s" }}
-      />
-
+    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-surface-muted">
       <div className="relative z-10 flex flex-col items-center gap-9 px-8">
         {/* Emblem */}
         <div className="relative flex size-40 items-center justify-center">

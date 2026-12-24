@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Apple, Download, LogIn, ShieldPlus } from "lucide-react";
+import { Download, LogIn, ShieldPlus } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
 import { getProvider } from "@/lib/providers";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { PageHero } from "@/components/scene/page-hero";
 import { buttonClasses } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/ios" },
   title: "وقاية للآيفون والآيباد",
-  description: "ثبّت حماية وقاية على الآيفون والآيباد في دقيقة — تعمل على الواي‑فاي وبيانات الجوّال.",
+  description: "ثبّت حماية وقاية على الآيفون والآيباد في دقائق. يعمل على الواي فاي وبيانات الموبايل.",
 };
 
 const STEPS = [
@@ -41,21 +42,11 @@ export default async function IosPage() {
 
   return (
     <>
-      <SiteHeader />
-      <main className="relative overflow-hidden bg-aurora">
-        <div className="pointer-events-none absolute inset-0 bg-grid" aria-hidden />
-        <div className="relative mx-auto max-w-xl px-4 py-14 sm:px-6 sm:py-20">
-          <div className="text-center">
-            <span className="inline-flex size-16 items-center justify-center rounded-3xl bg-brand-500 text-white shadow-card">
-              <Apple className="size-8" />
-            </span>
-            <h1 className="mt-5 text-3xl font-extrabold text-brand-800 sm:text-4xl">وقاية للآيفون</h1>
-            <p className="mt-3 text-ink-500">
-              حماية لكل الجهاز — على الواي‑فاي وبيانات الجوّال.
-            </p>
-          </div>
-
-          <div className="mt-8 rounded-3xl border border-border bg-white/80 p-5 shadow-soft sm:p-7">
+      <SiteHeader night />
+      <main className="bg-surface-muted pb-16 sm:pb-24">
+        <PageHero title="وقاية للآيفون والآيباد" lead="حماية للجهاز كله، على الواي فاي وبيانات الموبايل. تثبّتها مرة واحدة، في دقائق." className="max-w-2xl" />
+        <div className="mx-auto max-w-2xl px-4 sm:px-6">
+          <div className="relative -mt-6 rounded-4xl bg-white p-6 shadow-card sm:-mt-10 sm:p-10">
             {!user ? (
               <div className="space-y-3">
                 <p className="text-center font-bold text-brand-800">سجّل الدخول لتثبيت حمايتك</p>
@@ -95,14 +86,15 @@ export default async function IosPage() {
             <ol className="mt-6 space-y-3">
               {STEPS.map((step, i) => (
                 <li key={step} className="flex items-start gap-3">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-mint-300 text-sm font-extrabold text-brand-800">
-                    {i + 1}
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-mint-200 text-base font-extrabold text-brand-800">
+                    {(i + 1).toLocaleString("ar-EG")}
                   </span>
-                  <span className="pt-0.5 text-ink-600">{step}</span>
+                  <span className="text-[1.0625rem] leading-8 text-ink-700">{step}</span>
                 </li>
               ))}
             </ol>
-            <p className="mt-5 text-center text-sm text-ink-400">افتح هذه الصفحة من Safari.</p>          </div>
+            <p className="mt-5 text-center text-[0.9375rem] font-bold text-ink-600">افتح هذه الصفحة من Safari.</p>
+          </div>
         </div>
       </main>
       <SiteFooter />

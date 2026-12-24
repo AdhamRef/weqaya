@@ -2,24 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  ArrowLeft,
-  Clock,
-  CalendarDays,
   ChevronLeft,
-  HelpCircle,
 } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { PostCard } from "@/components/blog/post-card";
 import { Prose } from "@/components/blog/prose";
 import { JsonLd } from "@/components/seo/json-ld";
-import { ButtonLink } from "@/components/ui/button";
+import { GetApp } from "@/components/landing/get-app";
+import { City } from "@/components/scene/city";
+import { PageHero } from "@/components/scene/page-hero";
 import {
   getPost,
   getAllSlugs,
   getRelated,
   formatDate,
-  ACCENT_STYLES,
 } from "@/lib/blog";
 import {
   absUrl,
@@ -28,8 +25,6 @@ import {
   breadcrumbSchema,
   faqSchema,
 } from "@/lib/seo";
-import { cn } from "@/lib/utils";
-import { ShieldFace } from "@/components/ui/shield-face";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -71,7 +66,6 @@ export default async function BlogPostPage({ params }: Params) {
   const post = getPost(slug);
   if (!post) notFound();
 
-  const accent = ACCENT_STYLES[post.accent];
   const related = getRelated(slug, 3);
 
   const schemas: object[] = [
@@ -95,55 +89,24 @@ export default async function BlogPostPage({ params }: Params) {
   return (
     <>
       <JsonLd data={graph(...schemas)} />
-      <SiteHeader />
+      <SiteHeader night />
       <main>
         <article>
-          {/* ── Header ── */}
-          <header className="relative overflow-hidden bg-aurora">
-            <div className="pointer-events-none absolute inset-0 bg-grid" aria-hidden />
-            <div className="relative mx-auto max-w-3xl px-4 pb-8 pt-6 sm:px-6 sm:pb-10 sm:pt-12">
-              {/* Breadcrumb */}
-              <nav
-                aria-label="مسار التنقّل"
-                className="flex items-center gap-1.5 text-sm font-bold text-ink-400"
-              >
-                <Link href="/" className="hover:text-brand-600">
-                  الرئيسية
-                </Link>
-                <ChevronLeft className="size-4" />
-                <Link href="/blog" className="hover:text-brand-600">
-                  المدوّنة
-                </Link>
-              </nav>
-
-              <span
-                className={cn(
-                  "mt-5 inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold sm:mt-6",
-                  accent.chip,
-                )}
-              >
-                {post.category}
-              </span>
-              <h1 className="mt-3 text-balance text-2xl font-extrabold leading-tight tracking-tight text-brand-800 sm:mt-4 sm:text-4xl">
-                {post.title}
-              </h1>
-              <p className="mt-3 text-pretty text-base leading-7 text-ink-600 sm:mt-4 sm:text-lg sm:leading-8">
-                {post.excerpt}
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-bold text-ink-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <CalendarDays className="size-4" />
-                  <time dateTime={post.publishedAt}>
-                    {formatDate(post.publishedAt)}
-                  </time>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="size-4" />
-                  {post.readingMinutes} دقائق قراءة
-                </span>
-              </div>
-            </div>
-          </header>
+          <PageHero title={<span className="text-[2.125rem] sm:text-5xl sm:leading-snug">{post.title}</span>} lead={post.excerpt} className="max-w-3xl">
+            <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 font-bold text-mint-200">
+              <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+              <span>قراءة {post.readingMinutes.toLocaleString("ar-EG")} دقائق</span>
+            </p>
+            <nav aria-label="مسار التنقّل" className="mt-3 flex items-center gap-1 text-[0.9375rem] font-bold text-brand-200">
+              <Link href="/" className="inline-flex min-h-11 items-center hover:text-white">
+                الرئيسية
+              </Link>
+              <ChevronLeft className="size-4" />
+              <Link href="/blog" className="inline-flex min-h-11 items-center hover:text-white">
+                المدوّنة
+              </Link>
+            </nav>
+          </PageHero>
 
           {/* ── Body ── */}
           <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
@@ -163,51 +126,27 @@ export default async function BlogPostPage({ params }: Params) {
               </div>
             )}
 
-            {/* Inline CTA */}
-            <div className="relative mt-8 overflow-hidden rounded-3xl bg-linear-to-br from-brand-600 to-teal-600 p-6 text-center text-white shadow-lift sm:mt-10 sm:p-9">
-              <div className="pointer-events-none absolute inset-0 bg-aurora opacity-30" aria-hidden />
-              <div className="relative">
-                <ShieldFace mood="wink" className="mx-auto h-16 w-auto" />
-                <h2 className="mt-3 text-2xl font-extrabold">
-                  احمِ بيتك اليوم — مجانًا بالكامل
-                </h2>
-                <p className="mx-auto mt-2 max-w-md text-pretty leading-8 text-brand-100">
-                  أجب عن أسئلة بسيطة، ونبني لك حمايةً مخصّصة تحجب ما يقلقك على كل
-                  أجهزتك في أقل من ٣ دقائق.
-                </p>
-                <div className="mt-6 flex justify-center">
-                  <ButtonLink
-                    href="/start"
-                    size="lg"
-                    variant="secondary"
-                    className="group bg-white text-brand-700 hover:bg-mint-500 hover:text-white"
-                  >
-                    ابدأ الحماية الآن
-                    <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
-                  </ButtonLink>
-                </div>
+            <aside className="relative mt-12 overflow-hidden rounded-4xl bg-linear-to-b from-brand-950 to-teal-800 text-white sm:mt-16">
+              <div className="px-6 pt-10 sm:px-12 sm:pt-14">
+                <h2 className="text-balance text-3xl font-extrabold leading-snug sm:text-4xl sm:leading-snug">لا تترك الباب مفتوحًا الليلة</h2>
+                <p className="mt-3 max-w-md text-pretty text-lg leading-9 text-brand-100">وقاية يحجب الإباحية على موبايلك وموبايلات أولادك، مجانًا.</p>
+                <GetApp tone="night" className="mt-7" />
               </div>
-            </div>
+              <City className="mt-8 h-32 sm:h-44" />
+            </aside>
 
             {/* FAQ */}
             {post.faq?.length ? (
               <section className="mt-10 sm:mt-12">
-                <div className="mb-5 flex items-center gap-2.5">
-                  <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-500">
-                    <HelpCircle className="size-5" />
-                  </span>
-                  <h2 className="text-xl font-extrabold text-brand-800">
-                    أسئلة شائعة
-                  </h2>
-                </div>
-                <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white shadow-soft">
+                <h2 className="mb-3 text-3xl font-extrabold text-brand-800">أسئلة شائعة</h2>
+                <div className="divide-y divide-ink-200">
                   {post.faq.map((item) => (
                     <details key={item.q} className="group">
-                      <summary className="flex cursor-pointer items-center justify-between gap-4 px-6 py-5 text-right font-bold text-brand-800 transition-colors hover:bg-brand-50/50">
+                      <summary className="flex min-h-16 cursor-pointer items-center justify-between gap-4 py-4 text-start text-lg font-extrabold leading-8 text-brand-800 transition-colors hover:text-teal-700">
                         {item.q}
                         <ChevronLeft className="size-5 shrink-0 text-teal-500 transition-transform duration-300 group-open:-rotate-90" />
                       </summary>
-                      <p className="px-6 pb-6 leading-8 text-ink-600">{item.a}</p>
+                      <p className="pb-7 text-[1.0625rem] leading-9 text-ink-700">{item.a}</p>
                     </details>
                   ))}
                 </div>
@@ -218,12 +157,12 @@ export default async function BlogPostPage({ params }: Params) {
 
         {/* ── Related ── */}
         {related.length > 0 && (
-          <section className="border-t border-border bg-surface-muted py-10 sm:py-16">
+          <section className="bg-surface-muted py-16 sm:py-24">
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <h2 className="mb-6 text-xl font-extrabold text-brand-800 sm:mb-8 sm:text-2xl">
+              <h2 className="mb-8 text-3xl font-extrabold text-brand-800 sm:mb-10 sm:text-4xl">
                 اقرأ أيضًا
               </h2>
-              <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-x-8 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
                 {related.map((p) => (
                   <PostCard key={p.slug} post={p} />
                 ))}

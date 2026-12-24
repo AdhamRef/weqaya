@@ -207,7 +207,7 @@ function Choice({ icon: Icon, active, onClick, children }: { icon?: LucideIcon; 
 
 function Sent({ signedIn }: { signedIn: boolean }) {
   return (
-    <div role="status" className="mx-auto flex max-w-md flex-col items-center py-10 text-center sm:py-16">
+    <div role="status" className="mx-auto flex max-w-lg flex-col items-center rounded-4xl bg-white px-6 py-12 text-center shadow-card sm:px-10 sm:py-16">
       <ShieldFace mood="wink" className="h-auto w-24" />
       <h1 className="mt-6 text-2xl font-extrabold text-brand-800 sm:text-3xl">وصلنا طلبك</h1>
       <p className="mt-2 leading-7 text-ink-600">سيتواصل معك أحد أفراد فريقنا لإكمال التركيب معك خطوة بخطوة.</p>

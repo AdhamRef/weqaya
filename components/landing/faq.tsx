@@ -1,46 +1,19 @@
-"use client";
-
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Plus } from "lucide-react";
 import { FAQS } from "@/lib/faq-data";
 
+/** Plain details/summary: opens without scripts, and the browser's own search finds the answers. */
 export function Faq() {
-  const [open, setOpen] = useState<number | null>(0);
-
   return (
-    <div className="w-full divide-y divide-border overflow-hidden rounded-3xl border border-border bg-white shadow-soft">
-      {FAQS.map((item, i) => {
-        const isOpen = open === i;
-        return (
-          <div key={item.q}>
-            <button
-              type="button"
-              onClick={() => setOpen(isOpen ? null : i)}
-              aria-expanded={isOpen}
-              className="flex w-full items-center justify-between gap-4 px-6 py-5 text-right transition-colors hover:bg-brand-50/50"
-            >
-              <span className="text-lg font-bold text-brand-800">{item.q}</span>
-              <ChevronDown
-                className={cn(
-                  "size-5 shrink-0 text-teal-500 transition-transform duration-300",
-                  isOpen && "rotate-180",
-                )}
-              />
-            </button>
-            <div
-              className={cn(
-                "grid transition-all duration-300 ease-out",
-                isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
-              )}
-            >
-              <div className="overflow-hidden">
-                <p className="px-6 pb-6 leading-8 text-ink-600">{item.a}</p>
-              </div>
-            </div>
-          </div>
-        );
-      })}
+    <div>
+      {FAQS.map((item, i) => (
+        <details key={item.q} open={i === 0} className="group border-b border-ink-200">
+          <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-5 py-4 text-lg font-extrabold leading-8 text-brand-800 transition-colors hover:text-teal-700 sm:text-xl [&::-webkit-details-marker]:hidden">
+            {item.q}
+            <Plus className="size-6 shrink-0 text-teal-500 transition-transform duration-300 group-open:rotate-45" strokeWidth={1.75} />
+          </summary>
+          <p className="max-w-2xl pb-7 text-pretty text-[1.0625rem] leading-9 text-ink-700">{item.a}</p>
+        </details>
+      ))}
     </div>
   );
 }

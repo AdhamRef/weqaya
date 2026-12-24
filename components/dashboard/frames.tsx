@@ -1,12 +1,12 @@
 import { AppShell } from "@/components/app-shell/app-shell";
-import { btn } from "@/components/app-ui/kit";
-import { Logo } from "@/components/ui/logo";
+import { Stars } from "@/components/scene/stars";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import { adminNav, userNav } from "@/lib/app-nav";
 import type { SessionUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
-import Link from "next/link";
 
-/** Pages that work signed in and signed out: the menu for the first, a plain header for the second. */
+/** Pages that work signed in and signed out: the menu for the first, the public site's night sky for the second. */
 export async function PageFrame({ user, children }: { user: SessionUser | null; children: React.ReactNode }) {
   if (user) {
     const db = getDb();
@@ -18,16 +18,16 @@ export async function PageFrame({ user, children }: { user: SessionUser | null; 
     );
   }
   return (
-    <div className="min-h-dvh bg-surface-muted">
-      <header className="border-b border-border bg-white">
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
-          <Logo />
-          <Link href="/login" className={btn("outline")}>
-            تسجيل الدخول
-          </Link>
+    // PageHeader (app-ui/kit.tsx) reads `data-guest` to turn its words white over the sky.
+    <div data-guest className="group/frame bg-surface-muted">
+      <SiteHeader night guest />
+      <main className="relative -mt-18 min-h-dvh">
+        <div aria-hidden className="absolute inset-x-0 top-0 h-[25rem] overflow-hidden bg-linear-to-b from-brand-950 to-teal-800">
+          <Stars className="inset-x-0 top-0 h-24 w-full opacity-80" />
         </div>
-      </header>
-      <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">{children}</main>
+        <div className="relative mx-auto max-w-3xl px-4 pb-20 pt-30 sm:px-6 sm:pb-28 sm:pt-40">{children}</div>
+      </main>
+      <SiteFooter />
     </div>
   );
 }

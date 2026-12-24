@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { PageHero } from "@/components/scene/page-hero";
 
 export interface LegalSection {
   heading: string;
@@ -19,20 +20,18 @@ export function LegalPage({
 }) {
   return (
     <>
-      <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-        <h1 className="text-3xl font-extrabold tracking-tight text-brand-800 sm:text-4xl">
-          {title}
-        </h1>
-        <p className="mt-2 text-sm text-ink-400">آخر تحديث: {updated}</p>
-        <p className="mt-6 text-lg leading-8 text-ink-600">{intro}</p>
+      <SiteHeader night />
+      <main>
+        <PageHero title={title} lead={intro} className="max-w-3xl">
+          <p className="mt-5 text-[0.9375rem] font-bold text-mint-200">آخر تحديث: {updated}</p>
+        </PageHero>
 
-        <div className="mt-10 space-y-8">
+        <div className="mx-auto max-w-3xl space-y-12 px-5 py-14 sm:px-6 sm:py-20">
           {sections.map((s) => (
             <section key={s.heading}>
-              <h2 className="text-xl font-extrabold text-brand-800">{s.heading}</h2>
+              <h2 className="text-2xl font-extrabold text-brand-800">{s.heading}</h2>
               {s.paras.map((p, i) => (
-                <p key={i} className="mt-3 leading-8 text-ink-600">
+                <p key={i} className="mt-3 text-pretty text-[1.0625rem] leading-9 text-ink-700">
                   {p}
                 </p>
               ))}

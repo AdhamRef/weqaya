@@ -1,76 +1,41 @@
 import Link from "next/link";
-import { ArrowLeft, Clock, BookOpen } from "lucide-react";
-import { ACCENT_STYLES, formatDate, type BlogPost } from "@/lib/blog";
+import { ArrowLeft } from "lucide-react";
+import { DawnRoom, NightRoom, SleepingHouse, StudyRoom } from "@/components/scene/rooms";
+import { formatDate, type BlogPost } from "@/lib/blog";
 import { cn } from "@/lib/utils";
 
-/** A blog post preview card used on the index and in "related posts". */
-export function PostCard({
-  post,
-  featured = false,
-}: {
-  post: BlogPost;
-  featured?: boolean;
-}) {
-  const accent = ACCENT_STYLES[post.accent];
-  return (
-    <Link
-      href={`/blog/${post.slug}`}
-      className={cn(
-        "group flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-card",
-        featured && "sm:flex-row",
-      )}
-    >
-      {/* Accent header */}
-      <div
-        className={cn(
-          "relative flex shrink-0 items-center justify-center overflow-hidden bg-linear-to-br p-6 text-white",
-          accent.gradient,
-          featured ? "sm:w-64" : "h-28",
-        )}
-      >
-        <div className="pointer-events-none absolute -right-6 -top-8 size-24 rounded-full bg-white/15 blur-2xl" />
-        <BookOpen
-          className={cn(
-            "relative opacity-90 transition-transform duration-300 group-hover:scale-110",
-            featured ? "size-14" : "size-9",
-          )}
-        />
-      </div>
+/** The night's pictures, matched to what each article is about. New articles get the dawn. */
+const ART: Record<string, () => React.ReactNode> = {
+  "how-to-block-porn-sites": SleepingHouse,
+  "protect-children-from-pornography": StudyRoom,
+  "harms-of-pornography": NightRoom,
+};
 
-      {/* Body */}
-      <div className="flex flex-1 flex-col p-6">
-        <span
+/** A blog post preview card used on the index and in "related posts". */
+export function PostCard({ post, featured = false }: { post: BlogPost; featured?: boolean }) {
+  const Art = ART[post.slug] ?? DawnRoom;
+  return (
+    <Link href={`/blog/${post.slug}`} className={cn("group flex h-full flex-col", featured && "gap-x-12 md:grid md:grid-cols-2 md:items-center")}>
+      <div className="overflow-hidden rounded-4xl shadow-card transition-shadow duration-300 group-hover:shadow-lift">
+        <div className="transition-transform duration-700 ease-out group-hover:scale-[1.03]">
+          <Art />
+        </div>
+      </div>
+      <div className={cn("flex flex-1 flex-col pt-5", featured && "md:pt-0")}>
+        <p className="font-bold text-teal-700">{post.category}</p>
+        <h2
           className={cn(
-            "inline-flex w-fit items-center rounded-full px-2.5 py-1 text-[11px] font-extrabold",
-            accent.chip,
-          )}
-        >
-          {post.category}
-        </span>
-        <h3
-          className={cn(
-            "mt-3 font-extrabold leading-snug text-brand-800 transition-colors group-hover:text-brand-600",
-            featured ? "text-2xl" : "text-lg",
+            "mt-1.5 text-pretty font-extrabold leading-snug text-brand-800 transition-colors group-hover:text-teal-700",
+            featured ? "text-3xl leading-snug sm:text-[2.5rem] sm:leading-snug" : "text-[1.375rem] leading-9",
           )}
         >
           {post.title}
-        </h3>
-        <p className="mt-2 line-clamp-3 flex-1 text-sm leading-7 text-ink-500">
-          {post.excerpt}
+        </h2>
+        <p className={cn("mt-3 line-clamp-3 text-pretty leading-8 text-ink-600", featured && "text-lg leading-9")}>{post.excerpt}</p>
+        <p className="mt-4 flex items-center gap-2 text-[0.9375rem] font-bold text-ink-500">
+          <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+          <ArrowLeft className="ms-auto size-5 text-teal-600 transition-transform group-hover:-translate-x-1.5" />
         </p>
-        <div className="mt-4 flex items-center justify-between gap-3 text-xs font-bold text-ink-400">
-          <div className="flex items-center gap-3">
-            <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="size-3.5" />
-              {post.readingMinutes} د
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-1 text-brand-500 transition-transform group-hover:-translate-x-1">
-            اقرأ
-            <ArrowLeft className="size-4" />
-          </span>
-        </div>
       </div>
     </Link>
   );

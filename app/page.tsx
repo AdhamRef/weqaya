@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import { LifeBuoy, MessageCircle } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Hero } from "@/components/landing/hero";
+import { OneNight } from "@/components/landing/one-night";
+import { Letters } from "@/components/landing/letters";
 import { Protect } from "@/components/landing/protect";
-import { Audience } from "@/components/landing/audience";
-import { WhyUs } from "@/components/landing/why-us";
-import { FinalCta } from "@/components/landing/final-cta";
+import { Trust } from "@/components/landing/trust";
 import { Faq } from "@/components/landing/faq";
-import { SectionHeading } from "@/components/landing/section-heading";
+import { FinalCta } from "@/components/landing/final-cta";
 import { VolunteerSection } from "@/components/volunteer/volunteer-section";
 import { Reveal } from "@/components/reveal";
 import { ButtonLink } from "@/components/ui/button";
@@ -20,55 +19,34 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+/** One night, from the dark street at the top to the same street at dawn. */
 export default function Home() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader night />
       <JsonLd data={graph(faqSchema(FAQS))} />
       <main>
         <Hero />
+        <OneNight />
+        <Letters />
         <Protect />
-        <Audience />
-        <WhyUs />
+        <Trust />
 
-        {/* ── FAQ ──────────────────────────────────── */}
-        <section id="faq" className="scroll-mt-20 bg-surface-muted py-12 sm:py-20">
-          <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
-            <div className="lg:sticky lg:top-24">
-              <SectionHeading
-                align="start"
-                eyebrow="أسئلة يطرحها الجميع"
-                title="كل ما تريد معرفته قبل أن تبدأ"
-                subtitle="وإن بقي لديك سؤال، نحن هنا لمساعدتك في أي وقت."
-              />
-              <Reveal delay={120}>
-                <div className="mt-6 rounded-4xl border border-border bg-white p-6 shadow-soft sm:mt-8">
-                  <span className="flex size-12 items-center justify-center rounded-2xl bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-soft">
-                    <LifeBuoy className="size-6" />
-                  </span>
-                  <h3 className="mt-4 text-lg font-extrabold text-brand-800">
-                    ما زال لديك سؤال؟
-                  </h3>
-                  <p className="mt-2 text-sm leading-7 text-ink-500">
-                    اسألنا مباشرة — نساعدك في التفعيل خطوة بخطوة، ولو لم تكن لك
-                    خبرة تقنية.
-                  </p>
-                  <ButtonLink href="/help" variant="outline" className="mt-5 w-full">
-                    <MessageCircle className="size-4" />
-                    تواصل معنا
-                  </ButtonLink>
-                </div>
-              </Reveal>
-            </div>
-
-            <Reveal>
-              <Faq />
+        <section id="faq" className="scroll-mt-16 bg-white py-20 sm:py-28">
+          <div className="mx-auto grid max-w-6xl items-start gap-8 px-5 sm:px-6 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
+            <Reveal className="lg:sticky lg:top-28">
+              <h2 className="text-balance text-4xl font-extrabold leading-snug text-brand-800 sm:text-5xl sm:leading-snug">اسأل قبل أن تبدأ</h2>
+              <p className="mt-3 text-pretty text-lg leading-9 text-ink-700">ولو بقي سؤال، اكتب لنا. يرد عليك إنسان، لا برنامج.</p>
+              <ButtonLink href="/help" variant="outline" className="mt-5">
+                تواصل معنا
+              </ButtonLink>
             </Reveal>
+            <Faq />
           </div>
         </section>
 
-        <section id="volunteer" className="scroll-mt-20 px-4 pt-12 sm:px-6 sm:pt-20">
-          <Reveal className="mx-auto max-w-5xl">
+        <section id="volunteer" className="scroll-mt-20 bg-white">
+          <Reveal className="mx-auto max-w-6xl px-4 sm:px-6">
             <VolunteerSection />
           </Reveal>
         </section>

@@ -6,11 +6,11 @@ import Link from "next/link";
 import {
   Loader2,
   ShieldCheck,
-  Sparkles,
   Lock,
-  Clock,
   Zap,
 } from "lucide-react";
+import { City } from "@/components/scene/city";
+import { Stars } from "@/components/scene/stars";
 import { LogoMark } from "@/components/ui/logo";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { registerUser, loginUser } from "@/lib/auth-actions";
@@ -56,9 +56,9 @@ export function AuthForm({
 
   // Reassurance points for the post-quiz signup — short, concrete, anxiety-lowering.
   const perks = [
-    { icon: Zap, text: "تُفعّل خلال ثوانٍ بعد إنشاء الحساب" },
+    { icon: Zap, text: "نرشدك لتركيب الحماية بعد إنشاء الحساب" },
     { icon: ShieldCheck, text: "إعداداتك محفوظة وجاهزة للتطبيق" },
-    { icon: Lock, text: "مجاني تمامًا — بدون بطاقة ائتمان" },
+    { icon: Lock, text: "مجاني كله، وبدون بطاقة بنكية" },
   ];
 
   function onSubmit(formData: FormData) {
@@ -115,49 +115,41 @@ export function AuthForm({
       : "مرحبًا بعودتك";
 
   const heroSub = fromQuiz
-    ? "إعدادك جاهز — أنشئ حسابك المجاني لتفعيله خلال ثوانٍ."
+    ? "اختياراتك محفوظة. أنشئ حسابك لنبدأ التركيب معك."
     : isRegister
-      ? "احفظ حمايتك وتابع حالتها في أي وقت."
-      : "سجّل الدخول لمتابعة حماية عائلتك.";
+      ? "لأولادك، ولك. حساب واحد يتابع حماية بيتك كله."
+      : "تابع حمايتك وحماية أهلك من مكان واحد.";
 
   return (
     <div className="flex min-h-dvh flex-col lg:grid lg:grid-cols-2">
       {/* ── Brand side — carries the message ─────────────── */}
-      <aside className="relative isolate flex flex-col justify-center overflow-hidden bg-linear-to-bl from-[#015591] to-teal-600 px-6 py-5 text-center text-white sm:px-10 sm:py-10 lg:px-16 lg:text-right">
-        <div className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-white/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-16 size-80 rounded-full bg-mint-300/25 blur-3xl" />
+      <aside className="relative isolate flex flex-col overflow-hidden bg-linear-to-b from-brand-950 to-teal-800 px-6 pt-6 text-white sm:px-10 lg:px-14 lg:pt-10 xl:px-20">
+        <Stars className="inset-x-0 top-0 h-24 w-full opacity-80 lg:h-36" />
+        <Link href="/" aria-label="وقاية، الصفحة الرئيسية" className="relative inline-flex min-h-11 items-center gap-2.5 self-start rounded-xl">
+          <LogoMark className="h-10" />
+          <span className="text-2xl font-extrabold">وقاية</span>
+        </Link>
+        <div className="animate-fade-up relative w-full max-w-lg py-6 lg:my-auto lg:py-10">
 
-        <div className="animate-fade-up relative mx-auto w-full max-w-md lg:mx-0">
-          <Link
-            href="/"
-            aria-label="وقاية — الصفحة الرئيسية"
-            className="inline-flex items-center gap-2.5"
-          >
-            <LogoMark className="h-11" />
-            <span className="text-xl font-extrabold tracking-tight text-white">
-              وقاية
-            </span>
-          </Link>
-
-          <h1 className="mt-2.5 text-balance text-2xl font-extrabold leading-[1.15] drop-shadow-sm sm:mt-3 sm:text-5xl sm:leading-[1.1] lg:text-6xl">
+          <h1 className="text-balance text-3xl font-extrabold leading-snug sm:text-5xl sm:leading-snug lg:text-6xl lg:leading-snug">
             {hero}
           </h1>
 
-          <p className="mx-auto mt-2.5 max-w-md text-sm leading-6 text-mint-50 sm:mt-4 sm:text-lg sm:leading-8 lg:mx-0">
+          <p className="mt-2 max-w-md text-pretty leading-8 text-brand-100 sm:mt-4 sm:text-lg sm:leading-9">
             {heroSub}
           </p>
 
           {fromQuiz && summary.length > 0 && (
-            <div className="mt-5 grid grid-cols-3 gap-2 sm:mt-7 sm:gap-3">
+            <div className="mt-5 flex flex-wrap gap-x-8 gap-y-2">
               {summary.map((s) => (
                 <div
                   key={s.label}
-                  className="rounded-xl bg-white/10 px-2 py-2.5 text-center ring-1 ring-white/15 backdrop-blur-sm sm:rounded-2xl sm:px-3 sm:py-4"
+                  className="flex items-baseline gap-2"
                 >
-                  <div className="font-latin text-xl font-extrabold leading-none text-white sm:text-3xl">
-                    {s.value}
+                  <div className="text-3xl font-extrabold text-mint-200">
+                    {s.value.toLocaleString("ar-EG")}
                   </div>
-                  <div className="mt-1 text-[10px] leading-tight text-mint-50 sm:mt-1.5 sm:text-xs">
+                  <div className="font-bold text-brand-100">
                     {s.label}
                   </div>
                 </div>
@@ -166,48 +158,42 @@ export function AuthForm({
           )}
 
           {fromQuiz && (
-            <ul className="mt-7 hidden space-y-2.5 lg:mx-0 lg:block lg:max-w-none">
+            <ul className="mt-7 hidden space-y-3 lg:block">
               {perks.map((p) => (
                 <li
                   key={p.text}
-                  className="flex items-center justify-center gap-2.5 text-sm text-mint-50 sm:text-base lg:justify-end"
+                  className="flex items-center gap-3 text-lg text-brand-50"
                 >
+                  <p.icon className="size-5 shrink-0 text-mint-200" />
                   {p.text}
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/20">
-                    <p.icon className="size-3.5 text-white" strokeWidth={2.5} />
-                  </span>
                 </li>
               ))}
             </ul>
           )}
         </div>
+        <City className="-mx-6 h-24 w-[calc(100%+3rem)] max-w-none shrink-0 sm:-mx-10 sm:h-36 sm:w-[calc(100%+5rem)] lg:-mx-14 lg:h-52 lg:w-[calc(100%+7rem)] xl:-mx-20 xl:w-[calc(100%+10rem)]" />
       </aside>
 
       {/* ── Form side ────────────────────────────────────── */}
-      <div className="flex flex-1 flex-col justify-center bg-aurora px-6 py-6 sm:px-10 sm:py-8 lg:px-16">
-        <div className="mx-auto w-full max-w-sm">
-          {/* {fromQuiz && (
-            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-mint-100 px-3 py-1 text-xs font-bold text-mint-700">
-              <Clock className="size-3.5" />
-              أقل من دقيقة
-            </span>
-          )} */}
-          <h2 className="text-2xl font-extrabold text-brand-800">
+      <div className="flex flex-1 flex-col justify-center bg-white px-6 py-8 sm:px-10 sm:py-12 lg:px-16">
+        <div className="mx-auto w-full max-w-md">
+          {/* On phones the sky above already says this. */}
+          <h2 className="hidden text-3xl font-extrabold text-brand-800 lg:block">
             {fromQuiz
               ? "سجّل لتفعيل حمايتك"
               : isRegister
                 ? "أنشئ حسابك"
                 : "تسجيل الدخول"}
           </h2>
-          <p className="mt-1.5 text-sm text-ink-500">
+          <p className="mt-1.5 hidden leading-7 text-ink-600 lg:block">
             {fromQuiz
-              ? "أنشئ حسابك المجاني وستُفعّل حمايتك مباشرةً."
+              ? "أدخل بياناتك، ثم نبدأ التركيب معك خطوة بخطوة."
               : isRegister
-                ? "أدخل بياناتك لتفعيل الحماية الخاصة بك."
+                ? "أدخل بياناتك لتبدأ حمايتك."
                 : "أدخل بياناتك لمتابعة حمايتك."}
           </p>
 
-          <form action={onSubmit} className="mt-6 space-y-3.5 sm:mt-7 sm:space-y-4">
+          <form action={onSubmit} className="space-y-4 lg:mt-7">
             {guardian && <p className="font-bold leading-7 text-brand-800">اكتب بياناتك أنت، ولي الأمر، لا بيانات من تحميه.</p>}
             {isRegister && (
               <div className="grid grid-cols-2 gap-3">
@@ -225,10 +211,10 @@ export function AuthForm({
             </div>
             <Input
               name="password"
-              label={isRegister ? "كلمة مرور جديدة" : "كلمة المرور"}
+              label={isRegister ? "كلمة مرور جديدة (٨ أحرف على الأقل)" : "كلمة المرور"}
               type="password"
               dir="ltr"
-              placeholder={isRegister ? "٨ أحرف على الأقل" : "••••••••"}
+              placeholder="••••••••"
               required
             />
 
@@ -245,7 +231,7 @@ export function AuthForm({
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-mint-500 px-6 py-3.5 font-bold text-white shadow-soft transition-all hover:bg-mint-600 hover:shadow-card active:scale-[0.98] disabled:opacity-60"
+              className="inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-500 px-6 text-[1.0625rem] font-bold text-white transition-all hover:bg-brand-600 active:scale-[0.98] disabled:opacity-60"
             >
               {pending ? (
                 <Loader2 className="size-5 animate-spin" />
@@ -260,21 +246,21 @@ export function AuthForm({
             </button>
 
             {fromQuiz && (
-              <p className="flex items-center justify-center gap-1.5 text-center text-xs text-ink-400">
-                <Lock className="size-3.5" />
-                بياناتك آمنة — التفعيل فوري وبدون بطاقة ائتمان
+              <p className="flex items-center justify-center gap-1.5 text-center text-sm font-bold text-ink-600">
+                <Lock className="size-4" />
+                مجاني، وبدون بطاقة بنكية
               </p>
             )}
           </form>
 
-          <p className="mt-5 text-center text-sm text-ink-500">
+          <p className="mt-5 text-center text-ink-600">
             {isRegister ? "لديك حساب بالفعل؟ " : "ليس لديك حساب؟ "}
             <Link
               href={
                 (isRegister ? "/login" : "/register") +
                 (answersToken ? `?a=${answersToken}` : "")
               }
-              className="font-bold text-brand-600 hover:text-brand-700"
+              className="inline-flex min-h-11 items-center font-bold text-brand-600 underline underline-offset-4 hover:text-teal-700"
             >
               {isRegister ? "سجّل الدخول" : "أنشئ حسابًا"}
             </Link>

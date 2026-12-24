@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { TriangleAlert, RotateCw, Loader2 } from "lucide-react";
+import { RotateCw, Loader2 } from "lucide-react";
 import { finalizeAssessment } from "@/app/actions";
+import { NightScreen } from "@/components/scene/night-screen";
+import { Button } from "@/components/ui/button";
 import { ShieldFace } from "@/components/ui/shield-face";
 
 /**
@@ -56,41 +58,23 @@ export function FinalizeRedirect({ token }: { token: string }) {
 
   if (error) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center bg-aurora px-4 text-center">
-        <div className="flex size-20 items-center justify-center rounded-3xl bg-red-50 text-red-500 shadow-soft">
-          <TriangleAlert className="size-10" />
-        </div>
-        <h1 className="mt-7 text-2xl font-extrabold text-brand-800">
-          حدث خطأ ما
-        </h1>
-        <p className="mx-auto mt-2 max-w-sm leading-7 text-ink-500">{error}</p>
-        <button
-          type="button"
-          onClick={() => void run()}
-          disabled={retrying}
-          className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 px-7 py-3.5 font-bold text-white shadow-soft transition-all hover:bg-brand-600 active:scale-[0.98] disabled:opacity-60"
-        >
-          {retrying ? (
-            <Loader2 className="size-5 animate-spin" />
-          ) : (
-            <RotateCw className="size-5" />
-          )}
+      <NightScreen>
+        <ShieldFace mood="worried" className="h-28 w-auto" />
+        <h1 className="mt-8 text-3xl font-extrabold">لم تكتمل الخطوة</h1>
+        <p role="alert" className="mt-3 max-w-md text-pretty text-lg leading-9 text-brand-100">{error}</p>
+        <Button type="button" onClick={() => void run()} disabled={retrying} size="lg" variant="mint" className="mt-8">
+          {retrying ? <Loader2 className="size-5 animate-spin" /> : <RotateCw className="size-5" />}
           حاول مرة أخرى
-        </button>
-      </main>
+        </Button>
+      </NightScreen>
     );
   }
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-aurora px-4 text-center">
-      <div className="relative flex size-28 items-center justify-center">
-        <div className="absolute size-28 rounded-full bg-mint-300/30 animate-pulse-ring" />
-        <ShieldFace mood="happy" className="relative h-20 w-auto" />
-      </div>
-      <h1 className="mt-8 text-2xl font-extrabold text-brand-800">
-        نجهّز حمايتك المخصّصة…
-      </h1>
-      <p className="mt-2 text-ink-500">لحظات ونبدأ خطوات التفعيل.</p>
-    </main>
+    <NightScreen role="status">
+      <ShieldFace mood="happy" className="h-28 w-auto animate-float" />
+      <h1 className="mt-8 text-3xl font-extrabold">نجهّز حمايتك</h1>
+      <p className="mt-2 text-lg text-brand-100">لحظات، ونبدأ خطوات التركيب معك.</p>
+    </NightScreen>
   );
 }

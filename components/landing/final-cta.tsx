@@ -1,104 +1,23 @@
-import { Apple, ArrowLeft, Download, Gift, ShieldCheck, Smartphone, Wifi } from "lucide-react";
-import { buttonClasses } from "@/components/ui/button";
-import { AppDownloadLink, OtherPlatformLink } from "@/components/app-download-link";
-import { MediaFrame } from "@/components/landing/media-frame";
+import { City } from "@/components/scene/city";
+import { GetApp } from "@/components/landing/get-app";
+import { Reveal } from "@/components/reveal";
+import { ShieldFace } from "@/components/ui/shield-face";
 
-const CHIPS = [
-  { icon: Gift, label: "مجانية ١٠٠٪" },
-  { icon: Wifi, label: "على كل أجهزتك" },
-  { icon: ShieldCheck, label: "جاهزة في أقل من ٣ دقائق" },
-];
-
+/** The same street as the top of the page, at dawn. It stands on the footer. */
 export function FinalCta() {
   return (
-    <section className="px-4 py-12 sm:px-6 sm:py-16">
-      <div className="relative mx-auto max-w-5xl overflow-hidden rounded-4xl bg-brand-800 shadow-lift sm:rounded-[2.5rem]">
-        {/* Background art */}
-        <div aria-hidden className="absolute inset-0">
-          <MediaFrame
-            src="/cta-bg.webp"
-            alt=""
-            hint="بيت مضيء ليلًا / عائلة مجتمعة في سكينة — لقطة عريضة هادئة تُستخدم خلفيةً"
-            ratio="absolute inset-0"
-            className="opacity-30"
-          />
-          <div className="absolute inset-0 bg-linear-to-t from-brand-900 via-brand-800/90 to-brand-800/75" />
-          <div className="absolute inset-0 bg-aurora opacity-40" />
-        </div>
-
-        <div className="relative px-5 py-12 text-center sm:px-6 sm:py-20">
-          <p className="font-latin text-xs font-bold uppercase tracking-widest text-mint-200 sm:text-sm">
-            سورة التحريم
-          </p>
-          <h2 className="mt-3 text-balance text-2xl font-extrabold leading-snug text-white sm:text-4xl">
-            ﴿ يَا أَيُّهَا الَّذِينَ آمَنُوا قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا ﴾
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl text-pretty text-base leading-7 text-brand-100 sm:mt-5 sm:text-lg sm:leading-8">
-            حمايةُ من تحبّ أمانةٌ في عنقك. ابدأ اليوم في أقل من ٣ دقائق، ومجانًا
-            بالكامل لأن بيتًا طاهرًا وقلوبًا مطمئنّة يستحقّان كل جهد.
-          </p>
-
-          <div className="mt-7 flex flex-col items-center gap-3 sm:mt-9">
-            <div className="flex w-full flex-col items-center justify-center gap-3 sm:flex-row">
-              <AppDownloadLink
-                className={buttonClasses({
-                  variant: "secondary",
-                  size: "lg",
-                  className: "group bg-white text-brand-700 hover:bg-mint-500 hover:text-white",
-                })}
-                iosChildren={
-                  <>
-                    <Apple className="size-5" />
-                    ثبّت وقاية على الآيفون
-                    <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
-                  </>
-                }
-              >
-                <Download className="size-5" />
-                حمّل تطبيق وقاية لأندرويد
-                <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
-              </AppDownloadLink>
-              <OtherPlatformLink
-                className={buttonClasses({
-                  variant: "outline",
-                  size: "lg",
-                  className: "border-white/40 bg-white/10 text-white hover:bg-white/20 hover:border-white/60",
-                })}
-                iosLabel={
-                  <>
-                    <Apple className="size-5" />
-                    للآيفون والآيباد
-                  </>
-                }
-                androidLabel={
-                  <>
-                    <Smartphone className="size-5" />
-                    لأندرويد
-                  </>
-                }
-              />
-            </div>
-            <a
-              href="/start"
-              className="text-sm font-bold text-brand-200 underline decoration-brand-400 underline-offset-4 transition-colors hover:text-white"
-            >
-              أو فعّل الحماية من الموقع بدون تطبيق
-            </a>
-          </div>
-
-          <ul className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 sm:mt-9 sm:gap-x-7">
-            {CHIPS.map(({ icon: Icon, label }) => (
-              <li
-                key={label}
-                className="inline-flex items-center gap-2 text-xs font-bold text-brand-100 sm:text-sm"
-              >
-                <Icon className="size-4 text-mint-300" />
-                {label}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+    <section className="relative mt-20 overflow-hidden bg-linear-to-b from-white via-mint-100 to-mint-300 sm:mt-28">
+      <div aria-hidden className="absolute bottom-0 left-1/2 size-[46rem] -translate-x-1/2 translate-y-1/3 rounded-full bg-[radial-gradient(closest-side,#fff,rgb(255_255_255/0.5)_50%,transparent)]" />
+      <Reveal className="relative mx-auto flex max-w-3xl flex-col items-center px-5 pt-16 text-center sm:px-6 sm:pt-24">
+        <ShieldFace mood="happy" className="h-28 w-auto sm:h-32" />
+        <h2 className="mt-7 text-balance text-4xl font-extrabold leading-snug text-brand-800 sm:text-6xl sm:leading-snug">اجعل الليلة أول ليلة مطمئنة</h2>
+        <p className="mt-4 max-w-xl text-pretty text-lg leading-9 text-brand-700">لأولادك، ولك. حمّل التطبيق، واختر ما تحجبه، ثم اقفله. ونحن معك لو تعثّرت خطوة.</p>
+        <GetApp className="mt-8" />
+        <a href="/start" className="mt-4 inline-flex min-h-11 items-center text-[0.9375rem] font-bold text-teal-800 underline decoration-teal-600/40 decoration-1 underline-offset-8 hover:decoration-teal-800">
+          أو فعّل الحماية من الموقع بدون تطبيق
+        </a>
+      </Reveal>
+      <City dawn className="relative mt-10 h-44 sm:h-72" />
     </section>
   );
 }

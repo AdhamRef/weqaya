@@ -78,6 +78,8 @@
 
   /* ---- Typography ---- */
   --font-sans: var(--font-almarai), var(--font-poppins), system-ui, sans-serif;
+  /* The Quran only. */
+  --font-quran: var(--font-amiri), var(--font-almarai), serif;
   --font-latin: var(--font-poppins), var(--font-almarai), system-ui, sans-serif;
 
   /* ---- Shadows (soft, diffuse — never harsh) ---- */
@@ -255,6 +257,19 @@ body {
 ::selection {
   background: var(--color-mint-200);
   color: var(--color-brand-800);
+}
+
+/* The homes of components/scene/city.tsx, lighting up one after another. */
+.city-window { animation: city-window 1.4s ease-out both; }
+@keyframes city-window {
+  from { opacity: 0; }
+}
+/* The sun of components/scene/rooms.tsx rises as its picture scrolls into view. */
+@supports (animation-timeline: view()) {
+  .dawn-sun { animation: dawn-sun linear both; animation-timeline: view(); animation-range: entry 20% cover 55%; }
+}
+@keyframes dawn-sun {
+  from { transform: translateY(110px); opacity: 0.4; }
 }
 
 /* Refined scrollbar */

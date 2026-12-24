@@ -11,9 +11,11 @@ export function LogoMark({ className }: { className?: string }) {
 export function Logo({
   className,
   showWordmark = true,
+  wordmarkClassName,
 }: {
   className?: string;
   showWordmark?: boolean;
+  wordmarkClassName?: string;
 }) {
   return (
     <Link
@@ -23,7 +25,7 @@ export function Logo({
     >
       <LogoMark />
       {showWordmark && (
-        <span className="text-2xl font-extrabold tracking-tight text-brand-700">
+        <span className={cn("text-2xl font-extrabold tracking-tight text-brand-700 transition-colors", wordmarkClassName)}>
           وقاية
         </span>
       )}

@@ -2,11 +2,11 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-type Variant = "primary" | "secondary" | "outline" | "ghost" | "white";
+type Variant = "primary" | "secondary" | "outline" | "ghost" | "white" | "mint";
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 font-bold whitespace-nowrap rounded-full transition-all duration-200 select-none disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400";
+  "inline-flex items-center justify-center gap-2 font-bold whitespace-nowrap rounded-2xl transition-all duration-200 select-none disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400";
 
 const variants: Record<Variant, string> = {
   primary:
@@ -16,11 +16,12 @@ const variants: Record<Variant, string> = {
   outline:
     "border border-brand-200 bg-white/60 text-brand-700 hover:border-brand-300 hover:bg-white",
   ghost: "text-brand-700 hover:bg-brand-50",
+  mint: "bg-mint-200 text-brand-900 hover:bg-white",
   white: "bg-white text-brand-700 shadow-card hover:shadow-lift",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-10 px-4 text-sm",
+  sm: "h-11 rounded-xl px-4 text-sm",
   md: "h-12 px-6 text-[15px]",
   lg: "h-14 px-8 text-base",
 };

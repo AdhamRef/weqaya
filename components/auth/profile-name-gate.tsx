@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   Loader2,
   ShieldCheck,
-  Sparkles,
-  FolderPlus,
   HeartHandshake,
   UserPlus,
   Check,
@@ -132,43 +130,19 @@ export function ProfileNameGate({
   const newLabel = beneficiaryKind === "family" ? "عائلة جديدة" : "شخص جديد";
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-aurora px-4 py-5 sm:py-8">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-linear-to-b from-brand-950 to-teal-800 px-4 py-6 sm:py-10">
       <div className="w-full max-w-md">
         <div className="mb-5 flex justify-center sm:mb-6">
-          <Logo />
+          <Logo wordmarkClassName="text-white" />
         </div>
 
-        <div className="rounded-3xl border border-border bg-white p-6 shadow-card sm:p-8">
+        <div className="rounded-4xl bg-white p-6 shadow-card sm:p-8">
           <div className="text-center">
-            <div className="relative mx-auto flex size-16 items-center justify-center">
-              <span className="absolute inset-0 rounded-2xl bg-mint-300/40 animate-pulse-ring" />
-              <span className="relative flex size-16 items-center justify-center rounded-2xl bg-linear-to-br from-mint-400 to-teal-500 text-white shadow-glow">
-                {isBene ? (
-                  <HeartHandshake className="size-8" />
-                ) : (
-                  <FolderPlus className="size-8" />
-                )}
-              </span>
-            </div>
-            <span className="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-mint-100 px-3.5 py-1 text-xs font-bold text-mint-700">
-              <Sparkles className="size-3.5" />
-              حمايتك جاهزة
-            </span>
-            <h1 className="mt-3 text-2xl font-extrabold leading-snug text-brand-800">
-              {isBene ? (
-                <>
-                  مَن <span className="text-gradient">تريد حمايته؟</span>
-                </>
-              ) : (
-                <>
-                  سمِّ <span className="text-gradient">ملف الحماية الجديد</span>
-                </>
-              )}
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-ink-500">
+            <h1 className="text-balance text-3xl font-extrabold leading-snug text-brand-800">{isBene ? "مَن تريد أن تحميه؟" : "سمِّ هذه الحماية"}</h1>
+            <p className="mt-2 text-pretty leading-7 text-ink-600">
               {isBene
-                ? "سنجهّز الحماية باسمه ونبقى على تواصل بشأنها — يظهر باسمه في لوحتك وفي حسابك."
-                : "أعطِ هذا الملف اسمًا يميّزه عن ملفاتك الأخرى — سيظهر باسمه في لوحتك وفي حسابك على NextDNS."}
+                ? "نجهّز الحماية باسمه، وتجدها باسمه في حسابك."
+                : "اسم يميّزها عن حماياتك الأخرى في حسابك."}
             </p>
           </div>
 
@@ -259,7 +233,7 @@ export function ProfileNameGate({
                 )}
                 {isDuplicate && (
                   <p className="mt-1.5 text-xs font-bold text-red-500">
-                    لديك ملف بهذا الاسم بالفعل — اختر اسمًا مختلفًا.
+                    لديك ملف بهذا الاسم بالفعل، اختر اسمًا مختلفًا.
                   </p>
                 )}
               </div>
@@ -282,7 +256,7 @@ export function ProfileNameGate({
             <button
               type="submit"
               disabled={pending || !canSubmit}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-500 px-6 py-3.5 font-bold text-white shadow-soft transition-all hover:bg-brand-600 hover:shadow-card active:scale-[0.98] disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 px-6 py-3.5 font-bold text-white shadow-soft transition-all hover:bg-brand-600 hover:shadow-card active:scale-[0.98] disabled:opacity-60"
             >
               {pending ? (
                 <Loader2 className="size-5 animate-spin" />

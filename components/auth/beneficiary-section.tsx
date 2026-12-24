@@ -43,7 +43,7 @@ export function BeneficiarySection({
         <div>
           <p className="text-sm font-extrabold text-brand-800">{copy.title}</p>
           <p className="text-xs font-bold text-teal-700">
-            الاسم يكفي — الرقم اختياري للتواصل عند الحاجة
+            الاسم يكفي، والرقم اختياري للتواصل عند الحاجة
           </p>
         </div>
       </div>

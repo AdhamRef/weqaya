@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Almarai, Poppins } from "next/font/google";
+import { Almarai, Amiri, Poppins } from "next/font/google";
 import "./globals.css";
 import Script from "next/script";
 import { ShieldEyes } from "@/components/ui/shield-eyes";
@@ -17,6 +17,14 @@ const almarai = Almarai({
   variable: "--font-almarai",
   subsets: ["arabic"],
   weight: ["300", "400", "700", "800"],
+  display: "swap",
+});
+
+/** For verses of the Quran only. */
+const amiri = Amiri({
+  variable: "--font-amiri",
+  subsets: ["arabic"],
+  weight: ["700"],
   display: "swap",
 });
 
@@ -92,7 +100,7 @@ export default function RootLayout({
       lang="ar"
       dir="rtl"
       data-scroll-behavior="smooth"
-      className={`${almarai.variable} ${poppins.variable} h-full antialiased`}
+      className={`${almarai.variable} ${amiri.variable} ${poppins.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-background text-foreground">
         {CLARITY_PROJECT_ID ? (
