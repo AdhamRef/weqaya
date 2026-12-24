@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon: the logo. Its rim is a little lighter than in the app, to stand out from the night. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="30.158" android:translateY="27.745" android:scaleX="0.0655" android:scaleY="0.0655">
+        <path android:pathData="M364 4C280 4 230 92 20 130Q5 133 5 150C5 480 130 700 364 816 598 700 723 480 723 150Q723 133 708 130C498 92 448 4 364 4Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="40" android:startY="80" android:endX="640" android:endY="720">
+                    <item android:offset="0" android:color="#86E3CB" />
+                    <item android:offset="0.5" android:color="#5FB0AE" />
+                    <item android:offset="1" android:color="#4A82A8" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:fillColor="#FFFFFF" android:pathData="M364 57C306 57 250 132 59 176 62 450 176 650 364 756 552 650 666 450 669 176 478 132 422 57 364 57Z" />
+        <path android:strokeColor="#2E5077" android:strokeWidth="29" android:strokeLineCap="round" android:pathData="M425 338C459 307 503 307 537 338M285 475C317 531 411 531 443 475" />
+        <path android:fillColor="#2E5077" android:pathData="M171 335a70 79 0 1 0 140 0a70 79 0 1 0 -140 0Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M177 303a28 28 0 1 0 56 0a28 28 0 1 0 -56 0Z" />
+    </group>
+</vector>

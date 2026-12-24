@@ -2,19 +2,17 @@
 
 import Link from "next/link";
 import { RotateCcw, Home } from "lucide-react";
-import { LogoMark } from "@/components/ui/logo";
+import { ShieldFace } from "@/components/ui/shield-face";
 
 export default function Error({ reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-aurora px-4 text-center">
-      <div className="flex size-16 items-center justify-center rounded-3xl bg-white shadow-lift">
-        <LogoMark className="h-8" />
-      </div>
+      <ShieldFace mood="worried" className="h-28 w-auto" />
       <h1 className="mt-8 text-2xl font-extrabold text-brand-800">
-        حدث خطأ غير متوقع
+        تعثّرنا قليلًا
       </h1>
-      <p className="mt-3 max-w-md text-ink-500">
-        نعتذر عن ذلك. لا تقلق — بياناتك بأمان. جرّب إعادة المحاولة، وإن تكرر الأمر
+      <p className="mt-3 max-w-md text-ink-600">
+        لم تُفتح الصفحة هذه المرة، والخطأ من عندنا وليس منك. جرّب مرة أخرى، وإن تكرر الأمر
         فنحن هنا لمساعدتك.
       </p>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">

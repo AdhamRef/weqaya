@@ -1,5 +1,5 @@
 import { num } from "@/components/app-ui/kit";
-import { ShieldFace, type Mood } from "@/components/dashboard/shield-face";
+import { ShieldFace, type Mood } from "@/components/ui/shield-face";
 import type { CountWindows, Safety } from "@/components/dashboard/safety";
 import { cn } from "@/lib/utils";
 

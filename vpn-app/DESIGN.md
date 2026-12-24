@@ -41,6 +41,15 @@ Navy → teal hero with a faint eight-point star lattice, white cards on a cool
 canvas, Almarai type. The logo's shield is the app's face: it winks when
 protection is on, sleeps when off, and worries when something broke.
 
+**The logo is never redesigned.** White shield, mint-to-navy rim, one eye, a wink, a
+small smile (`public/weqaya_logo.png`). It comes alive only by moving: it floats,
+breathes, blinks, looks around, opens the winking eye for a moment, and laughs when
+tapped. `Mascot.kt` and the site's `components/ui/shield-face.tsx` draw the same shapes.
+The launcher icon is that logo in a quiet night sky (`ic_launcher_*.xml`; the store
+picture is `store/play-icon-512.png`). Calm and grown-up, never cartoonish.
+
+- Feelings: a greeting and short dhikr by time of day (`Greeting.kt`), a kind line when
+  the shield is tapped, and a small burst with a light buzz when a step is done.
 - Lantern gold means "your next step" or sharing. Nothing else.
 - One primary button per screen.
 - Red is only for stopping, deleting and failures.

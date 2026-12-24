@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The greeting on the home screen, and what the shield says when tapped. -->
+<resources>
+    <string name="greet_morning">صباح الخير</string>
+    <string name="greet_evening">مساء الخير</string>
+    <string name="greet_night">ليلة هادئة</string>
+    <string name="greet_friday">جمعة مباركة</string>
+
+    <!-- Muslim (2723) for morning and evening, agreed upon for the day, al-Bukhari for the night. -->
+    <string name="dhikr_morning">أصبحنا وأصبح الملك لله</string>
+    <string name="dhikr_day">سبحان الله وبحمده، سبحان الله العظيم</string>
+    <string name="dhikr_evening">أمسينا وأمسى الملك لله</string>
+    <string name="dhikr_night">باسمك اللهم أموت وأحيا</string>
+    <string name="dhikr_friday">اللهم صلِّ وسلِّم على نبينا محمد</string>
+
+    <!-- Said to a young person or a parent alike. -->
+    <string name="kind_hello">أهلًا بك، أنا منتبه.</string>
+    <string name="kind_here">أنا هنا معك، ليلًا ونهارًا.</string>
+    <string name="kind_step">كل يوم محمي خطوة طيبة.</string>
+    <string name="kind_family">ما تفعله خير لك ولمن تحب.</string>
+    <string name="kind_proud">أنا فخور بك.</string>
+    <string name="kind_asleep">أنا نائم الآن… شغّلني لأحرسك.</string>
+    <string name="kind_wake">ضغطة على الزر بالأسفل، وأستيقظ.</string>
+</resources>

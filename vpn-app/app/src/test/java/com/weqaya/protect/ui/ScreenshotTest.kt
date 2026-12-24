@@ -7,18 +7,31 @@ import android.graphics.PixelFormat
 import android.graphics.RenderNode
 import android.media.ImageReader
 import android.view.View
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.weqaya.protect.R
 import com.weqaya.protect.domain.model.Account
@@ -40,6 +53,8 @@ import com.weqaya.protect.ui.components.AppLogos
 import com.weqaya.protect.ui.components.BottomNav
 import com.weqaya.protect.ui.components.ConfirmContent
 import com.weqaya.protect.ui.components.LocalAppLogos
+import com.weqaya.protect.ui.components.Mascot
+import com.weqaya.protect.ui.components.Mood
 import com.weqaya.protect.ui.components.SheetBody
 import com.weqaya.protect.ui.components.Tab
 import com.weqaya.protect.ui.contact.ContactActions
@@ -81,6 +96,8 @@ import com.weqaya.protect.ui.settings.SettingsContent
 import com.weqaya.protect.ui.settings.SettingsUiState
 import com.weqaya.protect.ui.setup.SetupGuideContent
 import com.weqaya.protect.ui.setup.SetupGuideUiState
+import com.weqaya.protect.ui.theme.Brand900
+import com.weqaya.protect.ui.theme.Canvas
 import com.weqaya.protect.ui.theme.Surface
 import com.weqaya.protect.ui.theme.WeqayaTheme
 import com.weqaya.protect.ui.volunteer.VolunteerContent
@@ -121,7 +138,7 @@ class ScreenshotTest {
         override suspend fun load(id: String): ImageBitmap? = null
     }
 
-    private fun shot(name: String, content: @Composable () -> Unit) {
+    private fun shot(name: String, tap: Offset? = null, after: Long = 1_200, content: @Composable () -> Unit) {
         // The mascot and halo never stop moving, so the clock is driven by hand.
         rule.mainClock.autoAdvance = false
         lateinit var view: View
@@ -129,7 +146,11 @@ class ScreenshotTest {
             view = LocalView.current
             WeqayaTheme { CompositionLocalProvider(LocalAppLogos provides logos) { Box(Modifier.fillMaxSize()) { content() } } }
         }
-        rule.mainClock.advanceTimeBy(1_200)
+        rule.mainClock.advanceTimeBy(after)
+        if (tap != null) {
+            rule.onRoot().performTouchInput { click(Offset(tap.x * density, tap.y * density)) }
+            rule.mainClock.advanceTimeBy(1_000)
+        }
         val image = rule.runOnIdle { render(view.rootView) }
         val out = File("build/screens").apply { mkdirs() }
         File(out, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -203,6 +224,43 @@ class ScreenshotTest {
     private fun quiz(step: Int, audience: String = "child"): QuestionnaireUiState {
         val p = presetForAudience(audience)
         return QuestionnaireUiState(step = step, audience = audience, block = p.block.toSet(), apps = p.apps.toSet())
+    }
+
+    @Test @Config(qualifiers = "+h500dp")
+    fun faces() = shot("00-faces") {
+        Column(Modifier.fillMaxSize().background(Canvas).padding(16.dp)) {
+            Mood.entries.chunked(3).forEach { row ->
+                Row { row.forEach { Mascot(it, Modifier.weight(1f).padding(12.dp)) } }
+            }
+            Row(Modifier.background(Brand900).padding(12.dp)) {
+                listOf(24, 40, 64, 96).forEach { Mascot(Mood.Happy, Modifier.height(it.dp).padding(end = 8.dp)) }
+            }
+        }
+    }
+
+    /** The launcher icon as phones cut it: square-ish, round, and tinted. */
+    @Test @Config(qualifiers = "+h200dp")
+    fun launcherIcon() = shot("00-icon") {
+        Row(Modifier.fillMaxSize().background(Canvas).padding(16.dp)) {
+            listOf(RoundedCornerShape(22.dp), CircleShape).forEach { cut ->
+                Box(Modifier.padding(end = 12.dp).size(96.dp).clip(cut)) {
+                    listOf(R.drawable.ic_launcher_background, R.drawable.ic_launcher_foreground).forEach {
+                        Image(painterResource(it), null, Modifier.requiredSize(144.dp))
+                    }
+                }
+            }
+            Box(Modifier.size(96.dp).clip(CircleShape).background(Brand900)) {
+                Image(painterResource(R.drawable.ic_launcher_monochrome), null, Modifier.requiredSize(144.dp))
+            }
+        }
+    }
+
+    /** What a tap on the shield does: it laughs, and says something kind. */
+    @Test fun homeTapped() = shot("12-home-tapped", tap = Offset(180f, 170f)) { HomeContent(on, HomeActions()) }
+
+    /** They turned it on themselves: a small burst, caught mid-air. */
+    @Test fun stepCheer() = shot("15-flow-done-cheer", after = 420) {
+        SetupFlowScreen(on.copy(adminActive = true, flow = SetupFlow(StepId.Admin)), SetupFlow(StepId.Admin), SetupActions(), confirmAlwaysOn = false)
     }
 
     @Test fun welcome() = shot("01-welcome") { OnboardingContent({}, {}) }

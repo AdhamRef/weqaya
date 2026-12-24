@@ -11,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.R
+import com.weqaya.protect.ui.components.Confetti
 import com.weqaya.protect.ui.components.GradientButton
 import com.weqaya.protect.ui.components.Gutter
 import com.weqaya.protect.ui.components.Mascot
@@ -297,6 +299,13 @@ private fun GuardProgress(step: GuardStep) {
     }
 }
 
+/** The shield, with a small burst around it as it appears. */
+@Composable
+private fun Cheering(mood: Mood, cheer: Boolean) = Box(contentAlignment = Alignment.Center) {
+    Mascot(mood, Modifier.height(130.dp))
+    Confetti(if (cheer) 1 else 0, Modifier.matchParentSize())
+}
+
 @Composable
 private fun StepDone(step: StepId) {
     Column(
@@ -304,7 +313,7 @@ private fun StepDone(step: StepId) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Mascot(Mood.Happy, Modifier.height(130.dp))
+        Cheering(Mood.Happy, cheer = true)
         Spacer(Modifier.height(20.dp))
         Text(stringResource(R.string.flow_done), style = MaterialTheme.typography.headlineMedium, color = Mint600)
         Text(stringResource(step.title), style = MaterialTheme.typography.bodyLarge, color = Ink600, textAlign = TextAlign.Center)
@@ -329,7 +338,7 @@ private fun Finish(state: HomeUiState, actions: SetupActions) {
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Mascot(if (all) Mood.Happy else Mood.Focus, Modifier.height(130.dp))
+            Cheering(if (all) Mood.Happy else Mood.Focus, cheer = all)
             Spacer(Modifier.height(18.dp))
             Text(
                 stringResource(if (all) R.string.finish_title else R.string.finish_partial_title),

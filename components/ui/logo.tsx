@@ -1,19 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
+import { ShieldFace } from "@/components/ui/shield-face";
 import { cn } from "@/lib/utils";
 
-/** The Weqaya shield mark. */
+/** The Weqaya shield mark: the logo, gently alive. */
 export function LogoMark({ className }: { className?: string }) {
-  return (
-    <Image
-      src="/weqaya_logo.png"
-      alt="وقاية"
-      width={728}
-      height={820}
-      priority
-      className={cn("h-9 w-auto", className)}
-    />
-  );
+  return <ShieldFace mood="wink" className={cn("h-9 w-auto shrink-0", className)} />;
 }
 
 /** Full lockup: shield + Arabic wordmark. */

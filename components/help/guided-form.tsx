@@ -14,7 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader, Panel, PhoneText, Pill, btn, field } from "@/components/app-ui/kit";
-import { ShieldFace } from "@/components/dashboard/shield-face";
+import { ShieldFace } from "@/components/ui/shield-face";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { requestGuidedHelp } from "@/app/actions";
 import { cn } from "@/lib/utils";

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon, behind the logo: a quiet night sky, with a soft mint glow and small stars. The phone shows the middle 72 of 108. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0 0H108V108H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="0" android:endX="54" android:endY="108">
+                <item android:offset="0" android:color="#24456F" />
+                <item android:offset="0.55" android:color="#182F4E" />
+                <item android:offset="1" android:color="#0C1829" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M16 54a38 38 0 1 0 76 0a38 38 0 1 0 -76 0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="54" android:centerY="54" android:gradientRadius="38">
+                <item android:offset="0" android:color="#6B76D1BB" />
+                <item android:offset="0.6" android:color="#2076D1BB" />
+                <item android:offset="1" android:color="#0076D1BB" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#E6EAF6FF" android:pathData="M29.37 31a0.63 0.63 0 1 0 1.26 0a0.63 0.63 0 1 0 -1.26 0Z" />
+    <path android:fillColor="#99EAF6FF" android:pathData="M37.58 25.5a0.42 0.42 0 1 0 0.84 0a0.42 0.42 0 1 0 -0.84 0Z" />
+    <path android:fillColor="#80EAF6FF" android:pathData="M45.67 23.6a0.33 0.33 0 1 0 0.66 0a0.33 0.33 0 1 0 -0.66 0Z" />
+    <path android:fillColor="#99EAF6FF" android:pathData="M64.05 23.2a0.45 0.45 0 1 0 0.9 0a0.45 0.45 0 1 0 -0.9 0Z" />
+    <path android:fillColor="#F2EAF6FF" android:pathData="M73.28 27.5a0.72 0.72 0 1 0 1.44 0a0.72 0.72 0 1 0 -1.44 0Z" />
+    <path android:fillColor="#8CEAF6FF" android:pathData="M80.62 33.5a0.38 0.38 0 1 0 0.76 0a0.38 0.38 0 1 0 -0.76 0Z" />
+    <path android:fillColor="#99EAF6FF" android:pathData="M84.05 45a0.45 0.45 0 1 0 0.9 0a0.45 0.45 0 1 0 -0.9 0Z" />
+    <path android:fillColor="#80EAF6FF" android:pathData="M24.14 44a0.36 0.36 0 1 0 0.72 0a0.36 0.36 0 1 0 -0.72 0Z" />
+    <path android:fillColor="#BFEAF6FF" android:pathData="M25.46 57a0.54 0.54 0 1 0 1.08 0a0.54 0.54 0 1 0 -1.08 0Z" />
+    <path android:fillColor="#8CEAF6FF" android:pathData="M31.11 67.5a0.39 0.39 0 1 0 0.78 0a0.39 0.39 0 1 0 -0.78 0Z" />
+    <path android:fillColor="#D9EAF6FF" android:pathData="M35.37 75.5a0.63 0.63 0 1 0 1.26 0a0.63 0.63 0 1 0 -1.26 0Z" />
+    <path android:fillColor="#80EAF6FF" android:pathData="M44.14 82.5a0.36 0.36 0 1 0 0.72 0a0.36 0.36 0 1 0 -0.72 0Z" />
+    <path android:fillColor="#A6EAF6FF" android:pathData="M66.02 82a0.48 0.48 0 1 0 0.96 0a0.48 0.48 0 1 0 -0.96 0Z" />
+    <path android:fillColor="#8CEAF6FF" android:pathData="M72.61 73a0.39 0.39 0 1 0 0.78 0a0.39 0.39 0 1 0 -0.78 0Z" />
+    <path android:fillColor="#D9EAF6FF" android:pathData="M78.84 65a0.66 0.66 0 1 0 1.32 0a0.66 0.66 0 1 0 -1.32 0Z" />
+    <path android:fillColor="#73EAF6FF" android:pathData="M83.67 57a0.33 0.33 0 1 0 0.66 0a0.33 0.33 0 1 0 -0.66 0Z" />
+    <path android:fillColor="#80EAF6FF" android:pathData="M21.61 29a0.39 0.39 0 1 0 0.78 0a0.39 0.39 0 1 0 -0.78 0Z" />
+    <path android:fillColor="#80EAF6FF" android:pathData="M86.11 26a0.39 0.39 0 1 0 0.78 0a0.39 0.39 0 1 0 -0.78 0Z" />
+    <path android:fillColor="#8CEAF6FF" android:pathData="M22.55 81a0.45 0.45 0 1 0 0.9 0a0.45 0.45 0 1 0 -0.9 0Z" />
+    <path android:fillColor="#8CEAF6FF" android:pathData="M85.55 80a0.45 0.45 0 1 0 0.9 0a0.45 0.45 0 1 0 -0.9 0Z" />
+    <path android:fillColor="#73EAF6FF" android:pathData="M28.67 85.5a0.33 0.33 0 1 0 0.66 0a0.33 0.33 0 1 0 -0.66 0Z" />
+    <path android:fillColor="#80EAF6FF" android:pathData="M77.64 86a0.36 0.36 0 1 0 0.72 0a0.36 0.36 0 1 0 -0.72 0Z" />
+</vector>

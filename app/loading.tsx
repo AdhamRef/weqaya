@@ -37,12 +37,7 @@ export default function Loading() {
             }}
           />
 
-
-
-          {/* Logo card */}
-          <div className="shadow-lift relative flex size-20 items-center justify-center rounded-full bg-white ring-1 ring-white/60">
-            <LogoMark className="h-10" />
-          </div>
+          <LogoMark className="relative h-20" />
         </div>
 
         {/* Copy + progress */}

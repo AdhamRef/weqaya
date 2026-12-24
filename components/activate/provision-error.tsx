@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RotateCw, Loader2, Headset } from "lucide-react";
 import { btn } from "@/components/app-ui/kit";
-import { ShieldFace } from "@/components/dashboard/shield-face";
+import { ShieldFace } from "@/components/ui/shield-face";
 import { finalizeAssessment } from "@/app/actions";
 
 /**

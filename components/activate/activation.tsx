@@ -23,7 +23,7 @@ import {
 import { Icon } from "@/components/icon";
 import { LogoMark } from "@/components/ui/logo";
 import { PageHeader, Panel, Pill, btn, num } from "@/components/app-ui/kit";
-import { ShieldFace } from "@/components/dashboard/shield-face";
+import { ShieldFace } from "@/components/ui/shield-face";
 import { toast } from "@/components/ui/toast";
 import { recordActivation, checkActivation } from "@/app/actions";
 import type { DeviceGuide } from "@/lib/guides";
@@ -941,9 +941,7 @@ function DetectScreen({
           style={{ animationDelay: "1.1s" }}
         />
         <span className="absolute size-24 rounded-full border-[3px] border-brand-100 border-t-teal-500 animate-spin-slow sm:size-32" />
-        <span className="relative flex size-[4.25rem] items-center justify-center rounded-full bg-white shadow-lift animate-float sm:size-24">
-          <LogoMark className="h-9 w-auto sm:h-12" />
-        </span>
+        <LogoMark className="relative h-14 sm:h-20" />
       </div>
 
       <h1 className="mt-7 text-2xl font-extrabold text-brand-800 sm:mt-9 sm:text-3xl">

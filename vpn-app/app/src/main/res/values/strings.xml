@@ -60,9 +60,9 @@
     <string name="q_computing_2">نضبط ما اخترت حجبه…</string>
     <string name="q_computing_3">لحظات وتصبح جاهزة…</string>
     <string name="register_error_phone_taken">هذا الرقم له حساب بالفعل. سجّل الدخول به.</string>
-    <string name="register_error_provision">تعذّر تجهيز حمايتك الآن. حاول بعد قليل.</string>
+    <string name="register_error_provision">لم نجهّز حمايتك هذه المرة، والخطأ من عندنا. حاول بعد قليل.</string>
     <string name="register_error_weak_password">كلمة المرور يجب ألا تقل عن ٨ أحرف.</string>
-    <string name="register_error_generic">تعذّر إنشاء الحساب. حاول مرة أخرى.</string>
+    <string name="register_error_generic">لم يُنشأ حسابك هذه المرة. لنحاول مرة أخرى.</string>
 
     <!-- ── Login ── -->
     <string name="login_title">أهلًا برجوعك</string>
@@ -74,15 +74,15 @@
     <string name="login_submit">تسجيل الدخول</string>
     <string name="login_show_password">إظهار كلمة المرور</string>
     <string name="login_hide_password">إخفاء كلمة المرور</string>
-    <string name="login_error_credentials">رقم الموبايل أو كلمة المرور غير صحيحة.</string>
-    <string name="login_error_network">تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.</string>
-    <string name="login_error_server">الخدمة غير متاحة الآن. حاول بعد قليل.</string>
-    <string name="login_error_throttled">محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.</string>
-    <string name="login_error_generic">تعذّر تسجيل الدخول. حاول مرة أخرى.</string>
+    <string name="login_error_credentials">الرقم أو كلمة المرور غير صحيحين. راجعهما، ولنحاول مرة أخرى.</string>
+    <string name="login_error_network">يبدو أن الإنترنت غير متصل. تأكد منه، ولنحاول مرة أخرى.</string>
+    <string name="login_error_server">الخدمة متوقفة الآن، والمشكلة من عندنا. حاول بعد قليل.</string>
+    <string name="login_error_throttled">محاولات كثيرة متتالية. خذ نفسًا، وعد بعد قليل.</string>
+    <string name="login_error_generic">لم يكتمل الدخول هذه المرة. لنحاول مرة أخرى.</string>
     <string name="login_create_account">حساب جديد</string>
 
     <!-- ── Home: the one screen that matters ── -->
-    <string name="home_greeting">أهلًا، %1$s</string>
+    <string name="home_greeting">%1$s، %2$s</string>
     <string name="home_status_on">موبايلك محمي</string>
     <string name="home_status_off">الحماية متوقفة</string>
     <string name="home_status_connecting">لحظات ونبدأ…</string>
@@ -110,8 +110,8 @@
     <string name="recustomize_locked">مفعّل دائمًا</string>
     <string name="recustomize_save">حفظ التغييرات</string>
     <string name="recustomize_saved">تم حفظ التغييرات</string>
-    <string name="recustomize_load_failed">تعذّر تحميل الإعدادات. تأكد من الإنترنت وحاول مجددًا.</string>
-    <string name="recustomize_save_failed">تعذّر الحفظ. حاول مرة أخرى.</string>
+    <string name="recustomize_load_failed">لم نصل إلى إعداداتك. تأكد من الإنترنت، ولنحاول مرة أخرى.</string>
+    <string name="recustomize_save_failed">لم تُحفظ التغييرات بعد. لنحاول مرة أخرى.</string>
     <string name="recustomize_retry">إعادة المحاولة</string>
     <string name="recustomize_apps_desc">اضغط على التطبيق لحجبه أو السماح به.</string>
     <string name="recustomize_show_less">عرض أقل</string>
@@ -131,7 +131,7 @@
     <string name="consent_body">ستظهر رسالة من أندرويد تقول إن التطبيق يمكنه «مراقبة» الاتصال. تظهر مع أي تطبيق من هذا النوع، ونحن نفحص أسماء المواقع فقط. اضغط «موافق» أو «حسنًا».</string>
     <string name="consent_action">موافق، شغّل الحماية</string>
     <string name="consent_denied">لا تعمل الحماية بدون هذه الموافقة. اضغط «شغّل الحماية» وحاول مرة أخرى.</string>
-    <string name="enable_failed">تعذّر تشغيل الحماية. أعد فتح التطبيق وحاول مرة أخرى.</string>
+    <string name="enable_failed">لم تبدأ الحماية هذه المرة. أعد فتح التطبيق، ولنحاول مرة أخرى.</string>
     <string name="other_vpn_title">تطبيق VPN آخر يمنع الحماية</string>
     <string name="other_vpn_body">في موبايلك تطبيق VPN آخر يعمل دائمًا. افتح إعدادات VPN، أوقف «VPN دائم التشغيل» للتطبيق الآخر، ثم ارجع واضغط «شغّل الحماية».</string>
     <string name="other_vpn_action">فتح إعدادات VPN</string>
@@ -209,8 +209,8 @@
     <!-- ── Setup on other devices ("تركيب") ──
          The website's step-by-step guides, for every device in the house. -->
     <string name="setup_title">أجهزة البيت</string>
-    <string name="setup_loading">نجهّز خطوات التركيب…</string>
-    <string name="setup_error">تعذّر تحميل خطوات التركيب. تأكد من الإنترنت وحاول مرة أخرى.</string>
+    <string name="setup_loading">نجهّز لك الخطوات…</string>
+    <string name="setup_error">لم نصل إلى الخطوات. تأكد من الإنترنت، ولنحاول مرة أخرى.</string>
     <string name="setup_intro_body">دليل بالصور لكل جهاز. ارجع له في أي وقت.</string>
     <string name="setup_your_devices">الأجهزة التي اخترتها</string>
     <string name="setup_other_devices">أجهزة أخرى</string>
@@ -294,9 +294,9 @@
     <string name="contact_send">إرسال</string>
     <string name="contact_team">فريق وقاية</string>
     <string name="contact_received">وصلتنا رسالتك. عندما نرد تجد الرد هنا.</string>
-    <string name="contact_failed">لم تُرسل رسالتك. حاول مرة أخرى.</string>
+    <string name="contact_failed">لم تصلنا رسالتك بعد. لنحاول مرة أخرى.</string>
     <string name="contact_too_many">أرسلت رسائل كثيرة. حاول بعد ساعة.</string>
-    <string name="contact_load_failed">تعذّر فتح المحادثة. تأكد من الإنترنت.</string>
+    <string name="contact_load_failed">لم نستطع فتح المحادثة. تأكد من الإنترنت.</string>
     <string name="contact_reply_title">وصلك رد من فريق وقاية</string>
     <string name="contact_reply_body">قرأنا رسالتك ورددنا عليك.</string>
     <string name="contact_reply_open">اقرأ الرد</string>
@@ -329,7 +329,7 @@
     <string name="volunteer_note">حدّثنا عن نفسك (اختياري)</string>
     <string name="volunteer_note_hint">خبرتك، أو الوقت المناسب لك</string>
     <string name="volunteer_reach">نتواصل معك على رقم حسابك، بخصوص التطوع فقط.</string>
-    <string name="volunteer_failed">لم يصلنا طلبك. حاول مرة أخرى.</string>
+    <string name="volunteer_failed">لم يصلنا طلبك بعد. لنحاول مرة أخرى.</string>
     <string name="volunteer_too_many">أرسلت طلبات كثيرة. حاول بعد ساعة.</string>
     <string name="volunteer_done_title">جزاك الله خيرًا</string>
     <string name="volunteer_done_body">وصلنا طلبك، وسيتواصل معك فريق وقاية لنبدأ معًا. نسأل الله أن يجعله في ميزان حسناتك.</string>
@@ -358,7 +358,7 @@
     <string name="stop_too_early">لم تنتهِ المدة بعد.</string>
 
     <!-- ── Shared ── -->
-    <string name="error_network">تعذّر الاتصال بالإنترنت.</string>
+    <string name="error_network">يبدو أن الإنترنت غير متصل.</string>
     <string name="action_retry">إعادة المحاولة</string>
     <string name="action_back">رجوع</string>
     <string name="action_close">إغلاق</string>
@@ -404,7 +404,7 @@
     <string name="recustomize_leave_title">تحفظ التغييرات أولًا؟</string>
     <string name="recustomize_leave_body">لو خرجت الآن لن تُطبَّق تغييراتك.</string>
     <string name="recustomize_discard">خروج بدون حفظ</string>
-    <string name="recustomize_loading">نحمّل إعدادات الحجب…</string>
+    <string name="recustomize_loading">نفتح إعداداتك…</string>
     <string name="app_blocked">محجوب</string>
     <string name="app_allowed">مسموح</string>
     <string name="domain_invalid">اكتب اسم الموقع كاملًا، مثل: example.com</string>
@@ -598,7 +598,7 @@
     <string name="request_uninstall">أريد حذف التطبيق أيضًا</string>
     <string name="request_help">تواصلوا معي على رقمي لمساعدتي</string>
     <string name="request_send">أرسل الطلب</string>
-    <string name="request_failed">لم يُرسل طلبك. حاول مرة أخرى.</string>
+    <string name="request_failed">لم يصلنا طلبك بعد. لنحاول مرة أخرى.</string>
     <string name="pending_stop_title">وصلنا طلبك</string>
     <string name="pending_stop_body">الحماية تعمل حتى نرد عليك. ستجد الرد هنا، ونرسل لك إشعارًا.</string>
     <string name="pending_delete_title">وصلنا طلب حذف حسابك</string>

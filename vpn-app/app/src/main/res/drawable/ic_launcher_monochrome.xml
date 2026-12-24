@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For phones that tint every icon in one colour (Android 13 and later). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="30.158" android:translateY="27.745" android:scaleX="0.0655" android:scaleY="0.0655">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M364 4C280 4 230 92 20 130Q5 133 5 150C5 480 130 700 364 816 598 700 723 480 723 150Q723 133 708 130C498 92 448 4 364 4ZM364 57C306 57 250 132 59 176 62 450 176 650 364 756 552 650 666 450 669 176 478 132 422 57 364 57Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="29" android:strokeLineCap="round" android:pathData="M425 338C459 307 503 307 537 338M285 475C317 531 411 531 443 475" />
+        <path android:fillColor="#FFFFFF" android:pathData="M241 256A70 79 0 1 1 171 335A44 44 0 0 0 241 256Z" />
+    </group>
+</vector>

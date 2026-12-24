@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Check, Loader2 } from "lucide-react";
 import { volunteer } from "@/app/volunteer/actions";
 import { PageHeader, Panel, PhoneText, btn, field } from "@/components/app-ui/kit";
-import { ShieldFace } from "@/components/dashboard/shield-face";
+import { ShieldFace } from "@/components/ui/shield-face";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { WAY_ICONS } from "@/components/volunteer/way-icons";
 import { MAX_NOTE, WAYS } from "@/lib/volunteer-ways";

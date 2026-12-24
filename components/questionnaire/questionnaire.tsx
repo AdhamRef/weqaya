@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import { btn, num } from "@/components/app-ui/kit";
 import { counted } from "@/components/admin/words";
-import { ShieldFace } from "@/components/dashboard/shield-face";
+import { ShieldFace } from "@/components/ui/shield-face";
 import { ChoiceCard, GroupTitle, Step, SwitchList, SwitchRow } from "@/components/questionnaire/parts";
 import { PlanPanel, type PlanLine } from "@/components/questionnaire/plan-panel";
 import { AppsStep, DetailsStep } from "@/components/questionnaire/steps";

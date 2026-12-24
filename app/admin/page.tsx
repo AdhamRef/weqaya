@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BellRing, ChevronLeft, CircleAlert, ShieldCheck, Users } from "lucide-react";
+import { BellRing, ChevronLeft, CircleAlert, Users } from "lucide-react";
 import { DbNotice } from "@/components/admin/db-notice";
 import { fmtDate } from "@/components/admin/types";
 import { UserLink } from "@/components/admin/users-table";
@@ -14,6 +14,7 @@ import { getDb } from "@/lib/prisma";
 import { waysLabel } from "@/lib/volunteer-ways";
 import { BLOCK_LABELS, type BlockCategory } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { ShieldFace } from "@/components/ui/shield-face";
 
 export const metadata: Metadata = { title: "اليوم" };
 
@@ -312,9 +313,7 @@ function Queue({
           </div>
         ) : (
           <div className="relative flex items-center gap-4">
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-mint-300 text-brand-900">
-              <ShieldCheck className="size-7" />
-            </span>
+            <ShieldFace mood="wink" className="h-16 w-auto shrink-0" />
             <div>
               <h2 className="text-xl font-extrabold sm:text-2xl">لا أحد ينتظر ردك الآن</h2>
               <p className="mt-1 leading-7 text-brand-100">من يطلب إيقاف الحماية أو حذف حسابه أو المساعدة، ومن يراسلنا أو يتطوع معنا، يظهر هنا أولًا.</p>

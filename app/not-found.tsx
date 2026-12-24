@@ -1,17 +1,16 @@
 import Link from "next/link";
-import { ArrowLeft, ShieldQuestion } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { ShieldFace } from "@/components/ui/shield-face";
 
 export default function NotFound() {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-aurora px-4 text-center">
-      <div className="flex size-20 items-center justify-center rounded-3xl bg-white shadow-lift">
-        <ShieldQuestion className="size-10 text-teal-500" />
-      </div>
+      <ShieldFace mood="worried" className="h-32 w-auto" />
       <p className="mt-8 font-latin text-5xl font-extrabold text-brand-200">404</p>
       <h1 className="mt-2 text-2xl font-extrabold text-brand-800">
-        لم نعثر على هذه الصفحة
+        بحثنا ولم نجد هذه الصفحة
       </h1>
-      <p className="mt-3 max-w-md text-ink-500">
+      <p className="mt-3 max-w-md text-ink-600">
         ربما انتقلت الصفحة أو لم تعد موجودة. لنعُد بك إلى برّ الأمان.
       </p>
       <div className="mt-8">

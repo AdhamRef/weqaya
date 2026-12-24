@@ -1,9 +1,12 @@
 package com.weqaya.protect.ui
 
 import android.net.Uri
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -150,8 +153,11 @@ fun WeqayaNavHost(
             navController = navController,
             startDestination = startRoute,
             modifier = Modifier.weight(1f),
-            enterTransition = { fadeIn(tween(220)) },
+            // Rises a little as it appears. Going back, it settles down instead.
+            enterTransition = { fadeIn(tween(260)) + slideInVertically(tween(320, easing = FastOutSlowInEasing)) { it / 28 } },
             exitTransition = { fadeOut(tween(120)) },
+            popEnterTransition = { fadeIn(tween(260)) },
+            popExitTransition = { fadeOut(tween(160)) + slideOutVertically(tween(220)) { it / 28 } },
         ) {
             composable(Routes.ONBOARDING) {
                 OnboardingScreen(

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, TriangleAlert, RotateCw, Loader2 } from "lucide-react";
+import { TriangleAlert, RotateCw, Loader2 } from "lucide-react";
 import { finalizeAssessment } from "@/app/actions";
+import { ShieldFace } from "@/components/ui/shield-face";
 
 /**
  * Shown when someone finishes the quiz while ALREADY signed in. It provisions
@@ -84,9 +85,7 @@ export function FinalizeRedirect({ token }: { token: string }) {
     <main className="flex min-h-dvh flex-col items-center justify-center bg-aurora px-4 text-center">
       <div className="relative flex size-28 items-center justify-center">
         <div className="absolute size-28 rounded-full bg-mint-300/30 animate-pulse-ring" />
-        <div className="relative flex size-20 items-center justify-center rounded-3xl bg-white shadow-lift animate-float">
-          <ShieldCheck className="size-10 text-teal-500" />
-        </div>
+        <ShieldFace mood="happy" className="relative h-20 w-auto" />
       </div>
       <h1 className="mt-8 text-2xl font-extrabold text-brand-800">
         نجهّز حمايتك المخصّصة…

@@ -194,9 +194,7 @@ function activeItem(items: NavItem[], pathname: string): NavItem | undefined {
 function Brand({ href, subtitle, className }: { href: string; subtitle: string; className?: string }) {
   return (
     <Link href={href} className={cn("flex items-center gap-3", className)}>
-      <span className="flex size-12 items-center justify-center rounded-2xl bg-white shadow-soft">
-        <LogoMark className="h-8" />
-      </span>
+      <LogoMark className="h-13" />
       <span className="leading-tight">
         <span className="block text-2xl font-extrabold">وقاية</span>
         <span className="block text-xs text-brand-200">{subtitle}</span>

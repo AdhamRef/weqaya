@@ -14,6 +14,7 @@ import {
   Smartphone,
   Apple,
 } from "lucide-react";
+import { LogoMark } from "@/components/ui/logo";
 
 const TRUST_CHIPS = [
   { icon: Gift, label: "مجانية ١٠٠٪" },
@@ -138,9 +139,7 @@ export function Hero() {
           <div className="relative rounded-[2rem] bg-linear-to-br from-white/85 to-white/45 p-2.5 shadow-lift ring-1 ring-white/70 backdrop-blur">
             {/* Header bar */}
             <div className="flex items-center gap-2 px-2 pb-2.5 pt-1">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-linear-to-br from-mint-300 to-teal-500 text-white">
-                <ShieldCheck className="size-4" />
-              </span>
+              <LogoMark className="h-8" />
               <span className="text-sm font-extrabold text-brand-700">وقاية</span>
               <span className="ms-auto inline-flex items-center gap-1.5 rounded-full bg-mint-100 px-2 py-0.5 text-[11px] font-bold text-mint-700">
                 <span className="size-1.5 animate-pulse rounded-full bg-mint-500" />

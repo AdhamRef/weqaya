@@ -1,5 +1,6 @@
 package com.weqaya.protect.ui.home
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -33,8 +34,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +59,7 @@ import com.weqaya.protect.R
 import com.weqaya.protect.domain.model.ProtectionState
 import com.weqaya.protect.domain.model.StopReason
 import com.weqaya.protect.ui.components.ButtonTone
+import com.weqaya.protect.ui.components.Confetti
 import com.weqaya.protect.ui.components.GradientButton
 import com.weqaya.protect.ui.components.Mascot
 import com.weqaya.protect.ui.components.Mood
@@ -69,6 +74,7 @@ import com.weqaya.protect.ui.theme.Mint200
 import com.weqaya.protect.ui.theme.Mint300
 import com.weqaya.protect.ui.theme.Teal600
 import com.weqaya.protect.util.formatSince
+import com.weqaya.protect.util.rememberOnResume
 import kotlinx.coroutines.delay
 
 /**
@@ -80,6 +86,25 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun HomeHero(state: HomeUiState, actions: HomeActions) {
+    // Tapped, the shield says something kind in place of the line under the title.
+    var kind by remember { mutableStateOf<Int?>(null) }
+    var said by remember { mutableIntStateOf(0) }
+    LaunchedEffect(said) {
+        if (kind == null) return@LaunchedEffect
+        delay(4_000)
+        kind = null
+    }
+    LaunchedEffect(state.protection) { kind = null }
+
+    // Cheered only when they turned it on themselves, not each time it comes back alone.
+    var asked by rememberSaveable { mutableStateOf(false) }
+    var burst by remember { mutableIntStateOf(0) }
+    LaunchedEffect(state.isOn) {
+        if (state.isOn && asked) {
+            asked = false
+            burst++
+        }
+    }
     val top by animateColorAsState(if (state.isOn) Brand900 else Brand700, tween(700), label = "hero-top")
     val bottom by animateColorAsState(if (state.isOn) Teal600 else Brand500, tween(700), label = "hero-bottom")
 
@@ -101,7 +126,19 @@ fun HomeHero(state: HomeUiState, actions: HomeActions) {
         // committed phone that's a way around it, so it isn't "safe" either.
         val other = state.isOn && state.dnsBypassProfile != null && state.locked
         val bypassed = state.isOn && state.dnsBypass != null && (state.dnsBypassProfile == null || other)
-        HaloMascot(if (bypassed) ProtectionState.Failed(StopReason.Error) else state.protection)
+        val face = if (bypassed) ProtectionState.Failed(StopReason.Error) else state.protection
+        Box(contentAlignment = Alignment.Center) {
+            HaloMascot(face) {
+                val lines = when (face) {
+                    is ProtectionState.On -> KIND_ON
+                    is ProtectionState.Off -> KIND_OFF
+                    else -> return@HaloMascot
+                }
+                kind = lines[said % lines.size]
+                said++
+            }
+            Confetti(burst, Modifier.matchParentSize())
+        }
         Spacer(Modifier.height(10.dp))
 
         Column(
@@ -124,19 +161,21 @@ fun HomeHero(state: HomeUiState, actions: HomeActions) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(
-                stringResource(
-                    if (other) R.string.home_hint_other else if (bypassed) R.string.home_hint_bypassed else when (state.protection) {
-                        is ProtectionState.On -> R.string.home_hint_on
-                        is ProtectionState.Connecting -> R.string.home_hint_connecting
-                        is ProtectionState.Failed -> R.string.home_hint_failed
-                        else -> R.string.home_hint_off
-                    },
-                ),
-                style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.86f),
-                textAlign = TextAlign.Center,
-            )
+            val hint = kind ?: if (other) R.string.home_hint_other else if (bypassed) R.string.home_hint_bypassed else when (state.protection) {
+                is ProtectionState.On -> R.string.home_hint_on
+                is ProtectionState.Connecting -> R.string.home_hint_connecting
+                is ProtectionState.Failed -> R.string.home_hint_failed
+                else -> R.string.home_hint_off
+            }
+            Crossfade(hint, animationSpec = tween(260), label = "hint") {
+                Text(
+                    stringResource(it),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (it == kind) Mint200 else Color.White.copy(alpha = 0.86f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         (state.protection as? ProtectionState.On)?.takeIf { !bypassed }?.let {
@@ -161,7 +200,10 @@ fun HomeHero(state: HomeUiState, actions: HomeActions) {
                     Spacer(Modifier.height(22.dp))
                     GradientButton(
                         text = stringResource(if (state.hasFailed) R.string.home_retry else R.string.home_enable),
-                        onClick = actions.onEnable,
+                        onClick = {
+                            asked = true
+                            actions.onEnable()
+                        },
                         loading = state.protection is ProtectionState.Connecting,
                         tone = ButtonTone.OnDark,
                         icon = ImageVector.vectorResource(R.drawable.ic_shield),
@@ -174,16 +216,20 @@ fun HomeHero(state: HomeUiState, actions: HomeActions) {
 
 @Composable
 private fun TopLine(name: String, onHelp: () -> Unit) {
+    var greeting by remember { mutableStateOf(Greeting.now()) }
+    rememberOnResume { greeting = Greeting.now() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            if (name.isNotBlank()) stringResource(R.string.home_greeting, name.trim().substringBefore(' '))
-            else stringResource(R.string.brand_wordmark),
-            style = MaterialTheme.typography.titleLarge,
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+            val hello = stringResource(greeting.hello)
+            Text(
+                if (name.isNotBlank()) stringResource(R.string.home_greeting, hello, name.trim().substringBefore(' ')) else hello,
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(stringResource(greeting.dhikr), style = MaterialTheme.typography.bodyMedium, color = Mint200)
+        }
         IconButton(onClick = onHelp) {
             Icon(
                 Icons.AutoMirrored.Rounded.HelpOutline,
@@ -194,9 +240,13 @@ private fun TopLine(name: String, onHelp: () -> Unit) {
     }
 }
 
+/** What the shield says when tapped. Each line has to suit a young person and a parent. */
+private val KIND_ON = listOf(R.string.kind_hello, R.string.kind_here, R.string.kind_step, R.string.kind_family, R.string.kind_proud)
+private val KIND_OFF = listOf(R.string.kind_asleep, R.string.kind_wake)
+
 /** Rings spread from the shield only while it's actually protecting. */
 @Composable
-private fun HaloMascot(protection: ProtectionState) {
+private fun HaloMascot(protection: ProtectionState, onTap: () -> Unit) {
     val on = protection is ProtectionState.On
     val glow by animateColorAsState(
         when (protection) {
@@ -238,6 +288,7 @@ private fun HaloMascot(protection: ProtectionState) {
                 else -> Mood.Sleep
             },
             Modifier.height(112.dp),
+            onTap,
         )
     }
 }

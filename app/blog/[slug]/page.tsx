@@ -6,7 +6,6 @@ import {
   Clock,
   CalendarDays,
   ChevronLeft,
-  ShieldCheck,
   HelpCircle,
 } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
@@ -30,6 +29,7 @@ import {
   faqSchema,
 } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+import { ShieldFace } from "@/components/ui/shield-face";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -167,7 +167,7 @@ export default async function BlogPostPage({ params }: Params) {
             <div className="relative mt-8 overflow-hidden rounded-3xl bg-linear-to-br from-brand-600 to-teal-600 p-6 text-center text-white shadow-lift sm:mt-10 sm:p-9">
               <div className="pointer-events-none absolute inset-0 bg-aurora opacity-30" aria-hidden />
               <div className="relative">
-                <ShieldCheck className="mx-auto size-9 text-mint-200" />
+                <ShieldFace mood="wink" className="mx-auto h-16 w-auto" />
                 <h2 className="mt-3 text-2xl font-extrabold">
                   احمِ بيتك اليوم — مجانًا بالكامل
                 </h2>

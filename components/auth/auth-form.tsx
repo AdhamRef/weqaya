@@ -133,9 +133,7 @@ export function AuthForm({
             aria-label="وقاية — الصفحة الرئيسية"
             className="inline-flex items-center gap-2.5"
           >
-            <span className="flex size-9 items-center justify-center rounded-full bg-white/95 shadow-soft">
-              <LogoMark className="h-5" />
-            </span>
+            <LogoMark className="h-11" />
             <span className="text-xl font-extrabold tracking-tight text-white">
               وقاية
             </span>

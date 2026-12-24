@@ -19,6 +19,7 @@ import {
   Users,
   Check,
 } from "lucide-react";
+import { ShieldFace } from "@/components/ui/shield-face";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/about" },
@@ -377,9 +378,9 @@ function MissionVisual() {
         style={{ animationDelay: "1.2s" }}
       />
       {/* medallion */}
-      <div className="relative z-10 flex size-40 flex-col items-center justify-center rounded-4xl bg-linear-to-br from-brand-500 via-teal-500 to-mint-400 text-white shadow-glow animate-float">
-        <ShieldCheck className="size-16" />
-        <span className="mt-1 text-sm font-extrabold">حماية بيتك</span>
+      <div className="relative z-10 flex flex-col items-center">
+        <ShieldFace mood="happy" className="h-40 w-auto" />
+        <span className="mt-3 rounded-full bg-white px-3 py-1 text-sm font-extrabold text-brand-700 shadow-soft">حماية بيتك</span>
       </div>
       {/* orbiting value chips */}
       {[

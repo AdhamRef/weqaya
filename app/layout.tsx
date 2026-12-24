@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Almarai, Poppins } from "next/font/google";
 import "./globals.css";
 import Script from "next/script";
+import { ShieldEyes } from "@/components/ui/shield-eyes";
 import { Toaster } from "@/components/ui/toast";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
@@ -107,6 +108,7 @@ export default function RootLayout({
           )}
         />
         {children}
+        <ShieldEyes />
         <Toaster />
       </body>
     </html>

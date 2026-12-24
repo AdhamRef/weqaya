@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
-import { ShieldFace } from "@/components/dashboard/shield-face";
+import { ShieldFace } from "@/components/ui/shield-face";
 import { LogoMark } from "@/components/ui/logo";
 import { cn } from "@/lib/utils";
 
@@ -18,9 +18,7 @@ export function PlanPanel({ lines, signedIn }: { lines: PlanLine[]; signedIn: bo
     <aside className="sticky top-0 hidden h-dvh flex-col overflow-hidden bg-brand-900 px-8 py-8 text-white lg:flex xl:px-10">
       <div className="bg-stars pointer-events-none absolute inset-0 opacity-70" />
       <Link href={signedIn ? "/dashboard" : "/"} className="relative flex items-center gap-3 self-start rounded-xl">
-        <span className="flex size-11 items-center justify-center rounded-2xl bg-white">
-          <LogoMark className="h-7" />
-        </span>
+        <LogoMark className="h-11" />
         <span className="text-2xl font-extrabold">وقاية</span>
       </Link>
 

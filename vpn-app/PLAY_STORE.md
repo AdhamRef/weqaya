@@ -47,6 +47,7 @@ back. Check that store's rules first.
   move from one to the other without uninstalling — which the device-admin lock
   makes painful. (Moving a website install to the Play build drops the admin and guard.)
 - Bump `versionCode` for every upload.
+- Store icon: `store/play-icon-512.png`.
 
 ## 2. App content declarations
 

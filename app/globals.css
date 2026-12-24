@@ -149,6 +149,47 @@
 }
 
 /*
+  The living shield (components/ui/shield-face.tsx). Moves in its own small space, so it
+  never pushes what is around it.
+*/
+.shield-float { animation: shield-float 5s ease-in-out infinite; }
+.shield-body { transform-box: fill-box; transform-origin: 50% 100%; animation: shield-breathe 3.4s ease-in-out infinite; }
+.shield-eye { transform-box: fill-box; transform-origin: center; animation: shield-blink 4.2s infinite; }
+.shield-look { transform: translate(var(--look-x, 0), var(--look-y, 0)); transition: transform 0.18s ease-out; }
+/* The logo winks. For a moment every few seconds that eye opens, then it winks again. */
+.shield-wink { animation: shield-wink 8.4s infinite; }
+.shield-peek { opacity: 0; animation: shield-peek 8.4s infinite; }
+/* Pointed at or tapped, it hops. */
+.shield:hover .shield-body,
+.shield:active .shield-body,
+a:hover .shield .shield-body { animation: shield-hop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1); }
+
+@keyframes shield-float {
+  50% { transform: translateY(-3.5%); }
+}
+@keyframes shield-breathe {
+  50% { transform: scale(1.02, 0.98); }
+}
+@keyframes shield-blink {
+  0%, 91%, 97%, 100% { transform: scaleY(1); }
+  94% { transform: scaleY(0.08); }
+}
+@keyframes shield-wink {
+  0%, 74%, 93%, 100% { opacity: 1; }
+  75%, 92% { opacity: 0; }
+}
+@keyframes shield-peek {
+  0%, 74%, 93%, 100% { opacity: 0; }
+  75%, 92% { opacity: 1; }
+}
+@keyframes shield-hop {
+  0%, 100% { transform: none; }
+  25% { transform: scale(1.09, 0.88); }
+  55% { transform: translateY(-9%) scale(0.95, 1.07); }
+  80% { transform: scale(1.04, 0.96); }
+}
+
+/*
   ============================================================
   Base
   ============================================================

@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Adaptive icon (API 26+). Foreground is the real Weqaya app-icon bitmap
-  (density variants in mipmap-*/ic_launcher_foreground.png); background is white
-  to match the artwork. The shield carries its own margin, so it lands inside the
-  adaptive safe zone and the launcher mask only ever crops white corners.
--->
+<!-- The logo in a night sky. Older phones use the pictures in mipmap-*. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground_inset" />
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>
