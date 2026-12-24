@@ -1,66 +1,93 @@
 import { Reveal } from "@/components/reveal";
+import { GetApp } from "@/components/landing/get-app";
 import { PhoneShot } from "@/components/landing/phone-shot";
-import { DawnRoom, SleepingHouse, StudyRoom } from "@/components/scene/rooms";
+import { Moon, NightSky, type Glimmer } from "@/components/scene/night-sky";
+import { FajrTogether, LastAwake, NightShelf, PocketDoor } from "@/components/scene/story";
 import { cn } from "@/lib/utils";
 
-/** One night, one home: the child's evening, the parents' round, your hard hour, and dawn. */
-const HOURS: { time: string; at: string; title: string; text: string; art: React.ReactNode }[] = [
+/**
+ * One voice remembers a father closing the door at night, and closes the phone's door the
+ * same way. It could be a child, a young person or a parent, so no word gives away which.
+ * Gentle on purpose: safety and love, never guilt, fear or what someone may have seen.
+ */
+const SCENES: { title: string; text: string; art: React.ReactNode }[] = [
   {
-    time: "٩:١٥",
-    at: "21:15",
-    title: "ابنك يذاكر على الموبايل",
-    text: "وسط الدرس يظهر إعلان، وخلفه موقع لا يليق بعمره. لا يفتح الموقع، ويكمل ابنك درسه.",
-    art: <StudyRoom />,
+    title: "كان أبي آخر من ينام",
+    text: "يطفئ المصابيح، ويغلق الباب، ويقول: بسم الله. أسمعه من سريري، فيطمئن قلبي وأنام.",
+    art: <LastAwake />,
   },
   {
-    time: "١١:٤٠",
-    at: "23:40",
-    title: "تمرّ على غرفهم وتطفئ النور",
-    text: "أغلقتَ باب البيت، والنوافذ. والباب الذي لا تراه، في جيوبهم، مغلق هو أيضًا.",
-    art: <SleepingHouse />,
+    title: "كبرتُ، وصار في جيبي باب",
+    text: "هاتف صغير يفتح على الدنيا كلها: على العلم والأهل والأصحاب، وعلى ما لا نحبه لأنفسنا ولا لأولادنا.",
+    art: <PocketDoor />,
   },
   {
-    time: "٢:٠٠",
-    at: "02:00",
-    title: "الكل نائم، إلا أنت وهاتفك",
-    text: "تضعف لحظة، فلا يفتح الموقع. تظهر لك كلمة هادئة ودعاء، حتى تمرّ الدقيقة الأصعب.",
-    art: <PhoneShot src="/app/pause.webp" alt="شاشة «وقفة هادئة» في التطبيق، وفيها دعاء" className="mx-auto w-60 sm:w-68" />,
+    title: "فأغلقناه باسم الله أيضًا",
+    text: "ركّبنا وقاية على هواتف البيت، كبيرها وصغيرها. ما يؤذي القلب لا يُفتح، ويظهر مكانه دعاء هادئ. وكل ما نحتاجه كما هو.",
+    art: (
+      <div className="relative">
+        <NightShelf />
+        <PhoneShot
+          src="/app/pause.webp"
+          alt="شاشة «وقفة هادئة» في تطبيق وقاية: اللهم إني أسألك الهدى والتقى والعفاف والغنى"
+          className="absolute bottom-[13%] left-1/2 w-[33%] -translate-x-1/2 rounded-[1.5rem] p-1 sm:rounded-[2rem] sm:p-1.5 [&_img]:rounded-[1.25rem] sm:[&_img]:rounded-[1.65rem]"
+        />
+      </div>
+    ),
   },
   {
-    time: "٤:٥٢",
-    at: "04:52",
-    title: "الأذان، والبيت كله بخير",
-    text: "تقوم بقلب خفيف، وتوقظ ابنك للصلاة. لا ندم على الليلة، ولا خوف مما رآه.",
-    art: <DawnRoom />,
+    title: "وجاء الفجر، والبيت كله بخير",
+    text: "أذان، وماء وضوء، وصوت أبي يوقظنا بهدوء. وسجادة صغيرة بجانب سجادته.",
+    art: <FajrTogether />,
   },
+];
+
+/** In the page's margins, beside the words. */
+const GLIMMERS: Glimmer[] = [
+  [4, 4, 2, 7, 0],
+  [95, 7, 2.5, 9, 2],
+  [7, 15, 1.5, 6, 4],
+  [97, 19, 1.5, 5.5, 1],
+  [3, 27, 2.5, 8, 3],
+  [94.5, 33, 2, 7, 5],
+  [6, 41, 1.5, 6.5, 0.5],
+  [96, 46, 2, 8.5, 2.5],
 ];
 
 export function OneNight() {
   return (
-    <section className="bg-[linear-gradient(var(--color-brand-950),var(--color-brand-900)_22%,var(--color-teal-800)_50%,var(--color-teal-600)_70%,var(--color-teal-300)_80%,var(--color-mint-100)_91%,var(--color-mint-50))] pb-20 pt-24 text-white sm:pb-28 sm:pt-32">
-      <div className="mx-auto max-w-6xl px-5 sm:px-6">
-        <Reveal>
-          <h2 className="text-balance text-4xl font-extrabold leading-snug sm:text-6xl sm:leading-snug">ليلة واحدة، في بيت واحد</h2>
-          <p className="mt-4 max-w-xl text-pretty text-lg leading-9 text-brand-100">كيف تمرّ على ابنك، وعليك، ووقاية في البيت.</p>
+    <section className="relative overflow-hidden bg-[linear-gradient(var(--color-brand-950),var(--color-brand-900)_22%,var(--color-teal-800)_44%,var(--color-teal-600)_58%,var(--color-teal-300)_67%,var(--color-mint-100)_78%,var(--color-mint-50)_88%)] pb-24 pt-24 text-white sm:pb-36 sm:pt-32">
+      <NightSky glimmers={GLIMMERS} className="bottom-auto h-[58%] mask-[linear-gradient(#000_55%,transparent)]" />
+      <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
+        <Moon className="left-5 -top-4 w-24 sm:-top-8 sm:w-32 lg:left-24 lg:-top-12 lg:w-52" />
+        <Reveal className="pt-32 sm:pt-0">
+          <h2 className="max-w-xl text-balance text-4xl font-extrabold leading-snug sm:text-6xl sm:leading-snug">باب يُغلق باسم الله</h2>
+          <p className="mt-4 max-w-xl text-pretty text-lg leading-9 text-brand-100 sm:text-xl sm:leading-10">حكاية من كل بيت.</p>
         </Reveal>
 
-        <ol className="mt-16 space-y-20 sm:mt-24 sm:space-y-32">
-          {HOURS.map((h, i) => {
-            const dawn = i === HOURS.length - 1;
+        <ol className="mt-24 space-y-24 sm:mt-36 sm:space-y-36">
+          {SCENES.map((scene, i) => {
+            const dawn = i === SCENES.length - 1;
             return (
-              <li key={h.at} className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
+              <li key={scene.title} className="grid items-center gap-9 md:grid-cols-2 md:gap-16">
                 <Reveal className={cn(i % 2 === 1 && "md:order-2", dawn && "text-brand-900")}>
-                  <time dateTime={h.at} className={cn("block text-[4.75rem] font-extrabold leading-tight sm:text-[7.5rem]", dawn ? "text-teal-800" : "text-mint-200")}>
-                    {h.time}
-                  </time>
-                  <h3 className="mt-1 text-balance text-2xl font-extrabold leading-normal sm:text-[2.125rem] sm:leading-normal">{h.title}</h3>
-                  <p className={cn("mt-3 max-w-md text-pretty text-lg leading-9", dawn ? "text-brand-800" : "text-brand-50")}>{h.text}</p>
+                  <h3 className="text-balance text-[2.125rem] font-extrabold leading-snug sm:text-5xl sm:leading-snug">{scene.title}</h3>
+                  <p className={cn("mt-5 max-w-md text-pretty text-xl leading-10", dawn ? "text-brand-800" : "text-brand-50")}>{scene.text}</p>
                 </Reveal>
-                <Reveal delay={120}>{h.art}</Reveal>
+                <Reveal delay={120}>{scene.art}</Reveal>
               </li>
             );
           })}
         </ol>
+
+        <Reveal className="mt-28 flex flex-col items-center text-center text-brand-900 sm:mt-44">
+          <blockquote className="max-w-4xl text-balance text-3xl font-extrabold leading-[1.9] text-brand-800 sm:text-5xl sm:leading-[1.8]">
+            «أَغْلِقُوا الْأَبْوَابَ، وَاذْكُرُوا اسْمَ الله، فَإِنَّ الشَّيْطَانَ لَا يَفْتَحُ بَابًا مُغْلَقًا»
+          </blockquote>
+          <p className="mt-4 font-bold text-teal-700">متفق عليه</p>
+          <p className="mt-8 max-w-xl text-pretty text-xl leading-10 text-ink-700">لأولادك، ولك. أغلق الباب الليلة، ونم مطمئنًا.</p>
+          <GetApp className="mt-8" />
+        </Reveal>
       </div>
     </section>
   );

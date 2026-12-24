@@ -38,7 +38,7 @@ function Window({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <rect width="118" height="138" rx="4" fill="#1d3d56" />
-      <path d="M76 34a25 25 0 1 0 18 40 21 21 0 0 1-18-40z" fill={c("mint-100")} />
+      <path d="M60 34a25 25 0 1 1-18 40 21 21 0 0 0 18-40z" fill={c("mint-100")} />
       <circle cx="24" cy="28" r="1.6" fill="#fff" />
       <circle cx="98" cy="20" r="1.2" fill="#fff" />
       <path d="M59 0v138M0 69h118" stroke={WALL} strokeWidth="7" />
@@ -93,7 +93,7 @@ export function SleepingHouse() {
       </clipPath>
       <rect width="560" height="420" fill="#17334a" />
       <circle cx="280" cy="210" r="280" fill="url(#room-house)" opacity=".5" />
-      <path d="M452 42a19 19 0 1 0 14 30 16 16 0 0 1-14-30z" fill={c("mint-100")} />
+      <path d="M452 42a19 19 0 1 1-14 30 16 16 0 0 0 14-30z" fill={c("mint-100")} />
       <rect y="380" width="560" height="40" fill={NIGHT} />
       <path d="M42 40h476v20H42zM50 60h460v326H50zM86 22h44v18H86z" fill={NIGHT} />
       {rooms.map((r) => (
@@ -115,7 +115,7 @@ export function NightRoom() {
       <rect width="560" height="420" fill={WALL} />
       <Window x={64} y={64} />
       <path d="M34 50h30q14 86-16 184H34zM212 50h-30q-14 86 16 184h14z" fill="#1a3248" />
-      <circle cx="446" cy="262" r="200" fill="url(#room-night)" />
+      <circle cx="446" cy="262" r="200" fill="url(#room-night)" className="screen-glow" />
       <rect y="356" width="560" height="64" fill={NIGHT} />
       <path d="M42 368V238q0-15 15-15h9q15 0 15 15v42h270q37 0 37 37v51h-17v-22H59v22z" fill={WOOD} />
       <path d="M98 280q0-28 28-28h48q28 0 28 28z" fill="#3a5f7a" />

@@ -32,7 +32,7 @@ export default function AboutPage() {
             <h2 className="text-balance text-4xl font-extrabold leading-snug text-brand-800 sm:text-5xl sm:leading-snug">بدأنا من غرفة مظلمة وشاشة مضيئة</h2>
             <div className="mt-6 space-y-5 text-pretty text-lg leading-9 text-ink-700">
               <p>لم يعد الأذى يحتاج أن يخرج أحد من بيته ليبلغه. إعلان عابر، أو مقطع مقترح، أو فضول طفل لا يدري ما ينتظره خلف الشاشة.</p>
-              <p>رأينا آباء وأمهات يخافون على أولادهم ولا يعرفون من أين يبدؤون. ورأينا شبابًا يتوبون كل ليلة، ثم يعودون لأن الباب ما زال مفتوحًا.</p>
+              <p>رأينا آباء وأمهات يخافون على أولادهم ولا يعرفون من أين يبدؤون. ورأينا شبابًا يريدون أن يحفظوا قلوبهم، ويبحثون عمّن يعينهم.</p>
               <p className="font-bold text-brand-800">فقلنا: نغلق الباب معهم.</p>
             </div>
           </Reveal>

@@ -15,8 +15,9 @@ export function HeaderShell({ children }: { children: React.ReactNode }) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 border-b text-white transition-colors duration-300",
-        top ? "border-transparent bg-transparent" : "border-white/10 bg-brand-950/90 backdrop-blur-md",
+        "sticky top-0 z-50 text-white transition-[background-color,box-shadow] duration-300",
+        // A shadow, not a border: a border makes the header taller than the space the sky slides under.
+        top ? "bg-transparent" : "bg-brand-950/90 shadow-[0_1px_0_rgb(255_255_255/0.1)] backdrop-blur-md",
       )}
     >
       {children}
