@@ -81,6 +81,7 @@ class WeqayaStore @Inject constructor(
         val REPLY_UNREAD = booleanPreferencesKey("reply_unread")
         val DAYS = stringPreferencesKey("protected_days")
         val WEEKLY_AT = longPreferencesKey("weekly_check_at")
+        val FRIDAY_AT = longPreferencesKey("friday_at")
     }
 
     private val prefs: Flow<Preferences> get() = context.dataStore.data
@@ -385,6 +386,9 @@ class WeqayaStore @Inject constructor(
 
     suspend fun weeklyCheckAt(): Long? = prefs.first()[WEEKLY_AT]
     suspend fun setWeeklyCheckAt(at: Long) { context.dataStore.edit { it[WEEKLY_AT] = at } }
+
+    suspend fun fridayAt(): Long? = prefs.first()[FRIDAY_AT]
+    suspend fun setFridayAt(at: Long) { context.dataStore.edit { it[FRIDAY_AT] = at } }
 
     /* ── First-run onboarding ─────────────────────── */
 

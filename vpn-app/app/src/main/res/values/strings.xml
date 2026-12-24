@@ -196,15 +196,16 @@
     <string name="channel_alerts_name">تنبيهات مهمة</string>
     <string name="channel_alerts_desc">ننبهك إذا توقفت الحماية.</string>
 
-    <string name="notif_running_title">الحماية مفعّلة</string>
-    <string name="notif_running_text">موبايلك محمي.</string>
-    <string name="notif_running_text_profile">محمي بـ: %1$s</string>
+    <string name="notif_running_title">الحماية تعمل</string>
+    <string name="notif_running_text">في حفظ الله، ليلًا ونهارًا.</string>
+    <string name="notif_running_text_profile">في حفظ الله، ليلًا ونهارًا · %1$s</string>
     <string name="notif_stopped_title">توقفت الحماية</string>
-    <string name="notif_stopped_text">اضغط لإعادة تشغيلها.</string>
-    <string name="notif_resumed_title">عادت الحماية</string>
-    <string name="notif_resumed_text">جهازك محمي مرة أخرى.</string>
+    <string name="notif_stopped_text">لا تترك الباب مفتوحًا. استعن بالله، واضغط لتعود.</string>
+    <string name="notif_resumed_title">عادت الحماية، والحمد لله</string>
+    <string name="notif_resumed_text">هذا الجهاز محمي من جديد. نسأل الله الثبات.</string>
     <string name="notif_expired_title">انتهت جلستك</string>
-    <string name="notif_expired_text">سجّل الدخول مرة أخرى.</string>
+    <string name="notif_expired_text">سجّل الدخول من جديد، ولا تؤجل الخير.</string>
+    <string name="session_expired">سجّل الدخول مرة أخرى.</string>
 
     <!-- ── Setup on other devices ("تركيب") ──
          The website's step-by-step guides, for every device in the house. -->
@@ -246,7 +247,7 @@
     <!-- Prominent disclosure for usage access + overlay (Play User Data policy). -->
     <string name="guard_disclosure">يرى الحارس اسم الشاشة المفتوحة فقط، ليغلق صفحات إيقاف الحماية وتطبيقات التجاوز وصفحة «معلومات التطبيق». لا يحفظ شيئًا ولا يرسله. إيقافه بعد ذلك يحتاج طلبًا نوافق عليه.</string>
     <string name="guard_off_title">حارس الحماية متوقف</string>
-    <string name="guard_off_body">أُغلق أحد مفاتيحه من الإعدادات. افتح التطبيق وشغّله من جديد.</string>
+    <string name="guard_off_body">أُغلق أحد مفاتيحه. خطوة صغيرة وتعيده، والله معك.</string>
     <string name="guard_off_action">افتح Weekaya</string>
     <string name="reenable_title">توقفت حمايتك</string>
     <string name="reenable_body">اضغط الزر لتعود الحماية فورًا.</string>
@@ -297,16 +298,17 @@
     <string name="contact_failed">لم تصلنا رسالتك بعد. لنحاول مرة أخرى.</string>
     <string name="contact_too_many">أرسلت رسائل كثيرة. حاول بعد ساعة.</string>
     <string name="contact_load_failed">لم نستطع فتح المحادثة. تأكد من الإنترنت.</string>
-    <string name="contact_reply_title">وصلك رد من فريق وقاية</string>
+    <string name="contact_reply_title">وصلك رد من إخوتك في وقاية</string>
     <string name="contact_reply_body">قرأنا رسالتك ورددنا عليك.</string>
     <string name="contact_reply_open">اقرأ الرد</string>
-    <string name="contact_reply_notif">افتح «تواصل معنا» لتقرأه.</string>
+    <string name="contact_reply_notif">جزاك الله خيرًا على صبرك. افتح «تواصل معنا» لتقرأه.</string>
 
     <!-- ── Share: a gentle, faith-rooted invitation to pass the protection on ── -->
     <string name="volunteer_title">تطوّع معنا</string>
-    <string name="volunteer_headline">الليلة، هناك من يقاوم وحده</string>
-    <string name="volunteer_body">شاب يريد أن يترك الإباحية ولا يعرف من أين يبدأ. وأم تخاف على ابنها ولا تعرف كيف تحميه.</string>
-    <string name="volunteer_hour">ساعة منك قد تكون بداية طريقهما.</string>
+    <string name="volunteer_headline">الليلة، هناك من يقاوم</string>
+    <string name="volunteer_headline_end">وحده</string>
+    <string name="volunteer_body">شاب يريد أن يبدأ من جديد ولا يعرف كيف. وأم تدعو لابنها في كل سجدة، ولا تعرف كيف تحميه.</string>
+    <string name="volunteer_hour">ساعة منك قد تكون جواب دعائهما.</string>
     <string name="volunteer_ayah">﴿ وَمَنْ أَحْيَاهَا فَكَأَنَّمَا أَحْيَا النَّاسَ جَمِيعًا ﴾</string>
     <string name="volunteer_ayah_ref">سورة المائدة، الآية ٣٢</string>
     <string name="volunteer_hand">مد يدك بما تستطيع</string>
@@ -328,6 +330,8 @@
     <string name="volunteer_other_sub">عندك فكرة؟ نسمعها منك</string>
     <string name="volunteer_note">حدّثنا عن نفسك (اختياري)</string>
     <string name="volunteer_note_hint">خبرتك، أو الوقت المناسب لك</string>
+    <string name="volunteer_note_other">كيف تحب أن تساعد؟</string>
+    <string name="volunteer_note_other_hint">اكتب فكرتك، ولو كانت بسيطة</string>
     <string name="volunteer_reach">نتواصل معك على رقم حسابك، بخصوص التطوع فقط.</string>
     <string name="volunteer_failed">لم يصلنا طلبك بعد. لنحاول مرة أخرى.</string>
     <string name="volunteer_too_many">أرسلت طلبات كثيرة. حاول بعد ساعة.</string>
@@ -336,17 +340,11 @@
     <string name="volunteer_done_action">ارجع</string>
 
     <string name="share_badge">صدقة جارية</string>
-    <string name="share_ayah">﴿يَا أَيُّهَا الَّذِينَ آمَنُوا قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا﴾</string>
+    <string name="share_title">من تحبه، خذ\u00A0بيده إلى الجنة</string>
+    <string name="share_body">تخاف عليه من المرض والحوادث، فكيف بما يطفئ نور قلبه؟ لا تسأله ولا تحرجه. أرسل له وقاية، وادعُ له في سجودك.</string>
+    <string name="share_ayah">﴿قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا﴾</string>
     <string name="share_ayah_ref">سورة التحريم: ٦</string>
-    <string name="share_hadith_1">«مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ»</string>
-    <string name="share_hadith_1_ref">رواه مسلم</string>
-    <string name="share_hadith_2">«مَنْ دَعَا إِلَى هُدًى كَانَ لَهُ مِنَ الأَجْرِ مِثْلُ أُجُورِ مَنْ تَبِعَهُ، لَا يَنْقُصُ ذَلِكَ مِنْ أُجُورِهِمْ شَيْئًا»</string>
-    <string name="share_hadith_2_ref">رواه مسلم</string>
-    <string name="share_hadith_3">«كُلُّكُمْ رَاعٍ، وَكُلُّكُمْ مَسْئُولٌ عَنْ رَعِيَّتِهِ»</string>
-    <string name="share_hadith_3_ref">متفق عليه</string>
-    <string name="share_action">مشاركة</string>
-    <string name="share_whatsapp">أرسلها على واتساب</string>
-    <string name="share_footer">ابدأ بأقرب الناس: أخ، صديق، أو أب يخاف على أولاده.</string>
+    <string name="share_action">شارك وقاية</string>
     <string name="share_message">«مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ» ﷺ\n\nأنصحك بتطبيق «وقاية» 🛡️\nيحجب الإباحية والمحتوى الضار على موبايلك وأجهزة بيتك، مجاني بالكامل، ولا يبيع بياناتك.\n\n﴿قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا﴾\nاحمِ نفسك وأولادك من هنا 👇\nhttps://weekaya.com</string>
 
     <!-- ── Leaving: the waiting period ── -->
@@ -529,7 +527,7 @@
     <string name="tap_then_enter">ثم ادخل هنا</string>
     <string name="tap_switch_named">شغّل هذا المفتاح</string>
     <string name="notif_admin_title">أُلغي قفل حذف التطبيق</string>
-    <string name="notif_admin_text">يمكن الآن حذف Weekaya في لحظة ضعف. افتح التطبيق وأعد القفل.</string>
+    <string name="notif_admin_text">القفل سند في لحظة الضعف. استعن بالله، وافتح التطبيق لتعيده.</string>
     <string name="flow_confirm">نعم، شغّلته</string>
     <string name="flow_reopen">ليس بعد</string>
     <string name="flow_skip">تخطّي الآن</string>
@@ -614,15 +612,15 @@
     <string name="answer_ok">حسنًا</string>
     <string name="notif_message_title">رسالة من فريق وقاية</string>
     <string name="notif_deleted_title">تم حذف حسابك</string>
-    <string name="notif_deleted_text">توقفت الحماية، ويمكنك الآن حذف التطبيق.</string>
+    <string name="notif_deleted_text">توقفت الحماية، ويمكنك حذف التطبيق. نستودعك الله، وبابنا مفتوح لك دائمًا.</string>
     <!-- Essential setup steps -->
     <string name="step_essential">خطوة أساسية</string>
     <string name="strength_title_exposed">أغلق باب الرجوع</string>
     <string name="strength_exposed_sub">الحماية تعمل، لكن يمكن حذفها أو إيقافها في لحظة ضعف.</string>
     <string name="flow_later">لاحقًا</string>
     <string name="finish_exposed_body">باقي خطوة أساسية. بدونها يمكن إيقاف الحماية في لحظة ضعف.</string>
-    <string name="notif_setup_title">حمايتك لم تُقفل بعد</string>
-    <string name="notif_setup_text">ما زال يمكن حذفها أو إيقافها. افتح التطبيق وأكمل الخطوات الأساسية.</string>
+    <string name="notif_setup_title">اعقلها وتوكّل</string>
+    <string name="notif_setup_text">بقيت خطوات قليلة لتُقفل الحماية. أكملها الآن، والله المعين.</string>
 
     <!-- Apps that are blocked for everyone -->
     <string name="apps_always_title">محجوبة دائمًا</string>

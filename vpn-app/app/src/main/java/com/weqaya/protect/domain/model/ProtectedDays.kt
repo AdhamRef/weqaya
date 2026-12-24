@@ -10,6 +10,10 @@ val MILESTONES = listOf(7, 30, 90)
 
 fun milestoneReached(before: Int, now: Int): Int? = MILESTONES.lastOrNull { it in (before + 1)..now }
 
+/** Once each Friday, while there is still time to read before sunset. */
+fun fridayDue(last: Long?, now: Long, friday: Boolean, hour: Int): Boolean =
+    friday && hour in 9..15 && (last == null || now - last >= WEEK_MS / 7 || now < last)
+
 private const val WEEK_MS = 7L * 24 * 60 * 60 * 1000
 
 /** Once a week, in the daytime. A clock moved back counts as due, or it could stay silent for good. */

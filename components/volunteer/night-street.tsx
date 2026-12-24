@@ -15,6 +15,8 @@ const NEAR: [number, number, number, number][] = [
   [1084, 130, 100, 3],
 ];
 const H = 200;
+/** Clear of the roofs. */
+const STARS = [[40, 30], [118, 12], [196, 40], [268, 14], [330, 34], [402, 10], [452, 38], [540, 14], [640, 22], [724, 12], [782, 40], [846, 16], [930, 32], [1004, 10], [1086, 36], [1160, 14]] as const;
 
 /**
  * Which window each way of helping lights up: [building, column, row]. Written out in
@@ -45,16 +47,22 @@ export function NightStreet({ className }: { className?: string }) {
     <svg aria-hidden viewBox="0 0 1200 200" preserveAspectRatio="xMidYMax slice" className={cn("block w-full", className)}>
       <defs>
         <radialGradient id="window-glow">
-          <stop offset="0" stopColor="#f2b65a" stopOpacity=".55" />
-          <stop offset="1" stopColor="#f2b65a" stopOpacity="0" />
+          <stop offset="0" stopColor="#a7ead5" stopOpacity=".55" />
+          <stop offset="1" stopColor="#a7ead5" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <g className="fill-brand-800">
+      <g fill="#fff">
+        {STARS.map(([x, y], i) => (
+          <circle key={x} cx={x} cy={y} r={i % 3 ? 1.1 : 1.7} fillOpacity={i % 3 ? 0.4 : 0.75} />
+        ))}
+      </g>
+      <g className="fill-teal-700">
         {FAR.map(([x, w], i) => (
           <rect key={x} x={x} y={H - FAR_TOP[i] - 32} width={w} height={H} />
         ))}
-        {/* A minaret, above the roofs. */}
+        {/* A mosque, above the roofs. */}
         <path d="M494 200V52h-5v-7h5V24l6-14 6 14v21h5v7h-5v148z" />
+        <path d="M536 200V88q-5-38 52-62 57 24 52 62v112zM586.500 8h3v22h-3z" />
       </g>
       <g className="fill-brand-950">
         {NEAR.map(([x, w, h], i) => (
@@ -76,14 +84,14 @@ export function NightStreet({ className }: { className?: string }) {
       </g>
       <g className="motion-safe:animate-lamp">
         <circle cx={awake.x + 8} cy={awake.y + 9} r={58} fill="url(#window-glow)" />
-        <rect x={awake.x} y={awake.y} width={16} height={18} rx={2} fill="#fadfa6" />
+        <rect x={awake.x} y={awake.y} width={16} height={18} rx={2} fill="#a7ead5" />
       </g>
       {LIGHTS.map(({ at, on }) => {
         const { x, y } = windowAt(at);
         return (
           <g key={on} className={cn("opacity-0 transition-opacity duration-500", on)}>
             <circle cx={x + 8} cy={y + 9} r={46} fill="url(#window-glow)" />
-            <rect x={x} y={y} width={16} height={18} rx={2} fill="#fadfa6" />
+            <rect x={x} y={y} width={16} height={18} rx={2} fill="#a7ead5" />
           </g>
         );
       })}

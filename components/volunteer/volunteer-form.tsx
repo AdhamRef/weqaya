@@ -98,8 +98,14 @@ export function VolunteerForm({ user, first }: { user: { name: string; phone: st
 
             <div>
               <label htmlFor="note" className="font-extrabold text-brand-800">
-                حدّثنا عن نفسك
-                <span className="ms-2 text-sm font-normal text-ink-600">اختياري</span>
+                {ways.includes("other") ? (
+                  "كيف تحب أن تساعد؟"
+                ) : (
+                  <>
+                    حدّثنا عن نفسك
+                    <span className="ms-2 text-sm font-normal text-ink-600">اختياري</span>
+                  </>
+                )}
               </label>
               <textarea
                 id="note"
@@ -107,7 +113,7 @@ export function VolunteerForm({ user, first }: { user: { name: string; phone: st
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={MAX_NOTE}
                 rows={3}
-                placeholder="خبرتك، أو الوقت المناسب لك"
+                placeholder={ways.includes("other") ? "اكتب فكرتك، ولو كانت بسيطة" : "خبرتك، أو الوقت المناسب لك"}
                 className={cn(field, "mt-2 block py-2.5 leading-7")}
               />
             </div>

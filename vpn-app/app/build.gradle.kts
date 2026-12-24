@@ -31,8 +31,8 @@ android {
         // 36: required by Google Play for new apps and updates since 31 Aug 2026.
         // compileSdk stays 35 until the AGP upgrade; Play checks only the target.
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.11.0"
+        versionCode = 17
+        versionName = "1.12.0"
 
         // Arabic is the product's first language, not a translation, so the
         // default (unqualified) resources are Arabic and there is no fallback

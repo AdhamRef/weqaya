@@ -14,16 +14,16 @@ export function VolunteerSection({ className }: { className?: string }) {
   return (
     <section
       aria-labelledby="volunteer-title"
-      className={cn("group overflow-hidden rounded-4xl bg-amber-50 text-start shadow-lift", className)}
+      className={cn("group overflow-hidden rounded-4xl bg-white text-start shadow-lift", className)}
     >
       <div className="bg-linear-to-b from-brand-950 to-brand-700">
         <div className="px-5 pt-8 sm:px-10 sm:pt-12 lg:px-12">
           <h2 id="volunteer-title" className="max-w-xl text-balance text-[2rem] font-extrabold leading-tight text-white sm:text-5xl sm:leading-tight">
-            الليلة، هناك من يقاوم <span className="text-amber-300">وحده</span>
+            الليلة، هناك من يقاوم <span className="text-mint-300">وحده</span>
           </h2>
           <p className="mt-4 max-w-xl text-pretty leading-8 text-brand-100 sm:text-lg sm:leading-9">
-            شاب يريد أن يترك الإباحية ولا يعرف من أين يبدأ. وأم تخاف على ابنها ولا تعرف كيف تحميه.
-            <strong className="mt-1 block font-extrabold text-white">ساعة منك قد تكون بداية طريقهما.</strong>
+            شاب يريد أن يبدأ من جديد ولا يعرف كيف. وأم تدعو لابنها في كل سجدة، ولا تعرف كيف تحميه.
+            <strong className="mt-1 block font-extrabold text-mint-300">ساعة منك قد تكون جواب دعائهما.</strong>
           </p>
         </div>
         <NightStreet className="mt-6 h-36 sm:h-48" />
@@ -34,7 +34,7 @@ export function VolunteerSection({ className }: { className?: string }) {
           <blockquote className="text-pretty text-2xl font-extrabold leading-[1.9] text-brand-800 sm:text-[1.75rem] sm:leading-[1.9]">
             ﴿ وَمَنْ أَحْيَاهَا فَكَأَنَّمَا أَحْيَا النَّاسَ جَمِيعًا ﴾
           </blockquote>
-          <figcaption className="mt-2 text-sm font-bold text-amber-800">سورة المائدة، الآية ٣٢</figcaption>
+          <figcaption className="mt-2 text-sm font-bold text-teal-600">سورة المائدة، الآية ٣٢</figcaption>
         </figure>
 
         <div>
@@ -47,9 +47,11 @@ export function VolunteerSection({ className }: { className?: string }) {
                   <Link
                     href={`/volunteer?way=${w.value}`}
                     data-way={w.value}
-                    className="flex w-full items-center gap-3.5 rounded-2xl bg-white p-3.5 shadow-soft ring-1 ring-amber-200 transition-[box-shadow,transform] duration-200 hover:shadow-card hover:ring-2 hover:ring-amber-400 active:scale-[.98]"
+                    className="flex w-full items-center gap-3.5 rounded-2xl bg-mint-50 p-3.5 ring-1 ring-mint-100 transition-[box-shadow,transform] duration-200 hover:shadow-card hover:ring-2 hover:ring-mint-300 active:scale-[.98]"
                   >
-                    <Icon className="size-6 shrink-0 text-amber-700" strokeWidth={1.75} />
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-teal-700">
+                      <Icon className="size-5.5" strokeWidth={1.75} />
+                    </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-extrabold leading-6 text-brand-800">{w.label}</span>
                       <span className="block text-sm leading-5 text-ink-600">{w.hint}</span>
@@ -69,13 +71,13 @@ export function VolunteerSection({ className }: { className?: string }) {
 /** The same invitation in one line, for the signed-in home. */
 export function VolunteerStrip() {
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:flex-row sm:items-center sm:gap-5 sm:p-6">
-      <span className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-brand-900 text-amber-300">
+    <section className="flex flex-col gap-4 rounded-2xl border border-mint-100 bg-mint-50 p-5 sm:flex-row sm:items-center sm:gap-5 sm:p-6">
+      <span className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-brand-900 text-mint-300">
         <HandHeart className="size-6.5" strokeWidth={1.75} />
       </span>
       <div className="min-w-0 flex-1">
         <h2 className="text-lg font-extrabold text-brand-800">الليلة، هناك من يقاوم وحده</h2>
-        <p className="mt-0.5 leading-7 text-ink-700">ساعة منك قد تكون بداية طريقه.</p>
+        <p className="mt-0.5 leading-7 text-ink-700">ساعة منك قد تكون جواب دعائه.</p>
       </div>
       <Link href="/volunteer" className={btn("outline", "shrink-0")}>
         تطوّع معنا

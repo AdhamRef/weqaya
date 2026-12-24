@@ -130,7 +130,7 @@ class SettingsViewModel @Inject constructor(
             val error = when (call()) {
                 is Outcome.Ok -> null
                 Outcome.Failure.Network -> R.string.error_network
-                Outcome.Failure.Auth -> R.string.notif_expired_text
+                Outcome.Failure.Auth -> R.string.session_expired
                 else -> R.string.request_failed
             }
             local.update { it.copy(requestBusy = false, requestError = error, asking = it.asking.takeIf { error != null }) }

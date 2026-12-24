@@ -7,7 +7,7 @@
     <string name="channel_pause_name">وقفة</string>
     <string name="channel_pause_desc">إشعار صامت بعد حجب صفحة. يمكنك إيقافه، وتبقى الحماية تعمل.</string>
     <string name="notif_pause_title">وقفة هادئة</string>
-    <string name="notif_pause_text">حُجبت صفحة على هذا الجهاز. اضغط لتأخذ لحظة هدوء.</string>
+    <string name="notif_pause_text">حُجبت صفحة، والحمد لله. خذ نفسًا، ومعك هنا دعاء جميل.</string>
 
     <string name="pause_title">وقفة هادئة</string>
     <string name="pause_body">حُجبت صفحة على هذا الجهاز. قد تظهر الصفحات بالخطأ، من إعلان أو رابط. لا تقلق، الحماية تعمل.</string>

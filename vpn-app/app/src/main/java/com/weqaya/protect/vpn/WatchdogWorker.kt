@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.data.local.WeqayaStore
 import com.weqaya.protect.domain.model.ProtectionState
+import com.weqaya.protect.domain.model.fridayDue
 import com.weqaya.protect.domain.model.weeklyCheckDue
 import com.weqaya.protect.domain.repository.ProfileRepository
 import dagger.assisted.Assisted
@@ -110,6 +111,7 @@ class WatchdogWorker @AssistedInject constructor(
         if (store.reviewOpen.first()) requests.sync()
         remindSetup()
         weeklyCheck()
+        fridayGreeting()
         restartIfNeeded()
     } catch (e: Exception) {
         // A watchdog that crashes is worse than no watchdog: WorkManager backs
@@ -149,6 +151,16 @@ class WatchdogWorker @AssistedInject constructor(
         store.setWeeklyCheckAt(now)
         val nativeDns = (controller.state.value as? ProtectionState.On)?.native == true
         notifications.weekly(days.week, stepLeft = openSteps.now(nativeDns).any { it != "battery" })
+    }
+
+    private suspend fun fridayGreeting() {
+        if (store.protectionSince.first() == null) return
+        val now = System.currentTimeMillis()
+        val today = Calendar.getInstance()
+        val friday = today.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
+        if (!fridayDue(store.fridayAt(), now, friday, today.get(Calendar.HOUR_OF_DAY))) return
+        store.setFridayAt(now)
+        notifications.friday()
     }
 
     private suspend fun restartIfNeeded(): Result {

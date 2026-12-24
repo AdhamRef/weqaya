@@ -54,6 +54,7 @@ class Notifications @Inject constructor(
         /** The weekly check and milestones. Silent, and can be switched off on its own. */
         const val CHANNEL_WEEKLY = "protection_weekly"
         const val ID_WEEKLY = 1010
+        const val ID_FRIDAY = 1011
     }
 
     private val manager = NotificationManagerCompat.from(context)
@@ -170,7 +171,7 @@ class Notifications @Inject constructor(
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .build()
 
-    private fun alert(title: String, body: String, id: Int = ID_ALERT, channel: String = CHANNEL_ALERTS) {
+    private fun alert(title: String, body: String, id: Int = ID_ALERT, channel: String = CHANNEL_ALERTS, timeout: Long = 0) {
         // POST_NOTIFICATIONS is a runtime permission from API 33. Posting
         // without it is a silent no-op, but notify() would also throw on some
         // OEM builds, so check rather than catch.
@@ -189,6 +190,7 @@ class Notifications @Inject constructor(
             .setContentIntent(openApp())
             .setAutoCancel(true)
             .setPriority(if (channel == CHANNEL_ALERTS) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
+            .apply { if (timeout > 0) setTimeoutAfter(timeout) }
             .build()
 
         runCatching { manager.notify(id, notification) }
@@ -224,7 +226,7 @@ class Notifications @Inject constructor(
         val ran = if (days >= 7) context.getString(R.string.weekly_all)
         else context.resources.getQuantityString(R.plurals.weekly_some, days, days)
         alert(
-            context.getString(R.string.weekly_title),
+            context.getString(if (days >= 7) R.string.weekly_title else R.string.weekly_title_some),
             if (stepLeft) ran + " " + context.getString(R.string.weekly_step) else ran,
             ID_WEEKLY,
             CHANNEL_WEEKLY,
@@ -232,17 +234,22 @@ class Notifications @Inject constructor(
     }
 
     fun milestone(days: Int) = alert(
-        context.getString(milestoneTitle(days)),
-        context.getString(R.string.milestone_body),
+        context.getString(if (days >= 90) R.string.milestone_90 else if (days >= 30) R.string.milestone_30 else R.string.milestone_7),
+        context.getString(
+            if (days >= 90) R.string.milestone_90_body else if (days >= 30) R.string.milestone_30_body else R.string.milestone_7_body,
+        ),
         ID_WEEKLY,
         CHANNEL_WEEKLY,
     )
 
-    private fun milestoneTitle(days: Int) = when {
-        days >= 90 -> R.string.milestone_90
-        days >= 30 -> R.string.milestone_30
-        else -> R.string.milestone_7
-    }
+    /** «جمعة مباركة»: silent, once, and gone by the evening. */
+    fun friday() = alert(
+        context.getString(R.string.friday_title),
+        context.getString(R.string.friday_body),
+        ID_FRIDAY,
+        CHANNEL_WEEKLY,
+        timeout = 9L * 60 * 60 * 1000,
+    )
 
     /** Keep the ongoing notice honest while a lost tunnel is being brought back. */
     fun showWaiting() {

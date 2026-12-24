@@ -34,7 +34,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +72,7 @@ import com.weqaya.protect.ui.theme.Ink600
 import com.weqaya.protect.ui.theme.Surface
 import com.weqaya.protect.ui.theme.Teal50
 import com.weqaya.protect.ui.theme.Teal600
+import kotlinx.coroutines.flow.first
 
 /** A way to help. [value] matches lib/volunteer-ways.ts. */
 class Way(val value: String, val icon: ImageVector, val title: Int, val sub: Int)
@@ -99,10 +102,16 @@ fun VolunteerContent(
     onSend: () -> Unit,
 ) {
     if (state.sent) return Thanks(onBack)
+    // «بطريقة أخرى» is told in words, so the box at the end comes into sight and asks for them.
+    val other = "other" in state.ways
+    val scroll = rememberScrollState()
+    LaunchedEffect(other) {
+        if (other) scroll.animateScrollTo(snapshotFlow { scroll.maxValue }.first { it in 1 until Int.MAX_VALUE })
+    }
     Column(Modifier.fillMaxSize().background(Canvas).navigationBarsPadding().imePadding()) {
         ScreenHeader(stringResource(R.string.volunteer_title), onBack, stringResource(R.string.volunteer_subtitle))
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Gutter).padding(top = 8.dp, bottom = 24.dp),
+            Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = Gutter).padding(top = 8.dp, bottom = 24.dp),
         ) {
             SectionTitle(stringResource(R.string.volunteer_ways), desc = stringResource(R.string.volunteer_ways_desc))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -113,8 +122,10 @@ fun VolunteerContent(
                 value = state.note,
                 onValueChange = onNote,
                 readOnly = state.sending,
-                label = { Text(stringResource(R.string.volunteer_note)) },
-                placeholder = { Text(stringResource(R.string.volunteer_note_hint), color = Ink600) },
+                label = { Text(stringResource(if (other) R.string.volunteer_note_other else R.string.volunteer_note)) },
+                placeholder = {
+                    Text(stringResource(if (other) R.string.volunteer_note_other_hint else R.string.volunteer_note_hint), color = Ink600)
+                },
                 minLines = 2,
                 maxLines = 5,
                 shape = ControlShape,

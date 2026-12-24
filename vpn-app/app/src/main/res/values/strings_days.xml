@@ -4,22 +4,27 @@
 <resources>
 
     <string name="channel_weekly_name">اطمئنان الأسبوع</string>
-    <string name="channel_weekly_desc">رسالة هادئة كل أسبوع، وعند إكمال أسبوع أو شهر أو ثلاثة أشهر من الحماية.</string>
-    <string name="weekly_title">اطمئنان الأسبوع</string>
-    <string name="weekly_all">عملت الحماية كل يوم هذا الأسبوع، والحمد لله.</string>
+    <string name="channel_weekly_desc">رسالة هادئة كل أسبوع، وتذكير يوم الجمعة، وعند إكمال أسبوع أو شهر أو ثلاثة أشهر من الحماية.</string>
+    <string name="weekly_title">أسبوع في حفظ الله</string>
+    <string name="weekly_title_some">أسبوع جديد، وبداية جديدة</string>
+    <string name="weekly_all">عملت الحماية كل يوم، والحمد لله. اللهم أدِم علينا الستر والعافية.</string>
     <plurals name="weekly_some">
-        <item quantity="zero">لم تعمل الحماية في آخر ٧ أيام. افتح التطبيق لتشغيلها.</item>
-        <item quantity="one">عملت الحماية يومًا واحدًا من آخر ٧ أيام.</item>
-        <item quantity="two">عملت الحماية يومين من آخر ٧ أيام.</item>
-        <item quantity="few">عملت الحماية %1$d أيام من آخر ٧ أيام.</item>
-        <item quantity="many">عملت الحماية %1$d يومًا من آخر ٧ أيام.</item>
-        <item quantity="other">عملت الحماية %1$d يوم من آخر ٧ أيام.</item>
+        <item quantity="zero">لم تعمل الحماية في آخر ٧ أيام. شغّلها اليوم، والله يعينك.</item>
+        <item quantity="one">عملت الحماية يومًا واحدًا من آخر ٧. وما فات يُعوَّض بإذن الله.</item>
+        <item quantity="two">عملت الحماية يومين من آخر ٧. وما فات يُعوَّض بإذن الله.</item>
+        <item quantity="few">عملت الحماية %1$d أيام من آخر ٧. وما فات يُعوَّض بإذن الله.</item>
+        <item quantity="many">عملت الحماية %1$d يومًا من آخر ٧. وما فات يُعوَّض بإذن الله.</item>
+        <item quantity="other">عملت الحماية %1$d يوم من آخر ٧. وما فات يُعوَّض بإذن الله.</item>
     </plurals>
     <string name="weekly_step">بقيت خطوة تجعلها أقوى، افتح التطبيق لتكملها.</string>
-    <string name="milestone_7">أسبوع كامل من الحماية، ما شاء الله</string>
-    <string name="milestone_30">شهر كامل من الحماية، ما شاء الله</string>
-    <string name="milestone_90">ثلاثة أشهر من الحماية، ما شاء الله</string>
-    <string name="milestone_body">«أحبّ الأعمال إلى الله أدومها وإن قلّ» (متفق عليه).</string>
+    <string name="milestone_7">أسبوع كامل، ما شاء الله</string>
+    <string name="milestone_30">شهر كامل، ما شاء الله</string>
+    <string name="milestone_90">ثلاثة أشهر من الثبات</string>
+    <string name="milestone_7_body">أول الطريق خطوة، وقد خطوتها. «أحبّ الأعمال إلى الله أدومها وإن قلّ» (متفق عليه).</string>
+    <string name="milestone_30_body">ثلاثون يومًا والباب مغلق. ما كان هذا إلا بتوفيق الله، فاحمده واثبت.</string>
+    <string name="milestone_90_body">﴿وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ﴾ (هود: ٨٨). ادعُ اليوم لمن ما زال في أول الطريق.</string>
+    <string name="friday_title">جمعة مباركة</string>
+    <string name="friday_body">لا تنسوا قراءة سورة الكهف، والإكثار من الصلاة على سيدنا محمد ﷺ. جمعكم الله بمن تحبون في الجنة.</string>
 
     <string name="q_guardian_note">اكتب بياناتك أنت، ولي الأمر، لا بيانات من تحميه.</string>
     <string name="q_guardian_name">اسم ولي الأمر</string>

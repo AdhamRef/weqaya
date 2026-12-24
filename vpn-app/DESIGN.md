@@ -50,7 +50,7 @@ picture is `store/play-icon-512.png`). Calm and grown-up, never cartoonish.
 
 - Feelings: a greeting and short dhikr by time of day (`Greeting.kt`), a kind line when
   the shield is tapped, and a small burst with a light buzz when a step is done.
-- Lantern gold means "your next step" or sharing. Nothing else.
+- Lantern gold means "your next step". Nothing else; sharing and volunteering are night blue and mint.
 - One primary button per screen.
 - Red is only for stopping, deleting and failures.
 - State is always face + words + icon, never colour alone.
@@ -67,10 +67,10 @@ picture is `store/play-icon-512.png`). Calm and grown-up, never cartoonish.
 | Home, on | **Activation.** Celebrate, then ask for notifications |
 | Next step card | One task at a time that keeps protection alive |
 | Devices | Protect the rest of the house |
-| Share | Only once protected; WhatsApp first |
+| Share | Only once protected; one button, «شارك وقاية», under a few warm words and one verse |
 | «وقفة» | A calm minute after a block, then put the phone down |
 | Contact us | Write to us, and read the answer in the same place |
-| Volunteer | Choose how to help; it arrives in `/admin/volunteers` |
+| Volunteer | Choose how to help, or write their own way; it arrives in `/admin/volunteers` |
 
 **The questionnaire** is for the person or their home only: self, child, teen, family.
 The shield asks on navy; the white sheet below is the answer. The header scrolls away
@@ -88,6 +88,9 @@ At most once in 10 minutes, and only when a browser asked; where Android can't s
 asked, only for the best-known sites. The du'a is quoted from Sahih Muslim (2721); never reword it.
 
 **Activation event:** protection turned on for the first time.
+**Notifications** say what happened first, then a warm Islamic line; never blame, never what was
+blocked. «جمعة مباركة» comes silently each Friday between 9 and 16, on the weekly channel.
+
 **Watch weekly:** sign-up → activation, still protected after 7 days, second device added.
 
 The app has no analytics today. If added, count these events without any browsing

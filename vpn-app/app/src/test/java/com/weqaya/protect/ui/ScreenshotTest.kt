@@ -71,6 +71,7 @@ import com.weqaya.protect.ui.home.SetupActions
 import com.weqaya.protect.ui.home.SetupFlow
 import com.weqaya.protect.ui.home.SetupFlowScreen
 import com.weqaya.protect.ui.home.StepId
+import com.weqaya.protect.ui.home.ShareCard
 import com.weqaya.protect.ui.home.VolunteerCard
 import com.weqaya.protect.ui.home.VpnPreview
 import com.weqaya.protect.ui.info.AboutScreen
@@ -305,6 +306,13 @@ class ScreenshotTest {
     }
 
     @Test fun volunteerDone() = shot("35-volunteer-done") { VolunteerContent(VolunteerUiState(sent = true), {}, {}, {}, {}) }
+
+    @Test fun volunteerOther() = shot("35-volunteer-other") { VolunteerContent(VolunteerUiState(ways = setOf("other")), {}, {}, {}, {}) }
+
+    @Test fun shareCard() = shot("37-share-card") { ShareCard() }
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h860dp")
+    fun shareCardLarge() = shot("37-share-card-large-font") { ShareCard() }
 
     @Test @Config(qualifiers = "+h860dp")
     fun volunteerCardPlain() = shot("35-volunteer-card") { VolunteerCard {} }
