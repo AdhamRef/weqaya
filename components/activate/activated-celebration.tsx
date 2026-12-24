@@ -453,10 +453,8 @@ export function ActivatedCelebration({ data }: { data: CelebrationData }) {
           </div>
         </section>
 
-        <VolunteerSection className="mt-12" />
-
         {/* ── Spread the good (from our mission) ── */}
-        <section className="relative mt-6 overflow-hidden rounded-4xl bg-linear-to-tr from-brand-600 to-teal-600 p-6 text-white shadow-lift sm:p-8">
+        <section className="relative mt-12 overflow-hidden rounded-4xl bg-linear-to-tr from-brand-600 to-teal-600 p-6 text-white shadow-lift sm:p-8">
           <div className="pointer-events-none absolute -right-12 -top-16 size-56 rounded-full bg-white/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-16 -left-12 size-64 rounded-full bg-mint-300/20 blur-3xl" />
 
@@ -504,6 +502,8 @@ export function ActivatedCelebration({ data }: { data: CelebrationData }) {
             </div>
           </div>
         </section>
+
+        <VolunteerSection className="mt-6" />
 
         <p className="mt-10 flex items-center justify-center gap-1.5 text-center text-sm font-bold text-ink-400">
           <Heart className="size-4 text-brand-400" strokeWidth={2.5} />

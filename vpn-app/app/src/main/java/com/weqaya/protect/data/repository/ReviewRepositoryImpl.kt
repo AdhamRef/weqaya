@@ -40,6 +40,7 @@ class ReviewRepositoryImpl @Inject constructor(
             details = draft.details,
             wantsUninstall = draft.wantsUninstall,
             wantsHelp = draft.wantsHelp,
+            auto = true,
         ),
     )
 
@@ -69,6 +70,7 @@ class ReviewRepositoryImpl @Inject constructor(
             reply = reply,
             allowUninstall = allowUninstall,
             delivered = delivered,
+            eraseAt = eraseAtMs,
         )
     }
 }

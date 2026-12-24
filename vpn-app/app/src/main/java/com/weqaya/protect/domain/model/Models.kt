@@ -103,6 +103,8 @@ data class ReviewRequest(
     val allowUninstall: Boolean = false,
     /** The server knows this phone already applied the latest answer. */
     val delivered: Boolean = false,
+    /** An open deletion: when it happens by itself. Null on older ones, which wait for us. */
+    val eraseAt: Long? = null,
 ) {
     /** One answer, once: the same request can be answered more than once. */
     val answerKey: String? get() = answeredAt?.let { "$id:$it" }

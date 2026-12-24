@@ -22,6 +22,18 @@ feature finds its way back in. Never link to the website build from the Play app
 The website build isn't bound by Play's rules, but Play Protect scans it too and uses
 similar definitions, so a warning on install remains possible.
 
+On Android 15+ a website install has no guard: Android greys out its switches for apps
+installed from a file, and we never tell people to lift that. An install from a store isn't
+greyed, so listing the website build in a store that allows device admin would bring the guard
+back. Check that store's rules first.
+
+## 0b. The developer account (checked 2026-12-24)
+
+- **It must be an organization account.** Apps that use `VpnService` can't be published
+  from a personal one ([account types](https://support.google.com/googleplay/android-developer/answer/13634885)).
+- That needs a D-U-N-S number: free, up to 30 days, and the legal name and address must
+  match the Google payments profile exactly.
+
 ## 1. Build & signing
 
 - Upload the **App Bundle**: `./gradlew :app:bundlePlayRelease` →
@@ -44,8 +56,9 @@ similar definitions, so a warning on install remains possible.
   exactly, so approval isn't certain; describe it as it is.
 - **How it's used:** A local VpnService routes *only DNS queries* (a single /32 route
   to an in-device address) to the user's own filtering profile over DNS-over-TLS
-  (encrypted). No other traffic enters the tunnel; there is no remote VPN server
+  (encrypted). The provider keeps the names for 90 days (US). No other traffic enters the tunnel; there is no remote VPN server
   operated by us; traffic is never modified, logged by us, or used for ads.
+- The form asks for a video of up to 90 seconds of the VPN in use, and one of the data notice.
 - Mention the VPN use in the store description (see §4).
 
 ### Foreground service
@@ -61,22 +74,24 @@ similar definitions, so a warning on install remains possible.
 
 No device admin, no usage access, no display over other apps, no accessibility service, no `QUERY_ALL_PACKAGES`, no SMS/contacts/location/storage.
 
-`<queries>` lists only apps that open web links (browsers). It isn't a permission and needs
+`<queries>` lists only apps that open web links (browsers) and the phone's own Settings, whose
+button names the setup guide shows as the phone writes them. It isn't a permission and needs
 no declaration. When a site is blocked, the app checks on the phone whether a browser asked,
 to decide if «وقفة» should appear. The site's name, the asking app and the decision are not
 stored, shown or sent by this check, so it adds nothing to the data safety form.
 
 ### Prominent disclosures (already in the app)
-- VPN: consent screen before the system VPN dialog (strings `consent_*`, `trust_*`).
+- Data: its own page, agreed to by a tap, before anything about the VPN (strings `data_*`).
+- VPN: a second page before the system VPN dialog (strings `consent_*`).
 - The in-app lock, and that the VPN can always be stopped or the app removed in
   Settings: `lock_disclosure` (Play wording in `src/play`).
 
 ### Data safety form
 Collected (all encrypted in transit, none sold, none used for ads):
 - **Personal info → Name, Phone number** — account management. Required.
-- **Web browsing → Web browsing history** — *domain names only*, logged by our
-  service provider NextDNS for the account owner's protection reports. App
-  functionality. (Provider = service provider, not "shared".)
+- **Web browsing → Web browsing history** — *domain names only*, processed and
+  kept 90 days by our service provider NextDNS so it can block. Never shown in the app or
+  the dashboard, to a parent or anyone else. App functionality. (Provider = service provider, not "shared".)
 - **Messages → Other in-app messages** — what people write to us in «تواصل معنا» and «تطوّع معنا», kept
   with their account so we can answer. App functionality. Optional.
 - **App info and performance → Crash logs** — only if the user chooses to send one
@@ -85,17 +100,23 @@ Collected (all encrypted in transit, none sold, none used for ads):
   list. App functionality.
 - Device name (as set in the phone's settings), model, manufacturer, Android version,
   battery-optimisation state, unfinished setup steps and days protected (sent when the app opens and with the heartbeat) → "Device or other IDs"/"App info" as Play's form words it.
-- **Data deletion:** users can request deletion in the app (Settings → حذف الحساب)
-  and at **https://www.weekaya.com/account/delete**. The user gives a reason, an
-  admin approves it from `/admin/reviews`, and everything is erased. Answer these
-  promptly: Play expects deletion requests to be honoured.
+- **Data deletion:** in the app (Settings → حذف الحساب) and at
+  **https://www.weekaya.com/account/delete**. No reason needed, no approval: it runs by
+  itself after 3 days (daily at `/api/cron/deletions`, or when a phone checks in) and can be
+  cancelled until then. Admins can do it sooner, not refuse it.
+
+### Monitoring apps
+Weekaya isn't declared with `isMonitoringTool`: it shows nobody which sites were opened, only
+whether protection runs and how many times it blocked. Adding a list of sites to any page
+would change that, and Play's monitoring rules exclude adults. Google may still see it
+differently because parents use it.
 
 ### Other forms
 - **Target audience:** 18+ (the app is for adults protecting themselves/their family).
   Not designed for children → stays out of the Families program.
 - **Ads:** No ads.
-- **App access:** give reviewers a test account (phone + password) with protection
-  *unlocked*.
+- **App access:** give reviewers a test account (phone + password, no code needed) with
+  protection *unlocked*. Instructions in English; the account must keep working from any country.
 - **Privacy policy URL:** https://www.weekaya.com/privacy
 
 ## 3. Server setup the app relies on

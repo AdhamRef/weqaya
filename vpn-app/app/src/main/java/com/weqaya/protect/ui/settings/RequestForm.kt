@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import android.icu.text.SimpleDateFormat
 import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.R
 import com.weqaya.protect.domain.model.ReviewDraft
@@ -62,6 +64,8 @@ import com.weqaya.protect.ui.theme.Ink200
 import com.weqaya.protect.ui.theme.Ink600
 import com.weqaya.protect.ui.theme.Ink700
 import com.weqaya.protect.ui.theme.Surface
+import java.util.Date
+import java.util.Locale
 
 /** What the person is asking for. The server knows only stop and delete. */
 enum class RequestType(val kind: ReviewKind, val title: Int, val body: Int, val keep: Int) {
@@ -94,7 +98,10 @@ private val DELETE_REASONS = listOf(
     Reason(OTHER, R.string.reason_other),
 )
 
-/** Why, in one tap and a few words if they like; then we answer. */
+/**
+ * Why, in one tap and a few words if they like; then we answer. Deleting the account
+ * needs no reason and no answer: Google Play doesn't allow standing in its way.
+ */
 @Composable
 fun RequestForm(
     type: RequestType,
@@ -108,11 +115,12 @@ fun RequestForm(
     var details by rememberSaveable { mutableStateOf("") }
     var uninstall by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf(false) }
-    val reasons = if (type.kind == ReviewKind.Delete) DELETE_REASONS else STOP_REASONS
+    val delete = type.kind == ReviewKind.Delete
+    val reasons = if (delete) DELETE_REASONS else STOP_REASONS
 
     SheetTitle(stringResource(type.title), stringResource(type.body))
 
-    Text(stringResource(R.string.request_why), style = MaterialTheme.typography.titleMedium, color = Brand800)
+    Text(stringResource(if (delete) R.string.request_why_optional else R.string.request_why), style = MaterialTheme.typography.titleMedium, color = Brand800)
     Spacer(Modifier.height(10.dp))
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         reasons.forEach { r ->
@@ -131,7 +139,7 @@ fun RequestForm(
         value = details,
         onValueChange = { details = it.take(MAX_DETAILS) },
         label = {
-            Text(stringResource(if (reason == OTHER) R.string.request_details_required else R.string.request_details))
+            Text(stringResource(if (reason == OTHER && !delete) R.string.request_details_required else R.string.request_details))
         },
         enabled = !busy,
         minLines = 3,
@@ -153,14 +161,14 @@ fun RequestForm(
     }
 
     Spacer(Modifier.height(16.dp))
-    val ready = reason != null && (reason != OTHER || details.trim().length >= 3)
+    val ready = delete || reason != null && (reason != OTHER || details.trim().length >= 3)
     GradientButton(
-        stringResource(R.string.request_send),
+        stringResource(if (delete) R.string.request_delete_send else R.string.request_send),
         {
             onSend(
                 ReviewDraft(
                     kind = type.kind,
-                    reason = reason ?: return@GradientButton,
+                    reason = reason.orEmpty(),
                     details = details.trim(),
                     wantsUninstall = uninstall || type != RequestType.Stop,
                     wantsHelp = help,
@@ -216,8 +224,18 @@ fun RequestNotice(
     val delete = request.kind == ReviewKind.Delete
     when (request.status) {
         ReviewStatus.Pending -> Notice(
-            title = stringResource(if (delete) R.string.pending_delete_title else R.string.pending_stop_title),
-            text = stringResource(if (delete) R.string.pending_delete_body else R.string.pending_stop_body),
+            title = when {
+                request.eraseAt != null -> stringResource(R.string.pending_delete_date, dayName(request.eraseAt))
+                delete -> stringResource(R.string.pending_delete_title)
+                else -> stringResource(R.string.pending_stop_title)
+            },
+            text = stringResource(
+                when {
+                    request.eraseAt != null -> R.string.pending_delete_auto
+                    delete -> R.string.pending_delete_body
+                    else -> R.string.pending_stop_body
+                },
+            ),
             icon = Icons.Rounded.HourglassTop,
             tone = NoticeTone.Next,
         ) {
@@ -258,6 +276,11 @@ fun RequestNotice(
         }
     }
 }
+
+/** «الأحد ٢٧ ديسمبر» */
+@Composable
+private fun dayName(at: Long): String =
+    remember(at) { SimpleDateFormat("EEEE d MMMM", Locale("ar", "EG")).format(Date(at)) }
 
 @Composable
 private fun Reply(text: String) {

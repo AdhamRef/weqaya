@@ -11,9 +11,6 @@ import { PARENTAL_CATEGORIES, type EditableSettings } from "@/lib/nextdns-settin
 import { APP_SERVICES } from "@/lib/nextdns";
 import type { DeviceCount, Series } from "@/lib/nextdns-analytics";
 import { nowMs, timeSince } from "@/lib/protection-status";
-import { counted } from "@/components/admin/words";
-import { loadHomeMarks } from "@/lib/home-checklist";
-import { cairoDay, weekDays } from "@/lib/protected-days";
 import { Notice, PageHeader, Panel, btn, num } from "@/components/app-ui/kit";
 import { ActivityChart } from "@/components/dashboard/charts";
 import {
@@ -30,7 +27,6 @@ import {
 import { MOOD, SafetyHero, heroBtn } from "@/components/dashboard/safety-hero";
 import { waitsLine } from "@/components/dashboard/blocks";
 import { CheckNow } from "@/components/dashboard/check-now";
-import { HomeChecklist } from "@/components/dashboard/home-checklist";
 import { WaitingLine } from "@/components/dashboard/waiting-line";
 import { StepList, checkSteps, setupSteps } from "@/components/dashboard/step-list";
 
@@ -52,7 +48,7 @@ export default async function ProfileDashboardPage({ params }: { params: Promise
 
   const db = getDb();
   const now = nowMs();
-  const [insights, counts, health, row, own, kept, homeMarks] = await Promise.all([
+  const [insights, counts, health, row, own] = await Promise.all([
     getProfileInsights(id, "30d").catch(() => null),
     getBlockedCounts(id).catch(() => null),
     getProfilesHealth([id]).then((r) => r[id] ?? null).catch(() => null),
@@ -62,10 +58,7 @@ export default async function ProfileDashboardPage({ params }: { params: Promise
           .catch(() => null)
       : null,
     db ? db.assessment.count({ where: { userId: user.id, nextDnsId: { not: null } } }).catch(() => 2) : 2,
-    db ? db.protectedDays.findMany({ where: isAdmin ? { nextDnsId: id } : { nextDnsId: id, userId: user.id } }).catch(() => []) : [],
-    loadHomeMarks(id).catch(() => null),
   ]);
-  const days = kept.find((d) => d.userId === row?.userId);
 
   const mine = row?.userId === user.id;
   const back = isAdmin && !mine ? ADMIN_BACK : own > 1 || isAdmin ? BACK : undefined;
@@ -152,15 +145,6 @@ export default async function ProfileDashboardPage({ params }: { params: Promise
           {hero.text}
         </SafetyHero>
 
-        {days && (
-          <Panel>
-            <p className="text-xl font-extrabold text-brand-800">أيام الحماية: {counted(days.total, DAYS)}</p>
-            <p className="mt-1 leading-7 text-ink-700">
-              عملت على الموبايل {weekLine(weekDays(days, cairoDay(now)))} في آخر ٧ أيام. لو توقفت، يقف العدّ ولا يضيع منه شيء.
-            </p>
-          </Panel>
-        )}
-
         {waiting && <WaitingLine text={waiting} href={settingsHref} />}
 
         {safety === "quiet" && (
@@ -189,9 +173,6 @@ export default async function ProfileDashboardPage({ params }: { params: Promise
           </div>
         )}
 
-        {/* The ticks are the owner's own word, so nobody else gets to set them. */}
-        {mine && <HomeChecklist nextDnsId={id} marks={homeMarks} guidesHref={installHref} />}
-
         <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
           {started && (
             <div className="min-w-0 space-y-5 sm:space-y-6">
@@ -212,7 +193,7 @@ export default async function ProfileDashboardPage({ params }: { params: Promise
             </Panel>
             <Panel title="الخصوصية">
               <p className="text-sm leading-7 text-ink-700">
-                لا نعرض هنا المواقع التي فُتحت. لكن خدمة الحجب تعالج أسماء المواقع لتعمل، وتحتفظ بسجل لها.{" "}
+                لا نعرض هنا المواقع التي فُتحت. لكن خدمة الحجب تعالج أسماء المواقع لتعمل، وتحتفظ بسجل لها ٩٠ يومًا.{" "}
                 <Link href="/privacy" className="font-bold text-brand-600 underline underline-offset-4 hover:text-brand-800">
                   سياسة الخصوصية
                 </Link>
@@ -229,9 +210,6 @@ export default async function ProfileDashboardPage({ params }: { params: Promise
     </>
   );
 }
-
-const DAYS = { one: "يوم واحد", two: "يومان", few: "أيام", many: "يومًا" };
-const weekLine = (n: number) => (n === 0 ? "صفر أيام" : n === 7 ? "كل يوم" : counted(n, { ...DAYS, one: "يومًا واحدًا", two: "يومين" }));
 
 const BACK = { href: "/dashboard", label: "حماياتي" };
 const ADMIN_BACK = { href: "/admin/profiles", label: "ملفات الحماية" };

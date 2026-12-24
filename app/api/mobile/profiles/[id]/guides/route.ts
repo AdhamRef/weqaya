@@ -12,6 +12,9 @@ import { getMobileUser, UNAUTHORIZED, NO_DB, apiError } from "@/lib/mobile-auth"
   from the phone. Built by the same `buildSetupGuides` as the web, so the two
   never drift.
 
+  `?phone=ar|en` is the language the person's phone is in. Unless they chose one for the
+  phones, those guides name its buttons in that language.
+
   Screenshot paths are made absolute here; the app has no idea where the site
   is hosted beyond its API base. `:id` is the NextDNS profile id, and ownership
   is checked against the account's own assessments.
@@ -35,8 +38,11 @@ export async function GET(req: Request, { params }: Params) {
     const answers = validateAnswers(row);
     if (!answers) return apiError("server_error", "تعذّر تحميل خطوات التركيب.", 500);
 
-    const origin = new URL(req.url).origin;
-    const guides = (await buildSetupGuides(answers)).map((g) => ({
+    const url = new URL(req.url);
+    const origin = url.origin;
+    const phone = url.searchParams.get("phone");
+    const languages = phone === "en" || phone === "ar" ? { android: phone, iphone: phone, ...answers.deviceLanguages } as const : answers.deviceLanguages;
+    const guides = (await buildSetupGuides({ ...answers, deviceLanguages: languages })).map((g) => ({
       ...g,
       steps: g.steps.map((s) => ({
         ...s,

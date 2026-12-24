@@ -7,7 +7,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,12 +40,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.R
@@ -56,10 +60,13 @@ import com.weqaya.protect.ui.components.NoticeTone
 import com.weqaya.protect.ui.components.QuietButton
 import com.weqaya.protect.ui.components.SegmentedProgress
 import com.weqaya.protect.ui.components.StepMarker
+import com.weqaya.protect.ui.components.TileShape
 import com.weqaya.protect.ui.components.WeqayaCard
 import com.weqaya.protect.ui.components.arabic
 import com.weqaya.protect.ui.theme.Brand800
 import com.weqaya.protect.ui.theme.Canvas
+import com.weqaya.protect.ui.theme.Gold400
+import com.weqaya.protect.ui.theme.Gold50
 import com.weqaya.protect.ui.theme.Gold800
 import com.weqaya.protect.ui.theme.Ink400
 import com.weqaya.protect.ui.theme.Ink600
@@ -83,10 +90,10 @@ data class SetupActions(
     val onClose: () -> Unit = {},
     /** From the closing page, back to whatever was skipped. */
     val onRestart: () -> Unit = {},
-    /** Guard only: the switch is grey, so show how to unlock it. */
+    /** Guard only: this phone won't let the switch be turned on. */
     val onGreyed: () -> Unit = {},
-    /** Guard only: the unlock option is missing until the switch is tapped once. */
-    val onTrySwitch: () -> Unit = {},
+    /** Stuck: write to us, with the step already named. */
+    val onHelp: (StepId) -> Unit = {},
 )
 
 /**
@@ -126,17 +133,8 @@ fun SetupFlowScreen(state: HomeUiState, flow: SetupFlow, actions: SetupActions, 
             }
         }
         AnimatedContent(
-            // Guard is up to four trips to Settings, and the admin sometimes two; each
-            // is its own page.
-            targetState = Triple(
-                flow.step,
-                when (flow.step) {
-                    StepId.Guard -> state.guardStep
-                    StepId.Admin -> GuardStep.AllowRestricted.takeIf { state.adminBlocked }
-                    else -> null
-                },
-                done,
-            ),
+            // The guard is two trips to Settings, each its own page.
+            targetState = Triple(flow.step, state.guardStep.takeIf { flow.step == StepId.Guard }, done),
             transitionSpec = {
                 (fadeIn(tween(240)) + slideInHorizontally(tween(240)) { -it / 8 }) togetherWith fadeOut(tween(120))
             },
@@ -161,8 +159,7 @@ private fun StepPage(
     actions: SetupActions,
     confirmAlwaysOn: Boolean,
 ) {
-    val adminBlocked = step == StepId.Admin && state.adminBlocked
-    val guide = guideFor(step, guardStep, state.vendor, adminBlocked)
+    val guide = guideFor(step, guardStep, state.vendor)
     // Settings no app can read back: ask, never assume.
     val ask = flow.opened && (step == StepId.Vendor || (step == StepId.AlwaysOn && confirmAlwaysOn))
 
@@ -171,7 +168,7 @@ private fun StepPage(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Gutter).padding(top = 14.dp, bottom = 20.dp),
         ) {
             if (step == StepId.Guard) {
-                GuardProgress(guardStep, state.guardRestricted)
+                GuardProgress(guardStep)
             } else if (step.essential) {
                 Text(stringResource(R.string.step_essential), style = MaterialTheme.typography.labelMedium, color = Gold800)
                 Spacer(Modifier.height(4.dp))
@@ -195,33 +192,38 @@ private fun StepPage(
                 Spacer(Modifier.height(14.dp))
             }
 
+            Text(stringResource(R.string.flow_you_see), style = MaterialTheme.typography.bodyMedium, color = Ink600)
+            Spacer(Modifier.height(8.dp))
             guide.picture()
-            Spacer(Modifier.height(18.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Spacer(Modifier.height(22.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 guide.taps.forEachIndexed { i, tap ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TapBadge(i + 1)
+                    Row(Modifier.semantics(mergeDescendants = true) {}) {
+                        TapBadge(i + 1, Modifier.padding(top = 1.dp))
                         Spacer(Modifier.width(12.dp))
-                        Text(
-                            stringResource(tap),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Brand800,
-                            modifier = Modifier.weight(1f),
-                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(tap.text), style = MaterialTheme.typography.titleMedium, color = Brand800)
+                            tap.name?.let {
+                                Spacer(Modifier.height(6.dp))
+                                PhoneChip(phoneName(it))
+                            }
+                        }
                     }
                 }
             }
-            guide.note?.let {
-                Spacer(Modifier.height(14.dp))
-                Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = Ink700)
+
+            guide.note?.let { note ->
+                Spacer(Modifier.height(18.dp))
+                val names = guide.noteNames.map { isolated(phoneName(it)) }.toTypedArray()
+                Text(stringResource(note, *names), style = MaterialTheme.typography.bodyMedium, color = Ink700)
             }
         }
 
         Column(Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(top = 8.dp, bottom = 10.dp)) {
             // What it sees and that it can't be undone: always on screen before the
             // tap that grants it, never below the fold.
-            // The first two trips only unlock the switch: nothing is granted there.
-            if (step == StepId.Guard && guardStep >= GuardStep.UsageAccess) {
+            if (step == StepId.Guard) {
                 Row(Modifier.padding(bottom = 10.dp)) {
                     Icon(Icons.Rounded.Lock, contentDescription = null, tint = Ink600, modifier = Modifier.padding(top = 2.dp).size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -230,21 +232,24 @@ private fun StepPage(
             }
             if (ask) {
                 GradientButton(stringResource(R.string.flow_confirm), actions.onConfirm)
-                QuietButton(stringResource(R.string.flow_reopen), actions.onOpen, Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    QuietButton(stringResource(R.string.flow_reopen), actions.onOpen, Modifier.weight(1f))
+                    QuietButton(stringResource(R.string.flow_help), { actions.onHelp(step) }, Modifier.weight(1f))
+                }
             } else {
                 GradientButton(stringResource(guide.button), actions.onOpen)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    when {
-                        step == StepId.Admin && flow.missed && state.canBeRestricted && !adminBlocked ->
-                            QuietButton(stringResource(R.string.admin_restricted), actions.onGreyed, Modifier.weight(1f))
-                        step == StepId.Guard && guardStep == GuardStep.AllowRestricted ->
-                            QuietButton(stringResource(R.string.guard_no_option), actions.onTrySwitch, Modifier.weight(1f))
-                        step == StepId.Guard && guardStep != GuardStep.TrySwitch && state.canBeRestricted ->
+                    // Tried once and still open: a person to ask, not the same page again.
+                    if (flow.missed) {
+                        if (step == StepId.Guard) {
                             QuietButton(stringResource(R.string.guard_greyed), actions.onGreyed, Modifier.weight(1f))
+                        } else {
+                            QuietButton(stringResource(R.string.flow_help), { actions.onHelp(step) }, Modifier.weight(1f))
+                        }
                     }
                     // Not offered up front on an essential step, only once it was tried: some
                     // phones can't do one, and nobody may be stuck on a page.
-                    if (!step.essential || flow.missed || adminBlocked) {
+                    if (!step.essential || flow.missed) {
                         QuietButton(
                             stringResource(if (step.essential) R.string.flow_later else R.string.flow_skip),
                             actions.onNext,
@@ -258,14 +263,23 @@ private fun StepPage(
     }
 }
 
+/** A button's name exactly as the phone writes it, so it can be matched by eye. */
+@Composable
+private fun PhoneChip(name: String) = Text(
+    name,
+    style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content),
+    color = Gold800,
+    modifier = Modifier
+        .clip(TileShape)
+        .background(Gold50)
+        .border(BorderStroke(1.5.dp, Gold400), TileShape)
+        .padding(horizontal = 14.dp, vertical = 8.dp),
+)
+
 /** The guard's own trips, as small ticks: how many are left matters most here. */
 @Composable
-private fun GuardProgress(step: GuardStep, restricted: Boolean) {
-    val parts = if (restricted) {
-        listOf(GuardStep.TrySwitch, GuardStep.AllowRestricted, GuardStep.UsageAccess, GuardStep.Overlay)
-    } else {
-        listOf(GuardStep.UsageAccess, GuardStep.Overlay)
-    }
+private fun GuardProgress(step: GuardStep) {
+    val parts = listOf(GuardStep.UsageAccess, GuardStep.Overlay)
     val at = parts.indexOf(step).coerceAtLeast(0)
     Row(
         Modifier.fillMaxWidth().padding(bottom = 10.dp),
@@ -305,7 +319,7 @@ private fun Finish(state: HomeUiState, actions: SetupActions) {
     val results = buildList {
         if (BuildConfig.HARD_LOCK) {
             add(R.string.result_no_delete to state.adminActive)
-            add(R.string.result_no_stop to state.guardEnabled)
+            if (state.guardOffered) add(R.string.result_no_stop to state.guardEnabled)
         }
         add(R.string.result_stays to stays)
     }

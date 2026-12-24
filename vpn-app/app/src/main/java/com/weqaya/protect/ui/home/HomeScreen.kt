@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -90,7 +91,8 @@ data class HomeActions(
 fun HomeScreen(
     onOpenFaq: () -> Unit,
     onOpenDevices: () -> Unit,
-    onOpenContact: () -> Unit,
+    /** With the message already started, or null. */
+    onOpenContact: (String?) -> Unit,
     onOpenVolunteer: (String?) -> Unit,
     /** The walk-through is open: it has its own buttons at the bottom. */
     onFlow: (Boolean) -> Unit,
@@ -182,20 +184,22 @@ fun HomeScreen(
         onDispose { onFlow(false) }
     }
     state.flow?.let { flow ->
-        SetupFlowScreen(
-            state,
-            flow,
-            SetupActions(
-                onOpen = { viewModel.openStep(context) },
-                onConfirm = viewModel::confirmStep,
-                onNext = viewModel::nextStep,
-                onClose = viewModel::closeFlow,
-                onRestart = { viewModel.startFlow() },
-                onGreyed = viewModel::reportGreyed,
-                onTrySwitch = { viewModel.openUsageAccess(context) },
-            ),
-            confirmAlwaysOn = !viewModel.alwaysOnReadable,
-        )
+        CompositionLocalProvider(LocalPhoneLabels provides remember { PhoneLabels.of(context) }) {
+            SetupFlowScreen(
+                state,
+                flow,
+                SetupActions(
+                    onOpen = { viewModel.openStep(context) },
+                    onConfirm = viewModel::confirmStep,
+                    onNext = viewModel::nextStep,
+                    onClose = viewModel::closeFlow,
+                    onRestart = { viewModel.startFlow() },
+                    onGreyed = viewModel::reportGreyed,
+                    onHelp = { onOpenContact(context.getString(R.string.flow_help_draft, context.getString(it.title))) },
+                ),
+                confirmAlwaysOn = !viewModel.alwaysOnReadable,
+            )
+        }
         return
     }
 
@@ -214,7 +218,7 @@ fun HomeScreen(
                 viewModel.guard.allowSetupScreens(Guard.SetupScreen.Vpn)
                 runCatching { context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
             },
-            onContact = onOpenContact,
+            onContact = { onOpenContact(null) },
             onVolunteer = onOpenVolunteer,
             onDevices = onOpenDevices,
             onHelp = onOpenFaq,
@@ -226,6 +230,7 @@ fun HomeScreen(
         AppSheet(onDismiss = { consent = null }) {
             ConsentContent(
                 locks = state.locked,
+                onDecline = { consent = null },
                 onContinue = {
                     consent = null
                     launchConsent(intent)
@@ -299,7 +304,6 @@ fun HomeContent(state: HomeUiState, actions: HomeActions) {
                     ) { SecondaryButton(stringResource(R.string.home_unlocked_action), actions.onRelock) }
                 }
                 StrengthCard(state, actions.onStep)
-                state.days?.let { DaysCard(it, running = true) }
                 Row(
                     Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -320,12 +324,11 @@ fun HomeContent(state: HomeUiState, actions: HomeActions) {
                     )
                 }
                 // Asked for only once the app has done something worth helping or sharing.
-                VolunteerCard(actions.onVolunteer)
                 ShareCard()
+                VolunteerCard(actions.onVolunteer)
             } else {
                 // Before the tap that opens Android's VPN warning, the only useful
                 // thing to say is why it's safe. Everything else can wait.
-                state.days?.let { DaysCard(it, running = false) }
                 TrustCard()
                 if (state.locked && state.hasProfile) Notice(stringResource(R.string.lock_disclosure), Icons.Rounded.Lock)
                 WeqayaCard(padding = 0.dp) {

@@ -1,6 +1,6 @@
 /**
  * Erasing an account. Deletion is asked for in the app or on the web
- * (app/account/delete), and runs when an admin approves it (lib/reviews.ts).
+ * (app/account/delete), and runs by itself three days later (lib/reviews.ts).
  */
 
 import type { PrismaClient } from "@prisma/client";
@@ -35,6 +35,12 @@ export async function eraseAccount(db: PrismaClient, userId: string): Promise<bo
   }
 
   const assessmentIds = assessments.map((a) => a.id);
+  // Help requests and offers from the website carry only a phone number, so they go by it.
+  const phone = (await db.user.findUnique({ where: { id: userId }, select: { phone: true } }))?.phone;
+  if (phone) {
+    await db.guidedRequest.deleteMany({ where: { phone } });
+    await db.volunteer.deleteMany({ where: { phone } });
+  }
   await db.guidedRequest.deleteMany({ where: { assessmentId: { in: assessmentIds } } });
   await db.allowlistRequest.deleteMany({ where: { nextDnsId: { in: profileIds } } });
   await db.blockLock.deleteMany({ where: { nextDnsId: { in: profileIds } } });

@@ -126,7 +126,7 @@ class WatchdogWorker @AssistedInject constructor(
      */
     private suspend fun remindSetup() {
         if (!BuildConfig.HARD_LOCK || !store.lockedNow() || store.protectionSince.first() == null) return
-        if (guard.isAdminActive() && (guard.isGuardEnabled() || !guard.guardPossible)) return
+        if (guard.isAdminActive() && (guard.isGuardEnabled() || !guard.guardOffered())) return
         val now = System.currentTimeMillis()
         if (!setupReminderDue(store.setupRemindedAt(), now, Calendar.getInstance().get(Calendar.HOUR_OF_DAY))) {
             if (store.setupRemindedAt() == null) store.setSetupRemindedAt(now)

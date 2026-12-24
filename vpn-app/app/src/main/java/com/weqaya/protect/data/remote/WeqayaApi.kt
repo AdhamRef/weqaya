@@ -160,14 +160,6 @@ data class SaveSettingsRequest(
 @Serializable
 data class GuidesResponse(val guides: List<SetupGuide> = emptyList())
 
-/** Device key to "done" or "absent"; nothing said yet has no entry. */
-@Serializable
-data class HomeMarksResponse(val marks: Map<String, String> = emptyMap())
-
-/** [mark]: "done", "absent", or "none" to take it back (a null is never sent: `explicitNulls` is off). */
-@Serializable
-data class HomeMarkBody(val device: String, val mark: String)
-
 @Serializable
 data class ReviewDto(
     val id: String,
@@ -177,6 +169,7 @@ data class ReviewDto(
     val reply: String = "",
     val allowUninstall: Boolean = false,
     val delivered: Boolean = false,
+    val eraseAtMs: Long? = null,
 )
 
 @Serializable
@@ -192,6 +185,8 @@ data class ReviewActionRequest(
     val details: String? = null,
     val wantsUninstall: Boolean = false,
     val wantsHelp: Boolean = false,
+    /** Tells the server this version shows the date, so a deletion may run by itself. */
+    val auto: Boolean = false,
     val id: String? = null,
     val answeredAtMs: Long? = null,
 )
@@ -257,13 +252,7 @@ interface WeqayaApi {
     suspend fun lockBlocks(@Path("id") id: String, @Body body: LocksBody): Response<LocksResponse>
 
     @GET("api/mobile/profiles/{id}/guides")
-    suspend fun guides(@Path("id") id: String): Response<GuidesResponse>
-
-    @GET("api/mobile/profiles/{id}/home-devices")
-    suspend fun homeMarks(@Path("id") id: String): Response<HomeMarksResponse>
-
-    @POST("api/mobile/profiles/{id}/home-devices")
-    suspend fun markHomeDevice(@Path("id") id: String, @Body body: HomeMarkBody): Response<HomeMarksResponse>
+    suspend fun guides(@Path("id") id: String, @Query("phone") phone: String): Response<GuidesResponse>
 
     @POST("api/mobile/device")
     suspend fun device(@Body body: DeviceRequest): Response<Unit>

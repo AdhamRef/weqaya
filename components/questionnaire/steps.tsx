@@ -5,7 +5,7 @@ import { Ban, ChevronDown, Lock, Plus, X } from "lucide-react";
 import { btn, field } from "@/components/app-ui/kit";
 import { ChoiceRow, GroupTitle, SwitchList, SwitchRow } from "@/components/questionnaire/parts";
 import { Icon } from "@/components/icon";
-import { ALWAYS_BLOCKED_APPS, CHOOSABLE_APPS, appLabels } from "@/lib/nextdns";
+import { ALWAYS_BLOCKED_APPS, APP_SERVICES, CHOOSABLE_APPS, isAlwaysBlockedApp } from "@/lib/nextdns";
 import { ROUTER_PROFILE_LIST } from "@/lib/routers";
 import {
   DEVICE_LANGUAGE_LABELS,
@@ -58,15 +58,23 @@ export function AppsStep({
   return (
     <div className="space-y-10">
       <section>
-        <div className="mb-5 flex items-start gap-3 rounded-2xl bg-mint-50 px-4 py-3.5 text-mint-700">
-          <Lock className="mt-0.5 size-5 shrink-0" />
-          <div className="min-w-0">
-            <p className="font-bold">محجوبة دائمًا، لأنها تعرض محتوى إباحيًا</p>
-            <p className="mt-1 text-sm leading-6 text-ink-700">
-              <bdi dir="ltr" className="font-latin">{appLabels(ALWAYS_BLOCKED_APPS).join(" · ")}</bdi> ومواقع مشابهة.
-            </p>
-          </div>
-        </div>
+        <h2 className="font-extrabold text-brand-800">محجوبة دائمًا</h2>
+        <p className="mt-0.5 text-sm leading-6 text-ink-600">تعرض محتوى إباحيًا، فهي مقفولة للجميع، ومعها مواقع مشابهة.</p>
+        <ul className="mb-7 mt-3 grid grid-cols-4 gap-2 sm:gap-3">
+          {APP_SERVICES.filter((a) => isAlwaysBlockedApp(a.id)).map((app) => (
+            <li key={app.id} className="flex min-w-0 flex-col items-center gap-2 rounded-2xl border-2 border-mint-200 bg-mint-50 px-1 pb-3 pt-4">
+              <span className="relative">
+                <AppLogo src={app.img} />
+                <span className="absolute -bottom-1.5 -inset-e-1.5 flex size-5.5 items-center justify-center rounded-full bg-white text-mint-700">
+                  <Lock className="size-3.5" strokeWidth={2.75} />
+                </span>
+              </span>
+              <span className="block w-full truncate text-center font-latin text-xs font-semibold text-brand-800 sm:text-sm">{app.label}</span>
+              <span className="text-xs font-bold text-mint-700">مقفول</span>
+            </li>
+          ))}
+        </ul>
+        <h2 className="mb-3 font-extrabold text-brand-800">اختر ما تحجبه أيضًا</h2>
         {covered.length > 0 && (
           <p className="mb-4 rounded-2xl bg-brand-50 px-4 py-3 text-sm font-semibold leading-6 text-brand-700">
             بعض التطبيقات محجوبة بالفعل ضمن اختيارك في «ما نحجبه».
@@ -89,8 +97,7 @@ export function AppsStep({
                 )}
               >
                 <span className="relative">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={app.img} alt="" width={36} height={36} loading="lazy" className={cn("size-9 rounded-lg object-contain", blocked && "opacity-60")} />
+                  <AppLogo src={app.img} dim={blocked} />
                   {blocked && (
                     <span className="absolute -bottom-1.5 -inset-e-1.5 flex size-5.5 items-center justify-center rounded-full bg-white text-red-600">
                       <Ban className="size-4.5" strokeWidth={2.75} />
@@ -133,6 +140,15 @@ export function AppsStep({
 
       <SiteList list={denylist} onChange={onDenylist} />
     </div>
+  );
+}
+
+/** The app's real logo. The name is beside it, so a missing one leaves nothing broken behind. */
+/** No logo to be had: the name alone, like in the app. */
+function AppLogo({ src, dim }: { src: string; dim?: boolean }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt="" width={40} height={40} loading="lazy" onError={(e) => (e.currentTarget.hidden = true)} className={cn("size-10 rounded-xl object-contain", dim && "opacity-60")} />
   );
 }
 

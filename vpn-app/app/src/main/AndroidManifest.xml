@@ -66,6 +66,8 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
         </intent>
+        <!-- Only to read the names of its buttons, so our guides use the phone's own words. -->
+        <package android:name="com.android.settings" />
     </queries>
 
     <!--

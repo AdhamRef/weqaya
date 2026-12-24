@@ -78,14 +78,14 @@ export default async function AccountPage() {
           <Notice
             tone="wait"
             icon={Trash2}
-            title="طلب حذف حسابك قيد المراجعة"
+            title="وصلنا طلب حذف حسابك"
             action={
               <Link href="/account/delete" className={btn("outline")}>
                 افتح الطلب
               </Link>
             }
           >
-            حسابك وحمايتك كما هما حتى نرد عليك.
+            حسابك وحمايتك كما هما حتى موعد الحذف. افتح الطلب لترى الموعد أو لتلغيه.
           </Notice>
         )}
 
@@ -132,7 +132,7 @@ export default async function AccountPage() {
             </li>
             <li>
               <Link href="/account/delete" className={ROW}>
-                <RowBody icon={Trash2} title="حذف الحساب" text="طلب نراجعه بأنفسنا قبل الحذف" />
+                <RowBody icon={Trash2} title="حذف الحساب" text="يتم وحده بعد ٣ أيام من طلبك" />
               </Link>
             </li>
           </ul>

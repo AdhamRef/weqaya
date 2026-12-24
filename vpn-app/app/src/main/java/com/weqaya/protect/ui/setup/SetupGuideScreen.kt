@@ -107,8 +107,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weqaya.protect.R
-import com.weqaya.protect.domain.model.HomeDevice
-import com.weqaya.protect.domain.model.HomeMark
 import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.model.SetupStep
 import com.weqaya.protect.ui.components.CardShape
@@ -175,7 +173,6 @@ fun SetupGuideScreen(
         onNext = viewModel::next,
         onPrev = { if (!viewModel.previous()) viewModel.close() },
         onZoom = { zoom = it },
-        onMark = viewModel::mark,
     )
 
     zoom?.let { url -> ZoomDialog(url = url, onDismiss = { zoom = null }) }
@@ -190,7 +187,6 @@ fun SetupGuideContent(
     onNext: () -> Unit = {},
     onPrev: () -> Unit = {},
     onZoom: (String) -> Unit = {},
-    onMark: (HomeDevice, HomeMark?) -> Unit = { _, _ -> },
 ) {
     Column(Modifier.fillMaxSize().background(Canvas)) {
         val guide = state.current
@@ -215,7 +211,7 @@ fun SetupGuideContent(
                     action = stringResource(R.string.action_retry),
                     onAction = onRetry,
                 )
-                open == null -> DeviceList(state, onOpen = onOpen, onMark = onMark, onRetry = onRetry)
+                open == null -> DeviceList(state, onOpen = onOpen)
                 else -> state.guides.getOrNull(open)?.let { g ->
                     Wizard(guide = g, stepIndex = state.step, onNext = onNext, onPrev = onPrev, onZoom = onZoom)
                 }
@@ -230,8 +226,6 @@ fun SetupGuideContent(
 private fun DeviceList(
     state: SetupGuideUiState,
     onOpen: (Int) -> Unit,
-    onMark: (HomeDevice, HomeMark?) -> Unit,
-    onRetry: () -> Unit,
 ) {
     val context = LocalContext.current
     val guides = state.guides
@@ -247,9 +241,6 @@ private fun DeviceList(
             .padding(horizontal = Gutter)
             .padding(top = 10.dp, bottom = 28.dp),
     ) {
-        HomeChecklist(state, onOpen = onOpen, onMark = onMark, onRetry = onRetry)
-
-        Spacer(Modifier.height(26.dp))
         SectionTitle(stringResource(if (picked.isEmpty()) R.string.setup_all_devices else R.string.setup_your_devices))
         DeviceGroup(first, onOpen)
 

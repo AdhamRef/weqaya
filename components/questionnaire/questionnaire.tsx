@@ -52,6 +52,12 @@ const DEVICE_META = Object.fromEntries(question("devices").options.map((o) => [o
 
 const toggled = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
+/** The phone they hold is most likely the kind they'll set up. They can still change it. */
+function guessLanguage(d: Device): DeviceLanguage {
+  const phone = d === "android" || d === "iphone";
+  return phone && typeof navigator !== "undefined" && navigator.language.startsWith("en") ? "en" : "ar";
+}
+
 export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -73,7 +79,7 @@ export function Questionnaire({ signedIn = false }: { signedIn?: boolean }) {
   const langDevices = devices.filter((d) => !NO_LANGUAGE_DEVICES.includes(d));
   const hasWindows = devices.includes("windows");
   const hasRouter = devices.includes("router");
-  const langOf = (d: Device): DeviceLanguage => langs[d] ?? "ar";
+  const langOf = (d: Device): DeviceLanguage => langs[d] ?? guessLanguage(d);
 
   const showApps = needsNextDns(block);
   const showDetails = langDevices.length > 0 || hasWindows || hasRouter;

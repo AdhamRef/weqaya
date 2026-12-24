@@ -167,7 +167,7 @@
     <!-- ── About ── -->
     <string name="about_body">وقاية يحجب المحتوى الإباحي والضار على موبايلك وأجهزة بيتك، مجانًا.</string>
     <string name="about_how_title">خصوصيتك</string>
-    <string name="about_how_body">إنترنتك لا يمر من عندنا. أسماء المواقع تُسجَّل لدى مزوّد الحجب لتظهر لصاحب الحساب في التقارير، ولا نبيعها ولا نعطيها لأي معلن.</string>
+    <string name="about_how_body">إنترنتك لا يمر من عندنا. أسماء المواقع تذهب إلى NextDNS، مزوّد الحجب، ليعرف ما يحجبه، ويحتفظ بها ٩٠ يومًا. لا نعرضها في التطبيق ولا الموقع، ولا نبيعها ولا نعطيها لأي معلن.</string>
     <string name="about_website">زيارة weekaya.com</string>
 
     <!-- ── FAQ ── -->
@@ -178,7 +178,7 @@
     <string name="faq_q3">توقفت الحماية. ماذا أفعل؟</string>
     <string name="faq_a3">افتح التطبيق واضغط «شغّل الحماية»، ثم أكمل خطوات «ثبّت حمايتك».</string>
     <string name="faq_q4">ماذا يُسجَّل من تصفّحي؟</string>
-    <string name="faq_a4">إنترنتك لا يمر من عندنا. تُسجَّل أسماء المواقع فقط (لا محتواها) لدى مزوّد الحماية، لتظهر لصاحب الحساب في تقارير الحماية.</string>
+    <string name="faq_a4">تذهب أسماء المواقع فقط (لا محتواها) إلى NextDNS، مزوّد الحجب، ليعرف ما يحجبه، ويحتفظ بها ٩٠ يومًا. لا نعرضها في التطبيق ولا الموقع، حتى لولي الأمر. ما نعرضه هو عدد مرات الحجب، وهل الحماية تعمل.</string>
     <string name="faq_q5">هل يبطئ موبايلي أو يستهلك البطارية؟</string>
     <string name="faq_a5">لا. أثره ضئيل جدًا.</string>
 
@@ -234,7 +234,7 @@
 
     <!-- ── Tamper resistance: the guard, the admin, the block screen ── -->
     <string name="admin_label">منع حذف Weekaya</string>
-    <string name="admin_explanation">يمنع حذف Weekaya في لحظة ضعف، ويطفئ الشاشة لو فُتحت صفحة إلغائه. لحذفه لاحقًا، اطلب ذلك من إعدادات التطبيق.</string>
+    <string name="admin_explanation">يمنع حذف Weekaya في لحظة ضعف، ويطفئ الشاشة عند محاولة إلغائه. لحذفه لاحقًا، اطلب ذلك من إعدادات التطبيق.</string>
     <string name="admin_disable_warning">لحذف التطبيق أو إيقاف الحماية، اطلب ذلك من الإعدادات داخل التطبيق.</string>
 
     <string name="block_title">هذه الصفحة مقفلة</string>
@@ -268,9 +268,7 @@
     <string name="step_always_on">اجعلها تعمل دائمًا</string>
     <string name="step_always_on_sub">تعود الحماية وحدها لو توقفت.</string>
 
-    <!-- The guard's guided setup. Order matters on Android 13+: the greyed-out
-         switch must be tapped once before "Allow restricted settings" appears. -->
-    <string name="guard_greyed">المفتاح رمادي؟</string>
+    <string name="guard_greyed">المفتاح رمادي</string>
 
     <string name="home_unlocked_title">الحماية غير مقفلة</string>
     <string name="home_unlocked_body">يمكن إيقافها بضغطة. اقفلها لتبقى ثابتة.</string>
@@ -306,10 +304,12 @@
 
     <!-- ── Share: a gentle, faith-rooted invitation to pass the protection on ── -->
     <string name="volunteer_title">تطوّع معنا</string>
-    <string name="volunteer_headline">بيوت كثيرة تنتظر من يعينها</string>
-    <string name="volunteer_body">وقاية مجانية للجميع، وتكبر بأيدي من يساعد فيها. ساعة من وقتك قد تعين أبًا على حماية أولاده.</string>
-    <string name="volunteer_hadith">«وَاللَّهُ فِي عَوْنِ الْعَبْدِ مَا كَانَ الْعَبْدُ فِي عَوْنِ أَخِيهِ»</string>
-    <string name="volunteer_hadith_ref">رواه مسلم</string>
+    <string name="volunteer_headline">الليلة، هناك من يقاوم وحده</string>
+    <string name="volunteer_body">شاب يريد أن يترك الإباحية ولا يعرف من أين يبدأ. وأم تخاف على ابنها ولا تعرف كيف تحميه.</string>
+    <string name="volunteer_hour">ساعة منك قد تكون بداية طريقهما.</string>
+    <string name="volunteer_ayah">﴿ وَمَنْ أَحْيَاهَا فَكَأَنَّمَا أَحْيَا النَّاسَ جَمِيعًا ﴾</string>
+    <string name="volunteer_ayah_ref">سورة المائدة، الآية ٣٢</string>
+    <string name="volunteer_hand">مد يدك بما تستطيع</string>
     <string name="volunteer_action">أريد أن أتطوع</string>
     <string name="volunteer_subtitle">بدون مقابل مادي، نحتسبه عند الله.</string>
     <string name="volunteer_ways">كيف تحب أن تساعد؟</string>
@@ -363,7 +363,7 @@
     <string name="action_back">رجوع</string>
     <string name="action_close">إغلاق</string>
     <!-- ── Added with the 2.0 design ── -->
-    <string name="trust_names_only">أسماء المواقع فقط، لا محتواها، تُسجَّل لدى مزوّد الحجب، ويراها صاحب الحساب في التقارير.</string>
+    <string name="trust_names_only">تذهب أسماء المواقع فقط، لا محتواها، إلى مزوّد الحجب NextDNS. ولا نعرضها لأحد، حتى لولي الأمر.</string>
     <string name="trust_no_selling">لا نبيع بياناتك ولا نشاركها مع أي معلن.</string>
     <string name="brand_wordmark">وقاية</string>
     <string name="q_apps_skip">تخطَّ، لا أريد حجب غيرها</string>
@@ -518,15 +518,22 @@
     <!-- The walk-through that keeps protection on (SetupFlow, StepGuides). -->
     <string name="dns_ours_title">موبايلك يعمل بحماية أخرى من حسابك</string>
     <string name="dns_ours_body">إعداد «DNS الخاص» مضبوط على حماية «%1$s». ما تغيّره هنا لن يظهر حتى تختار «تلقائي» من ذلك الإعداد.</string>
-    <string name="guard_no_option">لا أجد الخيار</string>
     <string name="strength_start">ابدأ التثبيت</string>
     <string name="strength_continue">كمّل التثبيت</string>
     <string name="flow_count">%1$s من %2$s</string>
-    <string name="flow_missed">لم يكتمل بعد. افتح الإعداد مرة أخرى واضغط الأماكن المحدّدة بالأصفر.</string>
+    <string name="flow_missed">لا بأس، لم يكتمل بعد. افتح الصفحة مرة أخرى واضغط المربعات الصفراء بالترتيب.</string>
+    <string name="flow_you_see">ستُفتح لك صفحة تشبه هذه. اضغط المربعات الصفراء بالترتيب، وأسماؤها هنا كما في موبايلك.</string>
+    <string name="flow_help">ساعدوني</string>
+    <string name="flow_help_draft">أحتاج مساعدة في خطوة «%1$s». ما أراه على الشاشة: </string>
+    <string name="tap_enter">ادخل هنا</string>
+    <string name="tap_then_enter">ثم ادخل هنا</string>
+    <string name="tap_switch_named">شغّل هذا المفتاح</string>
+    <string name="notif_admin_title">أُلغي قفل حذف التطبيق</string>
+    <string name="notif_admin_text">يمكن الآن حذف Weekaya في لحظة ضعف. افتح التطبيق وأعد القفل.</string>
     <string name="flow_confirm">نعم، شغّلته</string>
-    <string name="flow_reopen">ليس بعد، افتح الإعداد</string>
+    <string name="flow_reopen">ليس بعد</string>
     <string name="flow_skip">تخطّي الآن</string>
-    <string name="flow_done">تم</string>
+    <string name="flow_done">تم، أحسنت</string>
     <string name="finish_title">حمايتك ثابتة الآن</string>
     <string name="finish_partial_title">باقي خطوات لم تكتمل</string>
     <string name="finish_partial_body">يمكنك إكمال الباقي في أي وقت من الصفحة الرئيسية.</string>
@@ -535,68 +542,30 @@
     <string name="result_no_delete">لا يُحذف التطبيق بسهولة</string>
     <string name="result_no_stop">لا تتوقف من الإعدادات</string>
     <string name="guard_part">حارس الحماية: الجزء %1$s من %2$s</string>
-    <string name="guard_try_title">اضغط المفتاح الرمادي</string>
-    <string name="guard_try_why">لن يعمل من أول مرة، وهذا طبيعي. الضغطة تُظهر لك خيار فتحه.</string>
-    <string name="guard_allow_title">افتح القفل</string>
-    <string name="guard_allow_why">أندرويد يقفل هذا الإعداد لأي تطبيق من خارج المتجر. افتحه مرة واحدة فقط.</string>
     <string name="guard_usage_title">شغّل المفتاح الأول</string>
     <string name="guard_usage_why">ليعرف الحارس متى تُفتح صفحة إيقاف الحماية.</string>
     <string name="guard_overlay_title">شغّل المفتاح الأخير</string>
     <string name="guard_overlay_why">ليغطّي الحارس صفحة إيقاف الحماية.</string>
     <string name="vendor_title_samsung">أبعد Weekaya عن وضع السكون</string>
     <string name="vendor_why_samsung">موبايلات Samsung توقف التطبيقات التي لا تفتحها كثيرًا.</string>
-    <string name="vendor_note">الأسماء قد تختلف قليلًا في موبايلك. لو فتحت لك «معلومات التطبيق»، ادخل «البطارية» واختر «بلا قيود».</string>
-    <string name="always_on_lockdown">مهم: اترك «حظر الاتصالات بدون VPN» مغلقًا، وإلا توقف الإنترنت.</string>
-    <string name="tap_battery">اضغط «سماح»</string>
-    <string name="tap_admin">انزل لآخر الصفحة واضغط «تفعيل»</string>
-    <string name="tap_samsung_1">ادخل «حدود الاستخدام في الخلفية»</string>
-    <string name="tap_samsung_2">افتح قائمة التطبيقات التي لا تنام أبدًا</string>
+    <string name="vendor_note">الأسماء قد تختلف قليلًا في موبايلك. لو فُتحت لك صفحة التطبيق نفسه، ادخل «%1$s» واختر «%2$s».</string>
+    <string name="always_on_lockdown">مهم: اترك «%1$s» مغلقًا، وإلا توقف الإنترنت.</string>
+    <string name="tap_battery">ستظهر رسالة. اضغط هذا الزر</string>
+    <string name="tap_admin">انزل لآخر الصفحة، ثم اضغط هذا الزر</string>
     <string name="tap_samsung_3">اضغط + وأضف Weekaya</string>
     <string name="tap_huawei_1">أغلق المفتاح بجانب Weekaya</string>
-    <string name="tap_huawei_2">اترك المفاتيح الثلاثة مفتوحة واضغط «موافق»</string>
+    <string name="tap_huawei_2">اترك المفاتيح الثلاثة مفتوحة، ثم اضغط</string>
     <string name="tap_always_1">اضغط ⚙ بجانب Weekaya</string>
-    <string name="tap_always_2">شغّل «VPN دائم التشغيل»</string>
-    <string name="tap_try_1">اضغط المفتاح بجانب Weekaya</string>
-    <string name="tap_try_2">ستظهر رسالة. اضغط «حسنًا» وارجع هنا</string>
-    <string name="tap_allow_1">اضغط النقاط الثلاث ⋮ أعلى الصفحة</string>
-    <string name="tap_allow_2">اختر «السماح بالإعدادات المقيّدة»</string>
-    <string name="tap_pick_app">لو ظهرت قائمة، اختر Weekaya</string>
-    <string name="tap_switch_on">شغّل المفتاح، ثم ارجع هنا</string>
-    <string name="open_battery">افتح رسالة السماح</string>
-    <string name="open_admin">افتح صفحة التفعيل</string>
-    <string name="open_vendor">افتح الإعداد</string>
-    <string name="open_always_on">افتح إعدادات VPN</string>
-    <string name="open_usage">افتح الإعداد</string>
-    <string name="open_app_info">افتح معلومات التطبيق</string>
-    <string name="open_overlay">افتح الإعداد</string>
-    <string name="mock_battery_title">السماح بالعمل في الخلفية دائمًا؟</string>
-    <string name="mock_battery_body">سيعمل Weekaya في الخلفية.</string>
-    <string name="mock_allow">سماح</string>
-    <string name="mock_deny">رفض</string>
-    <string name="mock_ok">حسنًا</string>
-    <string name="mock_activate">تفعيل</string>
-    <string name="mock_admin_title">تفعيل مشرف الجهاز</string>
-    <string name="mock_battery">البطارية</string>
-    <string name="mock_samsung_limits">حدود الاستخدام في الخلفية</string>
-    <string name="mock_samsung_never">تطبيقات لا تنام أبدًا</string>
-    <string name="mock_huawei">تشغيل التطبيقات</string>
-    <string name="mock_huawei_manual">إدارة يدوية</string>
-    <string name="mock_huawei_three">تشغيل تلقائي · تشغيل ثانوي · تشغيل في الخلفية</string>
-    <string name="mock_autostart">التشغيل التلقائي</string>
-    <string name="mock_vpn">VPN</string>
-    <string name="mock_always_on">VPN دائم التشغيل</string>
-    <string name="mock_lockdown">حظر الاتصالات بدون VPN</string>
-    <string name="mock_usage">الوصول إلى بيانات الاستخدام</string>
-    <string name="mock_usage_switch">السماح بالوصول إلى بيانات الاستخدام</string>
-    <string name="mock_restricted">إعداد مقيّد</string>
-    <string name="mock_app_info">معلومات التطبيق</string>
-    <string name="mock_allow_restricted">السماح بالإعدادات المقيّدة</string>
-    <string name="mock_overlay">الظهور فوق التطبيقات</string>
-    <string name="mock_overlay_switch">السماح بالظهور فوق التطبيقات</string>
+    <string name="tap_pick_app">لو ظهرت قائمة، ابحث عن Weekaya واضغطه</string>
+    <string name="open_battery">افتح الرسالة</string>
+    <string name="open_admin">افتح الصفحة</string>
+    <string name="open_vendor">افتح الصفحة</string>
+    <string name="open_always_on">افتح الصفحة</string>
+    <string name="open_usage">افتح الصفحة</string>
+    <string name="open_overlay">افتح الصفحة</string>
     <string name="finish_partial_action">كمّل الباقي</string>
-    <string name="admin_way_out">لحذفه لاحقًا: اطلب ذلك من الإعدادات داخل التطبيق، ونرد عليك.</string>
+    <string name="admin_way_out">كلام الصفحة رسمي، فلا تقلق: هذا الإذن لا يرى صورك ولا رسائلك. ولحذف التطبيق لاحقًا، اطلب ذلك من إعداداته.</string>
     <string name="tap_autostart">ابحث عن Weekaya وشغّل المفتاح بجانبه</string>
-    <string name="mock_agree">موافق</string>
     <string name="home_status_bypassed">الحجب لا يعمل الآن</string>
     <string name="home_status_other">حماية أخرى تعمل الآن</string>
     <string name="home_hint_other">موبايلك لا يتبع ما حجبته هنا. الحل بالأسفل.</string>
@@ -609,8 +578,8 @@
     <string name="request_stop_body">نقرأ طلبك بأنفسنا ونرد عليك. تبقى الحماية تعمل حتى نوافق.</string>
     <string name="request_uninstall_title">طلب حذف التطبيق</string>
     <string name="request_uninstall_body">الحماية متوقفة، لكن حذف التطبيق ما زال مقفلًا. نقرأ طلبك بأنفسنا ونرد عليك.</string>
-    <string name="request_delete_title">طلب حذف الحساب</string>
-    <string name="request_delete_body">بعد موافقتنا يُحذف حسابك وإعداداتك وأجهزتك نهائيًا، وتتوقف الحماية، ويمكنك حذف التطبيق.</string>
+    <string name="request_delete_title">حذف الحساب</string>
+    <string name="request_delete_body">يُحذف حسابك وإعداداتك وأجهزتك نهائيًا بعد ٣ أيام، بدون انتظار موافقة منا. تتوقف الحماية وقتها، ويمكنك حذف التطبيق. تقدر تلغي الطلب خلال الأيام الثلاثة.</string>
     <string name="request_why">ما السبب؟</string>
     <string name="reason_blocked">تطبيق أو موقع أحتاجه محجوب</string>
     <string name="reason_blocked_tip">قد نحلّها بدون إيقاف الحماية. اكتب اسم التطبيق أو الموقع.</string>
@@ -651,14 +620,15 @@
     <string name="strength_title_exposed">أغلق باب الرجوع</string>
     <string name="strength_exposed_sub">الحماية تعمل، لكن يمكن حذفها أو إيقافها في لحظة ضعف.</string>
     <string name="flow_later">لاحقًا</string>
-    <string name="admin_restricted">ظهر «إعداد مقيّد»؟</string>
     <string name="finish_exposed_body">باقي خطوة أساسية. بدونها يمكن إيقاف الحماية في لحظة ضعف.</string>
     <string name="notif_setup_title">حمايتك لم تُقفل بعد</string>
     <string name="notif_setup_text">ما زال يمكن حذفها أو إيقافها. افتح التطبيق وأكمل الخطوات الأساسية.</string>
 
     <!-- Apps that are blocked for everyone -->
     <string name="apps_always_title">محجوبة دائمًا</string>
-    <string name="apps_always_body">%1$s، ومواقع مشابهة. تعرض محتوى إباحيًا، فلا تُفتح.</string>
+    <string name="apps_choose_title">اختر ما تحجبه أيضًا</string>
+    <string name="app_held">مقفول</string>
+    <string name="apps_always_body">تعرض محتوى إباحيًا، فهي مقفولة للجميع، ومعها مواقع مشابهة.</string>
 
     <!-- Locking a block for good -->
     <string name="lock_title">القفل النهائي</string>
@@ -677,4 +647,21 @@
     <string name="lock_held_title">«%1$s» مقفول نهائيًا</string>
     <string name="lock_held_body">أنت قفلته حتى لا ترجع إليه في لحظة ضعف. لو تحتاجه لسبب حقيقي، اكتب لنا ونراجعه معك.</string>
     <string name="lock_ask_draft">قفلت %1$s نهائيًا وأحتاج فتحه. السبب: </string>
+    <!-- Deleting the account: no reason needed, no approval -->
+    <string name="request_why_optional">ما السبب؟ (اختياري)</string>
+    <string name="request_delete_send">احذف حسابي بعد ٣ أيام</string>
+    <string name="pending_delete_date">يُحذف حسابك %1$s</string>
+    <string name="pending_delete_auto">يتم الحذف وحده. حتى ذلك اليوم حسابك وحمايتك كما هما، ويمكنك إلغاء الطلب.</string>
+
+    <!-- What is collected, on its own page before the VPN one (Play User Data policy) -->
+    <string name="data_title">ما الذي تجمعه الحماية؟</string>
+    <string name="data_body">لتحجب الحماية المواقع الضارة، يرسل تطبيق Weekaya هذه البيانات طوال عملها، حتى والتطبيق مغلق:</string>
+    <string name="data_sites_title">أسماء المواقع التي يطلبها الموبايل</string>
+    <string name="data_sites_body">تذهب إلى NextDNS، مزوّد الحجب، ليعرف ما يحجبه، ويحتفظ بها ٩٠ يومًا. الأسماء فقط، لا ما تكتبه أو تشاهده.</string>
+    <string name="data_phone_title">حالة الموبايل</string>
+    <string name="data_phone_body">اسمه وطرازه وإصدار أندرويد، وهل الحماية تعمل. تصل إلينا لنعرض حالة الحماية ونساعدك لو توقفت.</string>
+    <string name="data_who_title">من يراها؟</string>
+    <string name="data_who_body">لا نعرض المواقع لأحد، حتى لولي الأمر. ولا نبيع بياناتك ولا نشاركها مع أي معلن.</string>
+    <string name="data_agree">أوافق</string>
+    <string name="data_decline">ليس الآن</string>
 </resources>

@@ -1,5 +1,7 @@
 /**
- * Requests to stop protection or delete an account, decided by an admin.
+ * Requests to stop protection, decided by an admin, and to delete an account, which
+ * nobody here can refuse: it runs by itself after ERASE_WAIT_MS unless its owner takes
+ * it back. The wait is the one every block has, so deleting is no quick way out.
  * SERVER ONLY, and auth-free: callers check who is asking first.
  *
  * The phone learns the answer from its heartbeat (`needsSync`), applies it, then
@@ -10,6 +12,8 @@ import type { PrismaClient, ReviewRequest } from "@prisma/client";
 import { eraseAccount } from "@/lib/account-deletion";
 import { validDeviceId } from "@/lib/devices";
 import { MAX_TEXT, REASONS, isReviewKind, type ReviewKind } from "@/lib/review-reasons";
+
+export const ERASE_WAIT_MS = 3 * 24 * 60 * 60_000;
 
 /** What the person sees of their own request. */
 export interface ReviewView {
@@ -22,6 +26,8 @@ export interface ReviewView {
   reply: string;
   allowUninstall: boolean;
   delivered: boolean;
+  /** An open deletion: when it happens. Null on older requests, which wait for us. */
+  eraseAtMs: number | null;
 }
 
 export interface ReviewState {
@@ -42,6 +48,7 @@ const view = (r: ReviewRequest): ReviewView => ({
   reply: r.reply,
   allowUninstall: r.allowUninstall,
   delivered: r.delivered,
+  eraseAtMs: r.status === "pending" ? (r.eraseAt?.getTime() ?? null) : null,
 });
 
 const isDeletion = (r: ReviewRequest) => r.kind === "delete" && r.status === "approved";
@@ -54,6 +61,7 @@ export async function getReviews(
   deviceId = "",
 ): Promise<ReviewState> {
   await adoptOldDeletions(db, userId);
+  await eraseDue(db, userId);
   const rows = await db.reviewRequest.findMany({
     where: { userId, OR: [{ kind: "delete" }, { kind: "stop", deviceId }] },
     orderBy: { createdAt: "desc" },
@@ -76,11 +84,17 @@ export async function createReview(
   const { kind } = input;
   if (!isReviewKind(kind)) return { ok: false, reason: "invalid" };
   const reason = String(input.reason ?? "");
-  if (!Object.hasOwn(REASONS[kind], reason)) return { ok: false, reason: "invalid" };
+  // Deleting is their right: why is a question, not a condition.
+  const optional = kind === "delete";
+  if (!Object.hasOwn(REASONS[kind], reason) && !(optional && !reason)) return { ok: false, reason: "invalid" };
   const details = text(input.details);
-  if (reason === "other" && details.length < 3) return { ok: false, reason: "details" };
+  if (!optional && reason === "other" && details.length < 3) return { ok: false, reason: "details" };
   const deviceId = kind === "stop" ? input.deviceId : "";
   if (kind === "stop" && !validDeviceId(deviceId)) return { ok: false, reason: "invalid" };
+
+  // App versions up to 1.9.0 promise that nothing happens before we answer, so only
+  // those that show the date (`auto`) start the clock.
+  const eraseAt = kind === "delete" && input.auto === true ? new Date(Date.now() + ERASE_WAIT_MS) : null;
 
   // One open request at a time; asking again changes nothing.
   const open = await db.reviewRequest.count({
@@ -96,6 +110,7 @@ export async function createReview(
         details,
         wantsUninstall: input.wantsUninstall === true,
         wantsHelp: input.wantsHelp === true,
+        eraseAt,
       },
     });
   }
@@ -124,6 +139,7 @@ export async function reviewPulse(
   userId: string,
   deviceId: string,
 ): Promise<{ needsSync: boolean; waiting: boolean; accountDeleted: boolean }> {
+  await eraseDue(db, userId);
   const rows = await db.reviewRequest.findMany({
     where: {
       userId,
@@ -137,6 +153,43 @@ export async function reviewPulse(
     needsSync: accountDeleted || mine.some((r) => !r.delivered && r.answeredAt !== null),
     waiting: mine.some((r) => r.status === "pending"),
   };
+}
+
+/* ── Deleting ──────────────────────────────────────── */
+
+/** Erase the accounts whose wait is over. One that fails stays open for the next try. */
+export async function eraseDue(db: PrismaClient, userId?: string) {
+  const due = await db.reviewRequest.findMany({
+    where: { kind: "delete", status: "pending", eraseAt: { lte: new Date() }, ...(userId ? { userId } : {}) },
+    orderBy: { eraseAt: "asc" },
+    take: 20,
+  });
+  for (const row of due) {
+    const done = await erase(db, row).catch((err) => {
+      console.error("due deletion failed:", err);
+      return false;
+    });
+    if (!done) console.error("account not erased yet, request", row.id);
+  }
+}
+
+async function erase(db: PrismaClient, row: Pick<ReviewRequest, "id" | "userId">): Promise<boolean> {
+  // Erase first: "approved" tells the phones to let go, so it must be true.
+  if (!(await eraseAccount(db, row.userId))) return false;
+  await db.reviewRequest.update({
+    where: { id: row.id },
+    data: {
+      status: "approved",
+      allowUninstall: true,
+      answeredAt: new Date(),
+      delivered: false,
+      // Nothing personal stays behind.
+      reason: "",
+      details: "",
+      reply: "",
+    },
+  });
+  return true;
 }
 
 /* ── The admin's side ──────────────────────────────── */
@@ -156,24 +209,11 @@ export async function decideReview(
 
   const row = await db.reviewRequest.findUnique({ where: { id } });
   if (!row || row.status !== "pending") return { ok: false, reason: "gone" };
+  // Nobody can be refused the deletion of their own data.
+  if (decision === "decline" && row.kind === "delete") return { ok: false, reason: "invalid" };
 
   if (decision === "approve" && row.kind === "delete") {
-    // Erase first: "approved" tells the phones to let go, so it must be true.
-    if (!(await eraseAccount(db, row.userId))) return { ok: false, reason: "erase" };
-    await db.reviewRequest.update({
-      where: { id },
-      data: {
-        status: "approved",
-        allowUninstall: true,
-        answeredAt: new Date(),
-        delivered: false,
-        // Nothing personal stays behind.
-        reason: "other",
-        details: "",
-        reply: "",
-      },
-    });
-    return { ok: true };
+    return (await erase(db, row)) ? { ok: true } : { ok: false, reason: "erase" };
   }
 
   const status = decision === "approve" ? "approved" : decision === "decline" ? "declined" : "pending";

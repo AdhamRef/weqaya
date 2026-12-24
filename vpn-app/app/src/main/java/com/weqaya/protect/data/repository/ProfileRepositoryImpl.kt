@@ -1,5 +1,6 @@
 package com.weqaya.protect.data.repository
 
+import android.content.res.Resources
 import com.weqaya.protect.data.local.WeqayaStore
 import com.weqaya.protect.data.remote.BlockStepBody
 import com.weqaya.protect.data.remote.LocksBody
@@ -20,10 +21,10 @@ import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.model.blockItemOf
 import com.weqaya.protect.domain.model.key
 import com.weqaya.protect.domain.repository.ProfileRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.Json
 
 /**
  * Profiles, cached on disk.
@@ -83,6 +84,10 @@ class ProfileRepositoryImpl @Inject constructor(
     ): Outcome<ProfileSettings> =
         apiCall(json) { api.saveSettings(nextDnsId, SaveSettingsRequest(settings, keeps = true)) }.map { it.settings ?: settings }
 
+    /** So the guides for other phones name their buttons in the language used here. */
+    private fun phoneLanguage(): String =
+        if (Resources.getSystem().configuration.locales[0].language == "ar") "ar" else "en"
+
     override suspend fun loadGuides(nextDnsId: String): Outcome<List<SetupGuide>> =
-        apiCall(json) { api.guides(nextDnsId) }.map { it.guides }
+        apiCall(json) { api.guides(nextDnsId, phoneLanguage()) }.map { it.guides }
 }

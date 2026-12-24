@@ -49,7 +49,7 @@ export function SwitchRow({
       {logo && (
         <span aria-hidden className="size-8 shrink-0 overflow-hidden rounded-lg bg-ink-100 p-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logo} alt="" width={24} height={24} loading="lazy" className="size-full object-contain" />
+          <img src={logo} alt="" width={24} height={24} loading="lazy" onError={(e) => (e.currentTarget.parentElement!.hidden = true)} className="size-full object-contain" />
         </span>
       )}
       <span className="min-w-0 flex-1">

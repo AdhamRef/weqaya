@@ -9,6 +9,7 @@ export function toReviewRows(reviews: AdminReview[]): ReviewRow[] {
   return reviews.map((r) => ({
     ...r,
     waited: timeSince(r.createdAt, now) ?? "",
+    eraseLabel: r.eraseAt ? fmtDate(r.eraseAt) : null,
     lastSeenLabel: timeSince(r.device?.lastSeen ?? null, now),
     memberSince: r.user ? fmtDate(r.user.since) : null,
   }));

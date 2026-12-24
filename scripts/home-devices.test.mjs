@@ -41,8 +41,8 @@ globalThis.__weqayaPrisma = {
   },
 };
 
-const { HOME_DEVICES, countMarks, marksOf, readMark, withMark } = await import("../lib/home-devices.ts");
-const { ALL_DEVICES, orderedGuides } = await import("../lib/guides.ts");
+const { HOME_DEVICES, marksOf, readMark } = await import("../lib/home-devices.ts");
+const { orderedGuides } = await import("../lib/guides.ts");
 const { signMobileToken } = await import("../lib/mobile-auth.ts");
 const route = await import("../app/api/mobile/profiles/[id]/home-devices/route.ts");
 
@@ -86,25 +86,16 @@ test("a failed load is an error, not a home with nothing ticked", async () => {
   assert.equal((await call("POST", { body: { device: "tv", mark: "done" } })).status, 500);
 });
 
-test("counts what they have, and ignores what it doesn't know", () => {
+test("ignores what it doesn't know", () => {
   const marks = marksOf({ nextDnsId: "p1", router: "done", tv: "absent", phone: null, phones: "later", fridge: "done" });
   assert.deepEqual(marks, { router: "done", tv: "absent" });
-  assert.deepEqual(countMarks(marks), { done: 1, total: 4 });
-  assert.deepEqual(withMark(marks, "router", null), { tv: "absent" });
   assert.equal(readMark("constructor", "done"), null);
 });
 
-test("every device has steps, and the app and the database use the same keys", () => {
-  const keys = HOME_DEVICES.map((d) => d.key);
-  assert.equal(keys[0], "router");
-  const kinds = orderedGuides(ALL_DEVICES).map((g) => g.device);
-  for (const d of HOME_DEVICES) for (const g of d.guides) assert.ok(kinds.includes(g), `${d.key}: ${g}`);
-
-  const kotlin = readFileSync(new URL("vpn-app/app/src/main/java/com/weqaya/protect/domain/model/HomeDevice.kt", root), "utf8");
-  assert.deepEqual([...kotlin.matchAll(/^ {4}\w+\("(\w+)", (?:listOf|emptyList)/gm)].map((m) => m[1]), keys);
-
+test("the keys app 1.9.0 sends stay, and the database has them", () => {
+  assert.deepEqual([...HOME_DEVICES], ["router", "phone", "phones", "computer", "tv"]);
   const model = readFileSync(new URL("prisma/schema.prisma", root), "utf8").split("model HomeChecklist {")[1].split("}")[0];
-  for (const key of keys) assert.match(model, new RegExp(`^\\s+${key}\\s+String\\?`, "m"));
+  for (const key of HOME_DEVICES) assert.match(model, new RegExp(`^\\s+${key}\\s+String\\?`, "m"));
 });
 
 test("the TV steps use only values the server fills in", () => {

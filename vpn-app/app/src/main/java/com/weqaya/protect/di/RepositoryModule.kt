@@ -2,13 +2,11 @@ package com.weqaya.protect.di
 
 import com.weqaya.protect.data.repository.AuthRepositoryImpl
 import com.weqaya.protect.data.repository.DeviceRepositoryImpl
-import com.weqaya.protect.data.repository.HomeDeviceRepositoryImpl
 import com.weqaya.protect.data.repository.MessageRepositoryImpl
 import com.weqaya.protect.data.repository.ProfileRepositoryImpl
 import com.weqaya.protect.data.repository.ReviewRepositoryImpl
 import com.weqaya.protect.domain.repository.AuthRepository
 import com.weqaya.protect.domain.repository.DeviceRepository
-import com.weqaya.protect.domain.repository.HomeDeviceRepository
 import com.weqaya.protect.domain.repository.MessageRepository
 import com.weqaya.protect.domain.repository.ProfileRepository
 import com.weqaya.protect.domain.repository.ReviewRepository
@@ -40,10 +38,6 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun deviceRepository(impl: DeviceRepositoryImpl): DeviceRepository
-
-    @Binds
-    @Singleton
-    abstract fun homeDeviceRepository(impl: HomeDeviceRepositoryImpl): HomeDeviceRepository
 
     @Binds
     @Singleton

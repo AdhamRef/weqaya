@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { CheckCircle2, Clock, MessageSquareText, Trash2, UserRound } from "lucide-react";
 import { Notice, PageHeader, Panel, btn, field } from "@/components/app-ui/kit";
-import { personName, protectionOf } from "@/components/dashboard/safety";
+import { cairoDate, personName, protectionOf } from "@/components/dashboard/safety";
 import { PageFrame } from "@/components/dashboard/frames";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
@@ -26,7 +26,8 @@ export const metadata: Metadata = {
 const WHAT_IS_DELETED = [
   "حسابك: الاسم ورقم الهاتف وكلمة المرور.",
   "ملفات الحماية وإعداداتها، وسجل المواقع المحفوظ لدى مزوّد الحماية.",
-  "الأجهزة المسجّلة وحالتها، والأشخاص الذين أضفتهم، وطلبات المساعدة.",
+  "الأجهزة المسجّلة وحالتها وأيام الحماية، والأشخاص الذين أضفتهم.",
+  "رسائلك لنا، وطلبات المساعدة والتطوع.",
 ];
 
 const PATH = "/account/delete";
@@ -47,6 +48,7 @@ async function requestAction(form: FormData) {
     reason: form.get("reason"),
     details: form.get("details"),
     wantsHelp: form.get("help") === "on",
+    auto: true,
   }).catch(() => ({ ok: false as const, reason: "failed" }));
   if (!result.ok) redirect(`${PATH}?error=${result.reason}`);
   revalidatePath(PATH);
@@ -62,8 +64,8 @@ async function cancelAction() {
 }
 
 const ERRORS: Record<string, string> = {
-  details: "اكتب السبب في الخانة من فضلك.",
-  invalid: "اختر سببًا من القائمة.",
+  details: "تعذّر إرسال الطلب. حاول مرة أخرى.",
+  invalid: "تعذّر إرسال الطلب. حاول مرة أخرى.",
   failed: "تعذّر إرسال الطلب. حاول مرة أخرى.",
 };
 
@@ -111,14 +113,16 @@ export default async function DeleteAccountPage({
             <Notice
               tone="wait"
               icon={Clock}
-              title="طلبك وصلنا، ونراجعه الآن"
+              title={request.eraseAtMs ? `يُحذف حسابك يوم ${cairoDate(request.eraseAtMs)}` : "وصلنا طلبك"}
               action={
                 <form action={cancelAction}>
                   <button className={btn("outline")}>إلغاء الطلب والإبقاء على حسابي</button>
                 </form>
               }
             >
-              حسابك وحمايتك كما هما حتى نرد عليك.
+              {request.eraseAtMs
+                ? "يتم الحذف وحده، ولا تحتاج إلى فعل شيء. حتى ذلك اليوم حسابك وحمايتك كما هما، ويمكنك إلغاء الطلب."
+                : "أُرسل من إصدار قديم من التطبيق، وننفّذه بأنفسنا. ليُحذف حسابك وحده بعد ٣ أيام، ألغِ هذا الطلب ثم أرسله من هنا."}
               {request.reply && (
                 <span className="mt-3 block whitespace-pre-wrap break-words">
                   <strong className="block">رد فريق وقاية</strong>
@@ -136,8 +140,8 @@ export default async function DeleteAccountPage({
             </ul>
             <h2 className="mt-6 text-lg font-extrabold text-brand-800">كيف يتم الحذف</h2>
             <p className="mt-1.5 leading-7 text-ink-700">
-              تكتب السبب، ونراجع طلبك بأنفسنا. بعد الموافقة يُحذف كل شيء نهائيًا ولا يمكن استرجاعه، وتتوقف الحماية على
-              الأجهزة ويمكنك حذف التطبيق. لو أضفت «DNS خاص» على جهاز آخر، احذفه منه.
+              تطلب الحذف من هنا أو من التطبيق، فيتم وحده بعد ٣ أيام بدون انتظار موافقة منا، ويمكنك إلغاء الطلب خلالها.
+              بعدها يُحذف كل شيء نهائيًا ولا يمكن استرجاعه، وتتوقف الحماية على الأجهزة ويمكنك حذف التطبيق. لو أضفت «DNS خاص» على جهاز آخر، احذفه منه.
             </p>
             {names.length > 0 && (
               <>
@@ -187,21 +191,21 @@ export default async function DeleteAccountPage({
                   </p>
                 )}
                 <fieldset>
-                  <legend className="text-lg font-extrabold text-brand-800">لماذا تريد حذف حساب {user.name}؟</legend>
+                  <legend className="text-lg font-extrabold text-brand-800">لماذا تريد حذف حساب {user.name}؟ (اختياري)</legend>
                   <div className="mt-3 space-y-2">
                     {Object.entries(REASONS.delete).map(([key, label]) => (
                       <label
                         key={key}
                         className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-ink-300! px-4 py-2 font-bold text-ink-700 transition-colors has-checked:border-brand-500! has-checked:bg-brand-50 has-checked:text-brand-800"
                       >
-                        <input type="radio" name="reason" value={key} required className="size-5 shrink-0 accent-brand-500" />
+                        <input type="radio" name="reason" value={key} className="size-5 shrink-0 accent-brand-500" />
                         {label}
                       </label>
                     ))}
                   </div>
                 </fieldset>
                 <label htmlFor="details" className="mt-6 block font-bold text-brand-800">
-                  احكِ لنا أكثر
+                  احكِ لنا أكثر (اختياري)
                 </label>
                 <textarea id="details" name="details" rows={3} maxLength={MAX_TEXT} className={`${field} mt-1.5 block py-3 leading-7`} />
                 <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 font-bold text-ink-700">
@@ -214,7 +218,7 @@ export default async function DeleteAccountPage({
                   </p>
                 )}
                 <button className={btn("danger", "mt-5 min-h-12 w-full sm:w-auto")}>
-                  <Trash2 className="size-5" /> أرسل طلب الحذف
+                  <Trash2 className="size-5" /> احذف حسابي بعد ٣ أيام
                 </button>
               </form>
             </Panel>

@@ -24,12 +24,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,11 +42,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.weqaya.protect.R
 import com.weqaya.protect.ui.components.CardShape
@@ -67,62 +68,70 @@ import com.weqaya.protect.ui.theme.Ink600
 import com.weqaya.protect.ui.theme.Surface
 import com.weqaya.protect.vpn.OemPowerManager.Vendor
 
+/** One tap: what to do in Arabic, and the button's own name as the phone writes it. */
+class TapStep(val text: Int, val name: PhoneLabel? = null)
+
 /** Everything one page needs: why, what the next screen looks like, where to tap. */
 class StepGuide(
     val title: Int,
     val why: Int,
-    val taps: List<Int>,
+    val taps: List<TapStep>,
     val button: Int,
     val note: Int? = null,
+    /** What [note] names, as the phone writes it. */
+    val noteNames: List<PhoneLabel> = emptyList(),
     val picture: @Composable () -> Unit,
 )
 
-/** [adminBlocked]: Android refuses the admin page until the app is allowed, the same way it does the guard. */
-fun guideFor(step: StepId, guard: GuardStep, vendor: Vendor, adminBlocked: Boolean = false): StepGuide = when (step) {
+fun guideFor(step: StepId, guard: GuardStep, vendor: Vendor): StepGuide = when (step) {
     StepId.Battery -> StepGuide(
-        step.title, step.sub, listOf(R.string.tap_battery), R.string.open_battery,
+        step.title, step.sub, listOf(TapStep(R.string.tap_battery, PhoneLabel.Allow)), R.string.open_battery,
     ) {
         Screen {
-            Dialog(R.string.mock_battery_title, R.string.mock_battery_body, R.string.mock_allow, R.string.mock_deny, tap = 1)
+            Dialog(PhoneLabel.BatteryTitle, null, PhoneLabel.Allow, PhoneLabel.Deny, tap = 1)
         }
     }
 
-    StepId.Admin -> if (adminBlocked) guideFor(StepId.Guard, GuardStep.AllowRestricted, vendor) else StepGuide(
-        step.title, step.sub, listOf(R.string.tap_admin), R.string.open_admin, R.string.admin_way_out,
+    StepId.Admin -> StepGuide(
+        step.title, step.sub, listOf(TapStep(R.string.tap_admin, PhoneLabel.Activate)), R.string.open_admin, R.string.admin_way_out,
     ) {
-        Screen(R.string.mock_admin_title) {
+        Screen(PhoneLabel.AdminPage) {
             AppLine(null)
             Bars()
-            ButtonRow(R.string.mock_activate, tap = 1)
+            ButtonRow(PhoneLabel.Activate, tap = 1)
         }
     }
 
     StepId.Vendor -> when (vendor) {
         Vendor.SAMSUNG -> StepGuide(
             R.string.vendor_title_samsung, R.string.vendor_why_samsung,
-            listOf(R.string.tap_samsung_1, R.string.tap_samsung_2, R.string.tap_samsung_3),
-            R.string.open_vendor, R.string.vendor_note,
+            listOf(
+                TapStep(R.string.tap_enter, PhoneLabel.SamsungLimits),
+                TapStep(R.string.tap_then_enter, PhoneLabel.SamsungNever),
+                TapStep(R.string.tap_samsung_3),
+            ),
+            R.string.open_vendor, R.string.vendor_note, listOf(PhoneLabel.Battery, PhoneLabel.Unrestricted),
         ) {
-            Screen(R.string.mock_battery) {
-                Line(R.string.mock_samsung_limits, tap = 1)
-                Line(R.string.mock_samsung_never, tap = 2)
+            Screen(PhoneLabel.Battery) {
+                Line(PhoneLabel.SamsungLimits, tap = 1)
+                Line(PhoneLabel.SamsungNever, tap = 2)
                 AppLine(tap = 3, trailing = Icons.Rounded.Add)
             }
         }
         Vendor.HUAWEI -> StepGuide(
-            step.title, step.sub, listOf(R.string.tap_huawei_1, R.string.tap_huawei_2),
-            R.string.open_vendor, R.string.vendor_note,
+            step.title, step.sub, listOf(TapStep(R.string.tap_huawei_1), TapStep(R.string.tap_huawei_2, PhoneLabel.Ok)),
+            R.string.open_vendor, R.string.vendor_note, listOf(PhoneLabel.Battery, PhoneLabel.Unrestricted),
         ) {
-            Screen(R.string.mock_huawei) {
+            Screen(PhoneLabel.HuaweiLaunch) {
                 AppLine(tap = 1, switch = Switch.Off)
-                Dialog(R.string.mock_huawei_manual, R.string.mock_huawei_three, R.string.mock_agree, null, tap = 2)
+                Dialog(PhoneLabel.HuaweiManual, PhoneLabel.HuaweiThree, PhoneLabel.Ok, null, tap = 2)
             }
         }
         else -> StepGuide(
-            step.title, step.sub, listOf(R.string.tap_autostart),
-            R.string.open_vendor, R.string.vendor_note,
+            step.title, step.sub, listOf(TapStep(R.string.tap_autostart)),
+            R.string.open_vendor, R.string.vendor_note, listOf(PhoneLabel.Battery, PhoneLabel.Unrestricted),
         ) {
-            Screen(R.string.mock_autostart) {
+            Screen(PhoneLabel.Autostart) {
                 Ghost()
                 AppLine(tap = 1, switch = Switch.On)
                 Ghost()
@@ -131,53 +140,33 @@ fun guideFor(step: StepId, guard: GuardStep, vendor: Vendor, adminBlocked: Boole
     }
 
     StepId.AlwaysOn -> StepGuide(
-        step.title, step.sub, listOf(R.string.tap_always_1, R.string.tap_always_2),
-        R.string.open_always_on, R.string.always_on_lockdown,
+        step.title, step.sub, listOf(TapStep(R.string.tap_always_1), TapStep(R.string.tap_switch_named, PhoneLabel.AlwaysOn)),
+        R.string.open_always_on, R.string.always_on_lockdown, listOf(PhoneLabel.Lockdown),
     ) {
-        Screen(R.string.mock_vpn) {
+        Screen(PhoneLabel.Vpn) {
             AppLine(tap = 1, trailing = Icons.Rounded.Settings)
-            Line(R.string.mock_always_on, tap = 2, switch = Switch.On)
-            Line(R.string.mock_lockdown, switch = Switch.Off)
+            Line(PhoneLabel.AlwaysOn, tap = 2, switch = Switch.On)
+            Line(PhoneLabel.Lockdown, switch = Switch.Off)
         }
     }
 
     StepId.Guard -> when (guard) {
-        GuardStep.TrySwitch -> StepGuide(
-            R.string.guard_try_title, R.string.guard_try_why,
-            listOf(R.string.tap_try_1, R.string.tap_try_2), R.string.open_usage,
-        ) {
-            Screen(R.string.mock_usage) {
-                AppLine(null)
-                Line(R.string.mock_usage_switch, tap = 1, switch = Switch.Grey)
-                Dialog(R.string.mock_restricted, null, R.string.mock_ok, null, tap = 2)
-            }
-        }
-        GuardStep.AllowRestricted -> StepGuide(
-            R.string.guard_allow_title, R.string.guard_allow_why,
-            listOf(R.string.tap_allow_1, R.string.tap_allow_2), R.string.open_app_info,
-        ) {
-            Screen(R.string.mock_app_info, menuTap = 1) {
-                Menu(R.string.mock_allow_restricted, tap = 2)
-                AppLine(null)
-                Ghost()
-            }
-        }
         GuardStep.Overlay, GuardStep.Done -> StepGuide(
             R.string.guard_overlay_title, R.string.guard_overlay_why,
-            listOf(R.string.tap_pick_app, R.string.tap_switch_on), R.string.open_overlay,
+            listOf(TapStep(R.string.tap_pick_app), TapStep(R.string.tap_switch_named, PhoneLabel.OverlaySwitch)), R.string.open_overlay,
         ) {
-            Screen(R.string.mock_overlay) {
+            Screen(PhoneLabel.Overlay) {
                 AppLine(tap = 1)
-                Line(R.string.mock_overlay_switch, tap = 2, switch = Switch.On)
+                Line(PhoneLabel.OverlaySwitch, tap = 2, switch = Switch.On)
             }
         }
         GuardStep.UsageAccess -> StepGuide(
             R.string.guard_usage_title, R.string.guard_usage_why,
-            listOf(R.string.tap_pick_app, R.string.tap_switch_on), R.string.open_usage,
+            listOf(TapStep(R.string.tap_pick_app), TapStep(R.string.tap_switch_named, PhoneLabel.UsageSwitch)), R.string.open_usage,
         ) {
-            Screen(R.string.mock_usage) {
+            Screen(PhoneLabel.Usage) {
                 AppLine(tap = 1)
-                Line(R.string.mock_usage_switch, tap = 2, switch = Switch.On)
+                Line(PhoneLabel.UsageSwitch, tap = 2, switch = Switch.On)
             }
         }
     }
@@ -188,10 +177,17 @@ fun guideFor(step: StepId, guard: GuardStep, vendor: Vendor, adminBlocked: Boole
    only what they share, and marks in gold the one thing to touch. Hidden from
    TalkBack; the numbered lines under it say the same. */
 
-private enum class Switch { On, Off, Grey }
+private enum class Switch { On, Off }
 
 @Composable
-private fun Screen(title: Int? = null, menuTap: Int? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun Screen(title: PhoneLabel? = null, content: @Composable ColumnScope.() -> Unit) {
+    // Laid out the way their phone is: on an English one the arrow is on the left.
+    val direction = if (LocalPhoneLabels.current.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides direction) { Frame(title, content) }
+}
+
+@Composable
+private fun Frame(title: PhoneLabel?, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -208,16 +204,11 @@ private fun Screen(title: Int? = null, menuTap: Int? = null, content: @Composabl
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Ink500, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    stringResource(title),
+                    phoneName(title),
                     style = MaterialTheme.typography.titleMedium,
                     color = Ink600,
                     modifier = Modifier.weight(1f),
                 )
-                if (menuTap != null) {
-                    Tap(menuTap, small = true) {
-                        Icon(Icons.Rounded.MoreVert, null, tint = Brand800, modifier = Modifier.padding(6.dp).size(24.dp))
-                    }
-                }
             }
         }
         content()
@@ -292,19 +283,13 @@ private fun AppLine(tap: Int? = null, trailing: ImageVector? = null, switch: Swi
 }
 
 @Composable
-private fun Line(title: Int, tap: Int? = null, switch: Switch? = null, radio: Boolean = false) {
+private fun Line(title: PhoneLabel, tap: Int? = null, switch: Switch? = null) {
     Tap(tap, Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (radio) {
-                Box(Modifier.size(20.dp).clip(CircleShape).border(BorderStroke(2.dp, Brand500), CircleShape), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(Brand500))
-                }
-                Spacer(Modifier.width(10.dp))
-            }
             Text(
-                stringResource(title),
+                phoneName(title),
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (switch == Switch.Grey) Ink500 else Brand800,
+                color = Brand800,
                 modifier = Modifier.weight(1f),
             )
             if (switch != null) MockSwitch(switch)
@@ -317,62 +302,42 @@ private fun MockSwitch(state: Switch) {
     val on = state == Switch.On
     Box(
         Modifier.width(42.dp).clip(PillShape).background(
-            when (state) {
-                Switch.On -> Brand500
-                Switch.Off -> Ink300
-                Switch.Grey -> Ink200
-            },
+            if (on) Brand500 else Ink300,
         ).padding(3.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) { Box(Modifier.size(18.dp).clip(CircleShape).background(Color.White)) }
 }
 
 @Composable
-private fun MockButton(label: Int) = Text(
-    stringResource(label),
+private fun MockButton(label: PhoneLabel) = Text(
+    phoneName(label),
     style = MaterialTheme.typography.labelLarge,
     color = Brand500,
-    maxLines = 1,
-    overflow = TextOverflow.Ellipsis,
+    textAlign = TextAlign.Center,
     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
 )
 
 @Composable
-private fun ButtonRow(label: Int, tap: Int, other: Int? = null) {
+private fun ButtonRow(label: PhoneLabel, tap: Int, other: PhoneLabel? = null) {
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (other != null) {
-            Text(stringResource(other), style = MaterialTheme.typography.labelMedium, color = Ink500, modifier = Modifier.padding(8.dp))
+            Text(phoneName(other), style = MaterialTheme.typography.labelMedium, color = Ink500, modifier = Modifier.padding(8.dp))
         }
         Tap(tap) { MockButton(label) }
     }
 }
 
 @Composable
-private fun Dialog(title: Int, body: Int?, ok: Int, cancel: Int?, tap: Int) {
+private fun Dialog(title: PhoneLabel, body: PhoneLabel?, ok: PhoneLabel, cancel: PhoneLabel?, tap: Int) {
     Column(Modifier.fillMaxWidth().clip(ControlShape).background(Ink100).padding(14.dp)) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = Brand800)
-        if (body != null) Text(stringResource(body), style = MaterialTheme.typography.bodySmall, color = Ink600)
+        Text(phoneName(title), style = MaterialTheme.typography.titleMedium, color = Brand800)
+        if (body != null) Text(phoneName(body), style = MaterialTheme.typography.bodySmall, color = Ink600)
         Spacer(Modifier.padding(top = 10.dp))
         ButtonRow(ok, tap, cancel)
-    }
-}
-
-/** The ⋮ menu, hanging from the end of the title bar. */
-@Composable
-private fun Menu(item: Int, tap: Int) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        Tap(tap) {
-            Text(
-                stringResource(item),
-                style = MaterialTheme.typography.titleMedium,
-                color = Brand800,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-        }
     }
 }
 

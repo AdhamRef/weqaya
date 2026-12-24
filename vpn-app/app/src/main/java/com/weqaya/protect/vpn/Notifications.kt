@@ -205,6 +205,13 @@ class Notifications @Inject constructor(
         context.getString(R.string.guard_off_body),
     )
 
+    /** The lock against uninstalling was taken off in Settings (website build). */
+    fun adminOff() = alert(
+        context.getString(R.string.notif_admin_title),
+        context.getString(R.string.notif_admin_text),
+        ID_SETUP,
+    )
+
     /** Protection runs, but it can still be removed or stopped from Settings (website build). */
     fun finishSetup() = alert(
         context.getString(R.string.notif_setup_title),

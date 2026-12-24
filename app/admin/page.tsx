@@ -307,7 +307,7 @@ function Queue({
             <p className="mt-2 leading-7 text-brand-100">
               {people === 1 ? "" : "الأطول انتظارًا: "}
               {first.name}، {timeSince(first.at, now)}.
-              {reviews > 0 && " من طلب الإيقاف أو الحذف لا يتغيّر شيء عنده قبل ردك."}
+              {items.some((i) => i.kind === "stop") && " من طلب إيقاف الحماية لا يتغيّر شيء عنده قبل ردك."}
             </p>
           </div>
         ) : (

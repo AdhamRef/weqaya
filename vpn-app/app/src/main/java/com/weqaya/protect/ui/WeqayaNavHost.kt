@@ -183,7 +183,7 @@ fun WeqayaNavHost(
                 HomeScreen(
                     onOpenFaq = { navController.navigate(Routes.FAQ) },
                     onOpenDevices = { openTab(Tab.Devices) },
-                    onOpenContact = { openContact() },
+                    onOpenContact = ::openContact,
                     onOpenVolunteer = ::openVolunteer,
                     onFlow = { wizardOpen = it },
                 )

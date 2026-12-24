@@ -5,6 +5,7 @@ import com.weqaya.protect.guard.GuardRules.Verdict
 import com.weqaya.protect.vpn.WeqayaVpnService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** Every known way out is answered, setup still works, and ordinary use is left alone. */
@@ -89,5 +90,16 @@ class GuardRulesTest {
         assertEquals(1_500L, waits.first())
         assertTrue(waits.zipWithNext().all { (a, b) -> b >= a })
         assertEquals(60_000L, waits.last())
+    }
+
+    @Test fun `the guard is offered only where its switches turn on`() {
+        fun offered(on: Boolean = false, wasOn: Boolean = false, greyed: Boolean = false, reported: Boolean = false) =
+            GuardRules.offered(possible = true, on, wasOn, greyed, reported)
+        assertTrue(offered())
+        assertFalse(offered(greyed = true))
+        assertTrue(offered(greyed = true, wasOn = true)) // it worked before
+        assertFalse(offered(reported = true, wasOn = true)) // but no longer, they say
+        assertTrue(offered(on = true, greyed = true, reported = true))
+        assertFalse(GuardRules.offered(possible = false, on = true, wasOn = true, greyed = false, reportedGrey = false))
     }
 }

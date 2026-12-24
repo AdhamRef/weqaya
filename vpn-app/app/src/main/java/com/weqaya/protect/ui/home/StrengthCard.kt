@@ -81,8 +81,8 @@ fun HomeUiState.steps(): List<Pair<StepId, Boolean>> = buildList {
     // Website build only: Google Play doesn't allow either (see Guard).
     if (BuildConfig.HARD_LOCK) {
         add(StepId.Admin to adminActive)
-        // Never ask for what this phone can't do.
-        if (guardPossible) add(StepId.Guard to guardEnabled)
+        // Never ask for what this phone doesn't let them switch on.
+        if (guardOffered) add(StepId.Guard to guardEnabled)
     }
     // With Private DNS doing the work there's no tunnel to keep on.
     if (!nativeDns) add(StepId.AlwaysOn to alwaysOn)

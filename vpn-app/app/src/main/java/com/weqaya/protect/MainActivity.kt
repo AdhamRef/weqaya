@@ -9,11 +9,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.weqaya.protect.data.remote.AppIcons
 import com.weqaya.protect.guard.Guard
 import com.weqaya.protect.ui.WeqayaNavHost
+import com.weqaya.protect.ui.components.LocalAppLogos
 import com.weqaya.protect.ui.theme.WeqayaTheme
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
@@ -32,6 +35,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @Inject lateinit var guard: Guard
+    @Inject lateinit var icons: AppIcons
 
     private var pauseAsked by mutableStateOf(false)
 
@@ -57,7 +61,9 @@ class MainActivity : ComponentActivity() {
                 // Edge to edge: each screen handles its own insets, so the navy
                 // hero can run under the status bar.
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    WeqayaNavHost(pauseAsked = pauseAsked, onPauseOpened = { pauseAsked = false })
+                    CompositionLocalProvider(LocalAppLogos provides icons) {
+                        WeqayaNavHost(pauseAsked = pauseAsked, onPauseOpened = { pauseAsked = false })
+                    }
                 }
             }
         }

@@ -25,6 +25,10 @@ object GuardRules {
         LockScreen,
     }
 
+    /** See [Guard.guardOffered]. */
+    fun offered(possible: Boolean, on: Boolean, wasOn: Boolean, greyed: Boolean, reportedGrey: Boolean): Boolean =
+        possible && (on || !reportedGrey && (wasOn || !greyed))
+
     fun judge(pkg: String, cls: String, adminActive: Boolean, allowed: (SetupScreen) -> Boolean): Verdict {
         if (pkg in BYPASS_APPS) return Verdict.Bypass
         val p = pkg.lowercase()

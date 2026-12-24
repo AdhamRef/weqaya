@@ -33,9 +33,8 @@ export interface AppService {
   popular?: boolean;
 }
 
-/** Build a logo URL for a service from its primary domain (favicon service). */
-const logo = (domain: string) =>
-  `https://www.google.com/s2/favicons?sz=64&domain=${domain}`;
+/** Where our own site serves an app's logo (app/api/app-icon). */
+const logo = (id: string) => `/api/app-icon/${id}`;
 
 /**
  * Every app NextDNS can block at the service level, with English labels and a
@@ -47,51 +46,105 @@ const logo = (domain: string) =>
  */
 export const APP_SERVICES: AppService[] = [
   // ── Popular in Egypt ──────────────────────────────
-  { id: "facebook", label: "Facebook", img: logo("facebook.com"), popular: true },
-  { id: "whatsapp", label: "WhatsApp", img: logo("whatsapp.com"), popular: true },
-  { id: "messenger", label: "Messenger", img: logo("messenger.com"), popular: true },
-  { id: "instagram", label: "Instagram", img: logo("instagram.com"), popular: true },
-  { id: "tiktok", label: "TikTok", img: logo("tiktok.com"), popular: true },
-  { id: "youtube", label: "YouTube", img: logo("youtube.com"), popular: true },
-  { id: "twitter", label: "X (Twitter)", img: logo("twitter.com"), popular: true },
-  { id: "snapchat", label: "Snapchat", img: logo("snapchat.com"), popular: true },
-  { id: "telegram", label: "Telegram", img: logo("telegram.org"), popular: true },
-  { id: "discord", label: "Discord", img: logo("discord.com"), popular: true },
-  { id: "reddit", label: "Reddit", img: logo("reddit.com"), popular: true },
-  { id: "pinterest", label: "Pinterest", img: logo("pinterest.com"), popular: true },
-  { id: "tinder", label: "Tinder", img: logo("tinder.com"), popular: true },
-  { id: "netflix", label: "Netflix", img: logo("netflix.com"), popular: true },
-  { id: "primevideo", label: "Prime Video", img: logo("primevideo.com"), popular: true },
-  { id: "spotify", label: "Spotify", img: logo("spotify.com"), popular: true },
-  { id: "chatgpt", label: "ChatGPT", img: logo("openai.com"), popular: true },
-  { id: "zoom", label: "Zoom", img: logo("zoom.us"), popular: true },
-  { id: "amazon", label: "Amazon", img: logo("amazon.com"), popular: true },
-  { id: "skype", label: "Skype", img: logo("skype.com"), popular: true },
-  { id: "fortnite", label: "Fortnite", img: logo("epicgames.com"), popular: true },
-  { id: "roblox", label: "Roblox", img: logo("roblox.com"), popular: true },
-  { id: "minecraft", label: "Minecraft", img: logo("minecraft.net"), popular: true },
-  { id: "playstation-network", label: "PlayStation Network", img: logo("playstation.com"), popular: true },
-  { id: "xboxlive", label: "Xbox Live", img: logo("xbox.com"), popular: true },
-  { id: "steam", label: "Steam", img: logo("steampowered.com"), popular: true },
-  { id: "twitch", label: "Twitch", img: logo("twitch.tv"), popular: true },
+  { id: "facebook", label: "Facebook", img: logo("facebook"), popular: true },
+  { id: "whatsapp", label: "WhatsApp", img: logo("whatsapp"), popular: true },
+  { id: "messenger", label: "Messenger", img: logo("messenger"), popular: true },
+  { id: "instagram", label: "Instagram", img: logo("instagram"), popular: true },
+  { id: "tiktok", label: "TikTok", img: logo("tiktok"), popular: true },
+  { id: "youtube", label: "YouTube", img: logo("youtube"), popular: true },
+  { id: "twitter", label: "X (Twitter)", img: logo("twitter"), popular: true },
+  { id: "snapchat", label: "Snapchat", img: logo("snapchat"), popular: true },
+  { id: "telegram", label: "Telegram", img: logo("telegram"), popular: true },
+  { id: "discord", label: "Discord", img: logo("discord"), popular: true },
+  { id: "reddit", label: "Reddit", img: logo("reddit"), popular: true },
+  { id: "pinterest", label: "Pinterest", img: logo("pinterest"), popular: true },
+  { id: "tinder", label: "Tinder", img: logo("tinder"), popular: true },
+  { id: "netflix", label: "Netflix", img: logo("netflix"), popular: true },
+  { id: "primevideo", label: "Prime Video", img: logo("primevideo"), popular: true },
+  { id: "spotify", label: "Spotify", img: logo("spotify"), popular: true },
+  { id: "chatgpt", label: "ChatGPT", img: logo("chatgpt"), popular: true },
+  { id: "zoom", label: "Zoom", img: logo("zoom"), popular: true },
+  { id: "amazon", label: "Amazon", img: logo("amazon"), popular: true },
+  { id: "skype", label: "Skype", img: logo("skype"), popular: true },
+  { id: "fortnite", label: "Fortnite", img: logo("fortnite"), popular: true },
+  { id: "roblox", label: "Roblox", img: logo("roblox"), popular: true },
+  { id: "minecraft", label: "Minecraft", img: logo("minecraft"), popular: true },
+  { id: "playstation-network", label: "PlayStation Network", img: logo("playstation-network"), popular: true },
+  { id: "xboxlive", label: "Xbox Live", img: logo("xboxlive"), popular: true },
+  { id: "steam", label: "Steam", img: logo("steam"), popular: true },
+  { id: "twitch", label: "Twitch", img: logo("twitch"), popular: true },
   // ── The rest (shown via "show more") ──────────────
-  { id: "leagueoflegends", label: "League of Legends", img: logo("leagueoflegends.com") },
-  { id: "blizzard", label: "Blizzard", img: logo("blizzard.com") },
-  { id: "signal", label: "Signal", img: logo("signal.org") },
-  { id: "google-chat", label: "Google Chat", img: logo("google.com") },
-  { id: "vk", label: "VK", img: logo("vk.com") },
-  { id: "tumblr", label: "Tumblr", img: logo("tumblr.com") },
-  { id: "9gag", label: "9GAG", img: logo("9gag.com") },
-  { id: "imgur", label: "Imgur", img: logo("imgur.com") },
-  { id: "bereal", label: "BeReal", img: logo("bere.al") },
-  { id: "mastodon", label: "Mastodon", img: logo("joinmastodon.org") },
-  { id: "dailymotion", label: "Dailymotion", img: logo("dailymotion.com") },
-  { id: "vimeo", label: "Vimeo", img: logo("vimeo.com") },
-  { id: "disneyplus", label: "Disney+", img: logo("disneyplus.com") },
-  { id: "hbomax", label: "HBO Max", img: logo("hbomax.com") },
-  { id: "hulu", label: "Hulu", img: logo("hulu.com") },
-  { id: "ebay", label: "eBay", img: logo("ebay.com") },
+  { id: "leagueoflegends", label: "League of Legends", img: logo("leagueoflegends") },
+  { id: "blizzard", label: "Blizzard", img: logo("blizzard") },
+  { id: "signal", label: "Signal", img: logo("signal") },
+  { id: "google-chat", label: "Google Chat", img: logo("google-chat") },
+  { id: "vk", label: "VK", img: logo("vk") },
+  { id: "tumblr", label: "Tumblr", img: logo("tumblr") },
+  { id: "9gag", label: "9GAG", img: logo("9gag") },
+  { id: "imgur", label: "Imgur", img: logo("imgur") },
+  { id: "bereal", label: "BeReal", img: logo("bereal") },
+  { id: "mastodon", label: "Mastodon", img: logo("mastodon") },
+  { id: "dailymotion", label: "Dailymotion", img: logo("dailymotion") },
+  { id: "vimeo", label: "Vimeo", img: logo("vimeo") },
+  { id: "disneyplus", label: "Disney+", img: logo("disneyplus") },
+  { id: "hbomax", label: "HBO Max", img: logo("hbomax") },
+  { id: "hulu", label: "Hulu", img: logo("hulu") },
+  { id: "ebay", label: "eBay", img: logo("ebay") },
 ];
+
+/**
+ * The site whose icon is each app's logo: not always its main one, which can carry
+ * a tiny icon. Skype has none left (its site shows Teams), so its tile is the name alone.
+ */
+const LOGO_DOMAINS: Record<string, string> = {
+  facebook: "facebook.com",
+  whatsapp: "business.whatsapp.com",
+  messenger: "messenger.com",
+  instagram: "instagram.com",
+  tiktok: "developers.tiktok.com",
+  youtube: "youtube.com",
+  twitter: "x.com",
+  snapchat: "snapchat.com",
+  telegram: "telegram.org",
+  discord: "discord.com",
+  reddit: "reddit.com",
+  pinterest: "pinterest.com",
+  tinder: "tinder.com",
+  netflix: "netflix.com",
+  primevideo: "primevideo.com",
+  spotify: "support.spotify.com",
+  chatgpt: "chatgpt.com",
+  zoom: "app.zoom.us",
+  amazon: "amazon.com",
+  fortnite: "fortnite.com",
+  roblox: "roblox.com",
+  minecraft: "minecraft.net",
+  "playstation-network": "playstation.com",
+  xboxlive: "xbox.com",
+  steam: "steampowered.com",
+  twitch: "dev.twitch.tv",
+  leagueoflegends: "leagueoflegends.com",
+  blizzard: "blizzard.com",
+  signal: "signal.me",
+  "google-chat": "chat.google.com",
+  vk: "vk.com",
+  tumblr: "tumblr.com",
+  "9gag": "9gag.com",
+  imgur: "imgur.com",
+  bereal: "bere.al",
+  mastodon: "mastodon.social",
+  dailymotion: "dailymotion.com",
+  vimeo: "vimeo.com",
+  disneyplus: "disneyplus.com",
+  hbomax: "hbomax.com",
+  hulu: "hulu.com",
+};
+
+/** Where an app's logo is fetched from. Only for apps we list. */
+export function logoSource(id: string): string | undefined {
+  if (id === "ebay") return "https://www.ebay.com/apple-touch-icon.png";
+  return Object.hasOwn(LOGO_DOMAINS, id) ? `https://www.google.com/s2/favicons?sz=128&domain=${LOGO_DOMAINS[id]}` : undefined;
+}
 
 /**
  * Always blocked, for everyone: they show porn, and few people in Egypt depend on

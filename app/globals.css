@@ -97,6 +97,7 @@
   --animate-orbit: orbit 3.8s linear infinite;
   --animate-orbit-reverse: orbit-reverse 5.2s linear infinite;
   --animate-progress: progress 1.7s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  --animate-lamp: lamp 5s ease-in-out infinite;
   --animate-dot: dot 1.3s ease-in-out infinite;
 }
 
@@ -133,6 +134,10 @@
 }
 @keyframes orbit-reverse {
   to { transform: rotate(-360deg); }
+}
+@keyframes lamp {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
 @keyframes progress {
   0% { transform: translateX(-110%); }

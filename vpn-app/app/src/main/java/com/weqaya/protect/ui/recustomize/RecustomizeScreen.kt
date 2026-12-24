@@ -4,8 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -56,12 +57,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.platform.LocalContext
 import com.weqaya.protect.R
 import com.weqaya.protect.domain.model.BlockItem
 import com.weqaya.protect.domain.model.BlockItem.Kind
 import com.weqaya.protect.domain.model.ProfileSettings
-import com.weqaya.protect.ui.components.AlwaysBlockedNote
+import com.weqaya.protect.ui.components.AlwaysBlockedApps
 import com.weqaya.protect.ui.components.AppSheet
 import com.weqaya.protect.ui.components.AppTile
 import com.weqaya.protect.ui.components.ConfirmContent
@@ -82,7 +82,6 @@ import com.weqaya.protect.ui.components.SwitchRow
 import com.weqaya.protect.ui.components.TileGrid
 import com.weqaya.protect.ui.components.WeqayaCard
 import com.weqaya.protect.ui.questionnaire.ALWAYS_BLOCKED_APPS
-import com.weqaya.protect.ui.questionnaire.QUESTIONNAIRE_APPS
 import com.weqaya.protect.ui.questionnaire.appsCoveredBy
 import com.weqaya.protect.ui.theme.Brand500
 import com.weqaya.protect.ui.theme.Canvas
@@ -112,8 +111,6 @@ private val CATEGORY_ICONS: Map<String, ImageVector> = mapOf(
     "gaming" to Icons.Rounded.SportsEsports,
     "video-streaming" to Icons.Rounded.Movie,
 )
-
-private val APP_ICONS: Map<String, ImageVector> = QUESTIONNAIRE_APPS.associate { it.id to it.icon }
 
 data class BlockingActions(
     val onRetry: () -> Unit = {},
@@ -330,14 +327,9 @@ private fun ContentPage(state: RecustomizeUiState, settings: ProfileSettings, ac
 private fun AppsPage(state: RecustomizeUiState, settings: ProfileSettings, actions: BlockingActions) {
     val showAll = state.showAllApps
     LockCard(Kind.App, state, actions)
-    AlwaysBlockedNote()
-    Spacer(Modifier.height(18.dp))
-    Text(
-        stringResource(R.string.recustomize_apps_desc),
-        style = MaterialTheme.typography.bodyMedium,
-        color = Ink600,
-        modifier = Modifier.padding(start = 4.dp, bottom = 14.dp),
-    )
+    AlwaysBlockedApps()
+    Spacer(Modifier.height(26.dp))
+    SectionTitle(stringResource(R.string.apps_choose_title), desc = stringResource(R.string.recustomize_apps_desc))
     val choosable = APP_SERVICES.filter { it.id !in ALWAYS_BLOCKED_APPS }
     val visible = choosable.filterIndexed { i, app -> showAll || i < FIRST_APPS || app.id in settings.services }
     val covered = appsCoveredBy(settings.categories)
@@ -348,17 +340,18 @@ private fun AppsPage(state: RecustomizeUiState, settings: ProfileSettings, actio
     TileGrid(visible) { app, modifier ->
         val inCategory = app.id in covered
         val blocked = app.id in settings.services
+        val held = BlockItem(Kind.App, app.id) in state.locks
         AppTile(
             app.id,
             app.label,
-            APP_ICONS[app.id] ?: Icons.Rounded.Apps,
             inCategory || blocked,
             { if (!inCategory) actions.onApp(app.id, !blocked) },
             modifier,
             // No room for the time left on a tile; the sheet it opens says it.
-            note = if (BlockItem(Kind.App, app.id) in state.locks) stringResource(R.string.lock_note) else state.waitLeft(BlockItem(Kind.App, app.id))?.takeIf { !inCategory }?.let { left ->
+            note = if (held) stringResource(R.string.lock_note) else state.waitLeft(BlockItem(Kind.App, app.id))?.takeIf { !inCategory }?.let { left ->
                 stringResource(if (left > 0) R.string.off_tile_waiting else R.string.off_tile_ready)
             },
+            held = held,
         )
     }
     if (visible.size < choosable.size || showAll) {

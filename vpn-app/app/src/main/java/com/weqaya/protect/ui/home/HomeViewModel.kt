@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.weqaya.protect.MainActivity
 import com.weqaya.protect.data.local.WeqayaStore
 import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.model.Profile
@@ -24,6 +25,8 @@ import com.weqaya.protect.vpn.PrivateDnsDetector
 import com.weqaya.protect.vpn.ProtectionController
 import com.weqaya.protect.vpn.WatchdogWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +35,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 data class HomeUiState(
@@ -48,17 +52,12 @@ data class HomeUiState(
 
     /* ── Strength checklist ── */
     val adminActive: Boolean = false,
-    /** Android 15+ refuses the admin page too until "restricted settings" is allowed. */
-    val adminBlocked: Boolean = false,
     val guardEnabled: Boolean = false,
-    val guardPossible: Boolean = true,
+    /** This phone lets the guard be switched on (see [Guard.guardOffered]). */
+    val guardOffered: Boolean = false,
     /** Where the guided guard setup stands: the next thing to do. */
     val guardStep: GuardStep = GuardStep.UsageAccess,
-    /** Whether this phone needs the "restricted settings" detour at all. */
-    val guardRestricted: Boolean = false,
     val batteryUnrestricted: Boolean = true,
-    /** Android 13+: a switch can turn out grey for an app installed from a file. */
-    val canBeRestricted: Boolean = false,
     /** The maker, when its ROM has its own app-killer; OTHER otherwise. */
     val vendor: OemPowerManager.Vendor = OemPowerManager.Vendor.OTHER,
     val vendorDone: Boolean = false,
@@ -69,8 +68,6 @@ data class HomeUiState(
     val answer: ReviewRequest? = null,
     /** We answered a message and they haven't opened it. */
     val unreadReply: Boolean = false,
-    /** How many days this protection has run; null until the server has counted. */
-    val days: Int? = null,
     /** The walk-through, while it's open. */
     val flow: SetupFlow? = null,
 ) {
@@ -80,19 +77,10 @@ data class HomeUiState(
 }
 
 /**
- * The guard's setup, in the only order that works on Android 13+ for an app
- * installed from a file:
- *
- *  1. [TrySwitch] — tap the usage-access switch once. It's greyed out, but the
- *     attempt is what makes Android offer the way to unlock it.
- *  2. [AllowRestricted] — App info → ⋮ → "Allow restricted settings".
- *  3. [UsageAccess] — now the switch works: turn it on.
- *  4. [Overlay] — "display over other apps".
- *
- * Phones without the restriction skip straight to 3. Once 3 and 4 are on, the
- * guard covers both pages, so they stay on — locked enabled, not disabled.
+ * The guard's two switches, in order. Offered only where both can be turned on directly:
+ * nobody is ever sent to unlock Android's "restricted settings" for them.
  */
-enum class GuardStep { TrySwitch, AllowRestricted, UsageAccess, Overlay, Done }
+enum class GuardStep { UsageAccess, Overlay, Done }
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -109,6 +97,10 @@ class HomeViewModel @Inject constructor(
 
     private companion object {
         const val REMIND_MS = 10 * 60_000L
+
+        /** How long to watch for the switch they left to turn on. */
+        const val WATCH_MS = 3 * 60_000L
+        const val LOOK_MS = 700L
     }
 
     private val local = MutableStateFlow(HomeUiState())
@@ -116,26 +108,11 @@ class HomeViewModel @Inject constructor(
     /** The step the user left for Settings to do, to tell if they came back with it done. */
     private var left: Pair<StepId, GuardStep>? = null
 
-    /** That trip was to App info for the admin step, not to the admin page itself. */
-    private var unlocking = false
-
-    /** They said the switch is grey: show how to unlock it. */
-    private var greyed = false
-
-    /** They opened the admin page and came back without it on. */
-    private var adminTried = false
-
-    /** They said Android showed "restricted setting" instead of the admin page. */
-    private var adminRefused = false
+    /** Watches for the switch while they're in Settings. */
+    private var watching: Job? = null
 
     /** When the walk-through last opened by itself. */
     private var remindedAt: Long? = null
-
-    /** They've been to App info, where the unlock lives. */
-    private var visitedAppInfo = false
-
-    /** Sticky for the session: once the detour was needed, keep showing it ticked. */
-    private var guardRestrictedSeen = false
 
     val state: StateFlow<HomeUiState> = combine(
         controller.state,
@@ -160,7 +137,6 @@ class HomeViewModel @Inject constructor(
         refresh()
         viewModelScope.launch { store.locked.collect { v -> local.update { it.copy(locked = v) } } }
         viewModelScope.launch { messages.unread.collect { v -> local.update { it.copy(unreadReply = v) } } }
-        viewModelScope.launch { store.protectedDays.collect { v -> local.update { it.copy(days = v?.total) } } }
         viewModelScope.launch { store.vendorDone.collect { v -> local.update { it.copy(vendorDone = v) } } }
         viewModelScope.launch {
             combine(controller.dnsBypass, profileRepo.cachedProfiles) { host, mine ->
@@ -200,62 +176,36 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             val profile = profileRepo.selectedProfile.first()
             val step = guardStep()
-            if (step == GuardStep.TrySwitch || step == GuardStep.AllowRestricted) guardRestrictedSeen = true
             val admin = guard.isAdminActive()
-            val adminBlocked = !admin && (
-                adminRefused || adminTried &&
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && guard.restrictedSettingsBlocked() == true
-                )
+            val offered = guard.guardOffered()
             local.update {
                 it.copy(
                     guardStep = step,
-                    guardRestricted = guardRestrictedSeen,
                     nativeDns = profile != null && privateDns.alreadyProtectedBySystem(profile.dnsHostname),
                     adminActive = admin,
-                    adminBlocked = adminBlocked,
                     guardEnabled = guard.isGuardEnabled(),
-                    guardPossible = guard.guardPossible,
+                    guardOffered = offered,
                     batteryUnrestricted = oem.isIgnoringBatteryOptimizations(),
                     vendor = oem.vendor,
-                    canBeRestricted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                 )
             }
             // Back from Settings with the same step still open: say so kindly.
             val was = left
-            val wasUnlocking = unlocking
             if (resuming && was != null) {
                 left = null
-                unlocking = false
+                watching?.cancel()
                 local.update { ui ->
-                    val missed = ui.flow?.step == was.first && when (was.first) {
-                        StepId.Guard -> step == was.second
-                        // The page that unlocks it says what to do; "try again" would mislead.
-                        StepId.Admin -> !adminBlocked && !wasUnlocking
-                        else -> true
-                    }
+                    val missed = ui.flow?.step == was.first && (was.first != StepId.Guard || step == was.second)
                     ui.copy(flow = ui.flow?.copy(missed = missed))
                 }
             }
         }
     }
 
-    private fun guardStep(): GuardStep {
-        val usage = guard.hasUsageAccess()
-        val overlay = guard.canDrawOverlays()
-        val blocked = guard.restrictedSettingsBlocked()
-        val tried = guard.triedRestrictedSwitch
-        return when {
-            usage && overlay -> GuardStep.Done
-            greyed -> GuardStep.AllowRestricted
-            usage -> GuardStep.Overlay
-            blocked == true && !tried -> GuardStep.TrySwitch
-            blocked == true -> GuardStep.AllowRestricted
-            // Can't read the restriction here: if a try didn't turn it on, the
-            // switch was most likely grey — until they've been to unlock it.
-            blocked == null && tried && !visitedAppInfo &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> GuardStep.AllowRestricted
-            else -> GuardStep.UsageAccess
-        }
+    private fun guardStep(): GuardStep = when {
+        !guard.hasUsageAccess() -> GuardStep.UsageAccess
+        !guard.canDrawOverlays() -> GuardStep.Overlay
+        else -> GuardStep.Done
     }
 
     /* ── Protection on / off ── */
@@ -308,6 +258,7 @@ class HomeViewModel @Inject constructor(
 
     fun closeFlow() {
         left = null
+        watching?.cancel()
         local.update { it.copy(flow = null) }
     }
 
@@ -336,15 +287,7 @@ class HomeViewModel @Inject constructor(
                 guard.allowSetupScreens(Guard.SetupScreen.AppInfo)
                 oem.openAutoStartSettings(activity)
             }
-            StepId.Admin -> if (state.value.adminBlocked) {
-                // Back to the admin page next, whatever they did there: where the option
-                // isn't found, this must not become a loop.
-                adminRefused = false
-                adminTried = false
-                unlocking = true
-                launchGuard(activity, guard.appInfoIntent())
-            } else {
-                adminTried = true
+            StepId.Admin -> {
                 guard.allowSetupScreens(Guard.SetupScreen.Admin)
                 runCatching { activity.startActivity(guard.adminIntent()) }
             }
@@ -354,35 +297,44 @@ class HomeViewModel @Inject constructor(
             }
             StepId.Guard -> openGuardStep(activity, part)
         }
+        bringBackWhenDone(activity.applicationContext, step, part)
     }
 
     private fun openGuardStep(activity: Context, step: GuardStep) {
         when (step) {
-            GuardStep.TrySwitch, GuardStep.UsageAccess -> openUsageAccess(activity)
-            GuardStep.AllowRestricted -> {
-                visitedAppInfo = true
-                greyed = false
-                launchGuard(activity, guard.appInfoIntent())
-            }
+            GuardStep.UsageAccess -> launchGuard(activity, guard.usageAccessIntent())
             GuardStep.Overlay -> launchGuard(activity, guard.overlayIntent())
             GuardStep.Done -> Unit
         }
     }
 
     /**
-     * The usage-access switch. Tapping it once, even grey, is also what makes
-     * "Allow restricted settings" appear in App info.
+     * The switch is on: bring them back here themselves, so nobody is left in Settings
+     * wondering what's next. Android may refuse to; then they come back as they always did.
+     * Battery and admin close their own page, and the maker's can't be read.
      */
-    fun openUsageAccess(activity: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) guard.triedRestrictedSwitch = true
-        launchGuard(activity, guard.usageAccessIntent())
+    private fun bringBackWhenDone(app: Context, step: StepId, part: GuardStep) {
+        watching?.cancel()
+        if (step != StepId.Guard && step != StepId.AlwaysOn) return
+        watching = viewModelScope.launch {
+            withTimeoutOrNull(WATCH_MS) {
+                do {
+                    delay(LOOK_MS)
+                    if (step == StepId.AlwaysOn) controller.refreshAlwaysOn()
+                } while (if (step == StepId.Guard) guardStep() == part else controller.alwaysOn.value != true)
+                val back = Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { app.startActivity(back) }
+            }
+        }
     }
 
-    /** "The switch is grey", or Android refused the page: show how to unlock it. */
+    /** The guard's switch is grey on this phone: stop asking for it, and move on. */
     fun reportGreyed() {
-        if (state.value.flow?.step == StepId.Admin) adminRefused = true else greyed = true
-        local.update { it.copy(flow = it.flow?.copy(missed = false)) }
-        checkEnvironment()
+        viewModelScope.launch {
+            store.setGuardGrey()
+            nextStep()
+            checkEnvironment()
+        }
     }
 
     private fun launchGuard(activity: Context, intent: Intent) {

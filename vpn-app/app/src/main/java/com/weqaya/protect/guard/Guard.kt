@@ -6,6 +6,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -22,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,6 +38,7 @@ import javax.inject.Singleton
  *  2. **The guard** ([GuardWatcher]: usage access + display over apps) — leaves the
  *     system screens that would end protection: App info, deactivating the device
  *     admin, the guard's own permission pages, and the VPN page ([GuardRules]).
+ *     Only on phones that let it be switched on directly ([guardOffered]).
  *  3. **Private DNS** — pointing the phone's own setting at the profile means
  *     filtering continues even if the app is somehow removed.
  *
@@ -155,10 +158,20 @@ class Guard @Inject constructor(
 
     /**
      * Turn the screen off, as the power button does. Only for the device-admin page
-     * ([GuardRules.Verdict.LockScreen]).
+     * ([GuardRules.Verdict.LockScreen], [onDisableRequested]).
      */
     fun lockScreen() {
         runCatching { dpm?.lockNow() }.onFailure { VpnLog.w("could not turn the screen off", it) }
+    }
+
+    private val disableLocks = LockBudget()
+
+    /**
+     * "Deactivate" was tapped on the admin page. Turn the screen off, so a weak moment gets
+     * a pause. Needs none of the guard's permissions, so it holds on every phone.
+     */
+    fun onDisableRequested() {
+        if (locked && disableLocks.allow(SystemClock.elapsedRealtime())) lockScreen()
     }
 
     /* ── The guard (usage access + display over apps) ── */
@@ -177,7 +190,7 @@ class Guard @Inject constructor(
     fun canDrawOverlays(): Boolean = Settings.canDrawOverlays(context)
 
     /** Android 10+ on low-memory ("Go") phones has no "display over other apps" at all. */
-    val guardPossible: Boolean by lazy {
+    private val guardPossible: Boolean by lazy {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || canDrawOverlays() ||
             context.getSystemService(ActivityManager::class.java)?.isLowRamDevice != true
     }
@@ -185,32 +198,29 @@ class Guard @Inject constructor(
     fun isGuardEnabled(): Boolean = hasUsageAccess() && canDrawOverlays()
 
     /**
-     * Android 13+ greys out sensitive switches ("controlled by restricted
-     * setting") for apps installed from a file rather than a store, until the
-     * user allows it from App info → ⋮ → "Allow restricted settings".
+     * Android 15+ greys out the guard's switches for an app installed from a file, until
+     * the person unlocks "restricted settings" in App info.
      *
-     * Read from the app-op Settings itself consults. true = still blocked,
-     * false = allowed (or never restricted), null = can't tell on this ROM.
+     * We never ask for that: the page also holds Uninstall and Force stop, and the unlock
+     * lowers the phone's own defences. Where the switches would be grey, the guard is
+     * simply not part of the setup ([guardOffered]).
      */
-    fun restrictedSettingsBlocked(): Boolean? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
-        return runCatching {
-            val ops = context.getSystemService(AppOpsManager::class.java) ?: return null
-            val mode = ops.unsafeCheckOpNoThrow(
-                "android:access_restricted_settings",
-                Process.myUid(),
-                context.packageName,
-            )
-            mode != AppOpsManager.MODE_ALLOWED && mode != AppOpsManager.MODE_DEFAULT
-        }.getOrNull()
+    private val installedFromFile: Boolean by lazy {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && runCatching {
+            context.packageManager.getInstallSourceInfo(context.packageName).packageSource in
+                setOf(PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE, PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
+        }.getOrDefault(false)
     }
 
-    /**
-     * Set once the user has tried the usage-access switch. On Android 13 the
-     * "Allow restricted settings" menu item only appears after that attempt,
-     * so the guide sends them there first.
-     */
-    @Volatile var triedRestrictedSwitch = false
+    /** Whether the guard belongs in this phone's setup: only if its switches will really turn on. */
+    suspend fun guardOffered(): Boolean = GuardRules.offered(
+        possible = guardPossible,
+        on = isGuardEnabled(),
+        // Its switches have been shown to work here.
+        wasOn = store.guardArmed.first(),
+        greyed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && installedFromFile,
+        reportedGrey = store.guardGrey.first(),
+    )
 
     fun usageAccessIntent(): Intent =
         // The package Uri jumps straight to our row on Android 10+; older

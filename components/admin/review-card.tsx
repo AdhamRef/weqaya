@@ -29,6 +29,8 @@ import type { AdminReview } from "@/lib/admin-reviews";
 /** Dates arrive already worded, so server and browser always agree. */
 export interface ReviewRow extends AdminReview {
   waited: string;
+  /** The day an open deletion happens by itself. */
+  eraseLabel: string | null;
   lastSeenLabel: string | null;
   memberSince: string | null;
 }
@@ -50,12 +52,11 @@ const SUGGESTIONS: Record<Panel, string[]> = {
 
 const DELETE_SUGGESTIONS: Record<Panel, string[]> = {
   approve: [],
-  decline: [
-    "نحتاج أن نتأكد أولًا أنك صاحب الحساب. راسلنا من رقمك المسجّل، ثم أرسل الطلب من جديد.",
-    "هذا الحساب يحمي أجهزة أخرى في بيتك. راسلنا لننقلها أولًا، ثم نحذف الحساب.",
-  ],
+  // Not offered: a deletion can't be refused.
+  decline: [],
   message: [
     "وصلنا طلبك. هل تريد حذف الحساب كله، أم إيقاف الحماية على هذا الموبايل فقط؟",
+    "هذا الحساب يحمي أجهزة أخرى في بيتك، وستتوقف حمايتها معه. لو لم تقصد ذلك، ألغِ الطلب من الإعدادات.",
     "قبل الحذف: لو كانت عندك مشكلة نقدر نحلّها، أخبرنا بها.",
   ],
 };
@@ -175,6 +176,16 @@ export function ReviewCard({
             </div>
           )}
           <Delivery r={r} />
+          {isDelete && open && r.user && (
+            <p className="mt-3 flex items-start gap-1.5 text-sm font-bold leading-6 text-amber-800">
+              <Clock className="mt-1 size-4 shrink-0" />
+              <span>
+                {r.eraseLabel
+                  ? `يُحذف وحده يوم ${r.eraseLabel}، إلا لو ألغى صاحبه الطلب. لو شككت أن غيره أرسله، راسله الآن.`
+                  : "طلب من إصدار قديم لا يُحذف وحده. احذفه أنت بعد أن تتأكد أن صاحبه ما زال يريد ذلك."}
+              </span>
+            </p>
+          )}
           {isDelete && open && r.user && <AtStake protections={protections} />}
         </div>
 
@@ -188,13 +199,15 @@ export function ReviewCard({
           ) : (
             <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
               <button type="button" onClick={() => setPanel("approve")} className={btn("outline")}>
-                <Check className="size-4.5" />
-                موافقة
+                {isDelete ? <Trash2 className="size-4.5" /> : <Check className="size-4.5" />}
+                {isDelete ? "احذفه الآن" : "موافقة"}
               </button>
-              <button type="button" onClick={() => setPanel("decline")} className={btn("outline")}>
-                <X className="size-4.5" />
-                رفض
-              </button>
+              {!isDelete && (
+                <button type="button" onClick={() => setPanel("decline")} className={btn("outline")}>
+                  <X className="size-4.5" />
+                  رفض
+                </button>
+              )}
               <button type="button" onClick={() => setPanel("message")} className={btn("outline", "px-3 sm:px-5")}>
                 <MessageSquareText className="size-4.5" />
                 رسالة في التطبيق
@@ -393,11 +406,6 @@ function AnswerPanel({
                 </span>
               </span>
             </label>
-          )}
-          {isDelete && panel === "decline" && (
-            <p className="mt-1.5 text-sm leading-6 text-ink-600">
-              حذف البيانات حق لصاحبها، ويشترطه متجر Google Play. ارفض لسبب واضح فقط، وأخبره كيف يكمل.
-            </p>
           )}
           <label className="mt-4 block text-sm font-bold text-ink-700" htmlFor={`reply-${r.id}`}>
             {panel === "approve" ? "رسالة له (اختياري)" : "رسالتك له"}

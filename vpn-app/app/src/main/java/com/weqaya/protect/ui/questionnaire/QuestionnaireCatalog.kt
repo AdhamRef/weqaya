@@ -2,54 +2,16 @@ package com.weqaya.protect.ui.questionnaire
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
-import androidx.compose.material.icons.automirrored.rounded.Message
-import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Casino
-import androidx.compose.material.icons.rounded.Castle
 import androidx.compose.material.icons.rounded.ChildCare
-import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Forum
-import androidx.compose.material.icons.rounded.Gif
 import androidx.compose.material.icons.rounded.GppBad
 import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.Groups2
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.Interests
-import androidx.compose.material.icons.rounded.LiveTv
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Newspaper
-import androidx.compose.material.icons.rounded.OndemandVideo
-import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.PlayCircle
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.QuestionAnswer
 import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.ShoppingBag
-import androidx.compose.material.icons.rounded.SmartDisplay
-import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.Storefront
-import androidx.compose.material.icons.rounded.Tag
-import androidx.compose.material.icons.rounded.Theaters
-import androidx.compose.material.icons.rounded.ThumbUp
-import androidx.compose.material.icons.rounded.Toys
-import androidx.compose.material.icons.rounded.Tv
-import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material.icons.rounded.VideoLibrary
-import androidx.compose.material.icons.rounded.VideogameAsset
-import androidx.compose.material.icons.rounded.Web
-import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /*
@@ -118,56 +80,55 @@ val THIS_DEVICE = listOf("android")
 data class QApp(
     val id: String,
     val label: String,
-    val icon: ImageVector,
     val popular: Boolean = false,
 )
 
 val QUESTIONNAIRE_APPS: List<QApp> = listOf(
     // ── Popular in Egypt ──────────────────────────────
-    QApp("facebook", "Facebook", Icons.Rounded.ThumbUp, popular = true),
-    QApp("whatsapp", "WhatsApp", Icons.AutoMirrored.Rounded.Chat, popular = true),
-    QApp("messenger", "Messenger", Icons.AutoMirrored.Rounded.Message, popular = true),
-    QApp("instagram", "Instagram", Icons.Rounded.PhotoCamera, popular = true),
-    QApp("tiktok", "TikTok", Icons.Rounded.MusicNote, popular = true),
-    QApp("youtube", "YouTube", Icons.Rounded.PlayCircle, popular = true),
-    QApp("twitter", "X (Twitter)", Icons.Rounded.Tag, popular = true),
-    QApp("snapchat", "Snapchat", Icons.Rounded.Whatshot, popular = true),
-    QApp("telegram", "Telegram", Icons.AutoMirrored.Rounded.Send, popular = true),
-    QApp("discord", "Discord", Icons.Rounded.Mic, popular = true),
-    QApp("reddit", "Reddit", Icons.Rounded.Newspaper, popular = true),
-    QApp("pinterest", "Pinterest", Icons.Rounded.Interests, popular = true),
-    QApp("tinder", "Tinder", Icons.Rounded.Favorite, popular = true),
-    QApp("netflix", "Netflix", Icons.Rounded.Theaters, popular = true),
-    QApp("primevideo", "Prime Video", Icons.Rounded.OndemandVideo, popular = true),
-    QApp("spotify", "Spotify", Icons.Rounded.Headphones, popular = true),
-    QApp("chatgpt", "ChatGPT", Icons.Rounded.SmartToy, popular = true),
-    QApp("zoom", "Zoom", Icons.Rounded.Videocam, popular = true),
-    QApp("amazon", "Amazon", Icons.Rounded.ShoppingBag, popular = true),
-    QApp("skype", "Skype", Icons.Rounded.Call, popular = true),
-    QApp("fortnite", "Fortnite", Icons.Rounded.SportsEsports, popular = true),
-    QApp("roblox", "Roblox", Icons.Rounded.Toys, popular = true),
-    QApp("minecraft", "Minecraft", Icons.Rounded.Extension, popular = true),
-    QApp("playstation-network", "PlayStation Network", Icons.Rounded.VideogameAsset, popular = true),
-    QApp("xboxlive", "Xbox Live", Icons.Rounded.SportsEsports, popular = true),
-    QApp("steam", "Steam", Icons.Rounded.Storefront, popular = true),
-    QApp("twitch", "Twitch", Icons.Rounded.LiveTv, popular = true),
+    QApp("facebook", "Facebook", popular = true),
+    QApp("whatsapp", "WhatsApp", popular = true),
+    QApp("messenger", "Messenger", popular = true),
+    QApp("instagram", "Instagram", popular = true),
+    QApp("tiktok", "TikTok", popular = true),
+    QApp("youtube", "YouTube", popular = true),
+    QApp("twitter", "X (Twitter)", popular = true),
+    QApp("snapchat", "Snapchat", popular = true),
+    QApp("telegram", "Telegram", popular = true),
+    QApp("discord", "Discord", popular = true),
+    QApp("reddit", "Reddit", popular = true),
+    QApp("pinterest", "Pinterest", popular = true),
+    QApp("tinder", "Tinder", popular = true),
+    QApp("netflix", "Netflix", popular = true),
+    QApp("primevideo", "Prime Video", popular = true),
+    QApp("spotify", "Spotify", popular = true),
+    QApp("chatgpt", "ChatGPT", popular = true),
+    QApp("zoom", "Zoom", popular = true),
+    QApp("amazon", "Amazon", popular = true),
+    QApp("skype", "Skype", popular = true),
+    QApp("fortnite", "Fortnite", popular = true),
+    QApp("roblox", "Roblox", popular = true),
+    QApp("minecraft", "Minecraft", popular = true),
+    QApp("playstation-network", "PlayStation Network", popular = true),
+    QApp("xboxlive", "Xbox Live", popular = true),
+    QApp("steam", "Steam", popular = true),
+    QApp("twitch", "Twitch", popular = true),
     // ── The rest (shown via "show more") ──────────────
-    QApp("leagueoflegends", "League of Legends", Icons.Rounded.EmojiEvents),
-    QApp("blizzard", "Blizzard", Icons.Rounded.AutoAwesome),
-    QApp("signal", "Signal", Icons.Rounded.QuestionAnswer),
-    QApp("google-chat", "Google Chat", Icons.Rounded.Forum),
-    QApp("vk", "VK", Icons.Rounded.Public),
-    QApp("tumblr", "Tumblr", Icons.Rounded.Web),
-    QApp("9gag", "9GAG", Icons.Rounded.Gif),
-    QApp("imgur", "Imgur", Icons.Rounded.Image),
-    QApp("bereal", "BeReal", Icons.Rounded.CameraAlt),
-    QApp("mastodon", "Mastodon", Icons.Rounded.Groups2),
-    QApp("dailymotion", "Dailymotion", Icons.Rounded.VideoLibrary),
-    QApp("vimeo", "Vimeo", Icons.Rounded.SmartDisplay),
-    QApp("disneyplus", "Disney+", Icons.Rounded.Castle),
-    QApp("hbomax", "HBO Max", Icons.Rounded.Movie),
-    QApp("hulu", "Hulu", Icons.Rounded.Tv),
-    QApp("ebay", "eBay", Icons.Rounded.Payments),
+    QApp("leagueoflegends", "League of Legends"),
+    QApp("blizzard", "Blizzard"),
+    QApp("signal", "Signal"),
+    QApp("google-chat", "Google Chat"),
+    QApp("vk", "VK"),
+    QApp("tumblr", "Tumblr"),
+    QApp("9gag", "9GAG"),
+    QApp("imgur", "Imgur"),
+    QApp("bereal", "BeReal"),
+    QApp("mastodon", "Mastodon"),
+    QApp("dailymotion", "Dailymotion"),
+    QApp("vimeo", "Vimeo"),
+    QApp("disneyplus", "Disney+"),
+    QApp("hbomax", "HBO Max"),
+    QApp("hulu", "Hulu"),
+    QApp("ebay", "eBay"),
 )
 
 /**

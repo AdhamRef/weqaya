@@ -26,7 +26,7 @@ class OpenSteps @Inject constructor(
         if (!store.lockedNow()) return@buildList
         if (BuildConfig.HARD_LOCK) {
             if (!guard.isAdminActive()) add("admin")
-            if (guard.guardPossible && !guard.isGuardEnabled()) add("guard")
+            if (!guard.isGuardEnabled() && guard.guardOffered()) add("guard")
         }
         val alwaysOn = controller.alwaysOn.value == true ||
             Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && store.alwaysOnDone.first()

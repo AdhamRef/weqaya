@@ -76,6 +76,7 @@ class WeqayaStore @Inject constructor(
         val ALWAYS_ON_DONE = booleanPreferencesKey("always_on_done")
         val SETUP_REMINDED = longPreferencesKey("setup_reminded_at")
         val GUARD_ARMED = booleanPreferencesKey("guard_armed")
+        val GUARD_GREY = booleanPreferencesKey("guard_grey")
         val REPLY_HEARD = longPreferencesKey("reply_heard_at")
         val REPLY_UNREAD = booleanPreferencesKey("reply_unread")
         val DAYS = stringPreferencesKey("protected_days")
@@ -353,6 +354,10 @@ class WeqayaStore @Inject constructor(
     /** Both of the guard's switches have been on during this commitment. */
     val guardArmed: Flow<Boolean> = prefs.map { it[GUARD_ARMED] == true }
     suspend fun setGuardArmed(value: Boolean) { context.dataStore.edit { it[GUARD_ARMED] = value } }
+
+    /** They found the guard's switch grey, so it's no longer asked for. */
+    val guardGrey: Flow<Boolean> = prefs.map { it[GUARD_GREY] == true }
+    suspend fun setGuardGrey() { context.dataStore.edit { it[GUARD_GREY] = true } }
 
     /** When we last said an essential setup step is open. */
     suspend fun setupRemindedAt(): Long? = prefs.first()[SETUP_REMINDED]

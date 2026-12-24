@@ -86,7 +86,8 @@ cd vpn-app
 ```
 
 Two builds: `web` has the full lock (device admin + guard); `play` leaves both out,
-because Google Play forbids them. See `PLAY_STORE.md` §0 before publishing either.
+because Google Play forbids them. On Android 15+ a website install has no guard either: Android
+locks its switches for apps installed from a file (see `Guard.guardOffered`). See `PLAY_STORE.md` §0 before publishing either.
 
 `local.properties` must point `sdk.dir` at your SDK (Android Studio writes this
 for you). It is machine-specific and gitignored.

@@ -63,7 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weqaya.protect.R
-import com.weqaya.protect.ui.components.AlwaysBlockedNote
+import com.weqaya.protect.ui.components.AlwaysBlockedApps
 import com.weqaya.protect.ui.components.AppTile
 import com.weqaya.protect.ui.components.BackButton
 import com.weqaya.protect.ui.components.CardShape
@@ -368,8 +368,9 @@ private fun BlockGroup(title: Int, options: List<QOption>, state: QuestionnaireU
 
 @Composable
 private fun AppsStep(state: QuestionnaireUiState, actions: QuestionnaireActions) {
-    AlwaysBlockedNote()
-    Spacer(Modifier.height(18.dp))
+    AlwaysBlockedApps()
+    Spacer(Modifier.height(24.dp))
+    SectionTitle(stringResource(R.string.apps_choose_title))
     // Anything already selected stays visible, so a choice never disappears.
     val visible = CHOOSABLE_APPS.filterIndexed { i, app ->
         state.showAllApps || i < FIRST_APPS || app.id in state.apps
@@ -381,7 +382,7 @@ private fun AppsStep(state: QuestionnaireUiState, actions: QuestionnaireActions)
     }
     TileGrid(visible) { app, modifier ->
         val inCategory = app.id in covered
-        AppTile(app.id, app.label, app.icon, inCategory || app.id in state.apps, { if (!inCategory) actions.onApp(app.id) }, modifier)
+        AppTile(app.id, app.label, inCategory || app.id in state.apps, { if (!inCategory) actions.onApp(app.id) }, modifier)
     }
     if (visible.size < CHOOSABLE_APPS.size || state.showAllApps) {
         QuietButton(

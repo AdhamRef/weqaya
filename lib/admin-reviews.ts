@@ -18,6 +18,8 @@ export interface AdminReview {
   delivered: boolean;
   createdAt: string;
   answeredAt: string | null;
+  /** When an open deletion happens by itself. Null on older ones, which wait for us. */
+  eraseAt: string | null;
   /** Null once the account is deleted. */
   user: { id: string; name: string; phone: string; since: string } | null;
   device: { name: string; android: string | null; live: boolean; lastSeen: string | null } | null;
@@ -71,7 +73,7 @@ export async function listReviews(
       id: r.id,
       kind,
       status: r.status as AdminReview["status"],
-      reason: REASONS[kind]?.[r.reason] ?? r.reason,
+      reason: REASONS[kind]?.[r.reason] ?? (r.reason || "لم يذكر سببًا"),
       details: r.details,
       wantsUninstall: r.wantsUninstall,
       wantsHelp: r.wantsHelp,
@@ -80,6 +82,7 @@ export async function listReviews(
       delivered: r.delivered,
       createdAt: r.createdAt.toISOString(),
       answeredAt: r.answeredAt?.toISOString() ?? null,
+      eraseAt: r.status === "pending" ? (r.eraseAt?.toISOString() ?? null) : null,
       user: user
         ? { id: user.id, name: user.name, phone: user.phone, since: user.createdAt.toISOString() }
         : null,

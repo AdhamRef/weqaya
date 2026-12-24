@@ -1,5 +1,5 @@
 /**
- * Where the home checklist is kept, so the website and the app show the same ticks.
+ * Where app 1.9.0's home checklist is kept (see lib/home-devices.ts).
  * SERVER ONLY, auth-free like block-locks.ts: callers check ownership first.
  */
 

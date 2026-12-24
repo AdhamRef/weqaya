@@ -2,14 +2,6 @@
 <!-- Protected days, the weekly check, and the responsible person's number. Every line suits
      someone protecting themselves and a parent protecting a child. -->
 <resources>
-    <string name="days_title">أيام الحماية</string>
-    <string name="days_next">بقي %1$s على %2$s.</string>
-    <string name="days_past">كل يوم يُضاف إلى ما قبله.</string>
-    <string name="days_kept">لو توقفت الحماية يقف العدّ، ولا يضيع منه شيء.</string>
-    <string name="days_paused">العدّ متوقف، ولم يضع منه شيء. شغّل الحماية ليكمل.</string>
-    <string name="days_goal_7">أسبوع كامل</string>
-    <string name="days_goal_30">شهر كامل</string>
-    <string name="days_goal_90">ثلاثة أشهر</string>
 
     <string name="channel_weekly_name">اطمئنان الأسبوع</string>
     <string name="channel_weekly_desc">رسالة هادئة كل أسبوع، وعند إكمال أسبوع أو شهر أو ثلاثة أشهر من الحماية.</string>

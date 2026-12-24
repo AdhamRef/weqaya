@@ -14,8 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
-import com.weqaya.protect.domain.model.HomeDevice
-import com.weqaya.protect.domain.model.HomeMark
 import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.model.SetupStep
 import com.weqaya.protect.ui.components.BottomNav
@@ -23,13 +21,13 @@ import com.weqaya.protect.ui.components.Tab
 import com.weqaya.protect.ui.setup.SetupGuideContent
 import com.weqaya.protect.ui.setup.SetupGuideUiState
 import com.weqaya.protect.ui.theme.WeqayaTheme
+import java.io.File
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 /** «احمِ البيت كله» at the top of the devices tab, to `build/screens`. See [ScreenshotTest]. */
 @RunWith(RobolectricTestRunner::class)
@@ -39,7 +37,7 @@ import java.io.File
     application = Application::class,
     qualifiers = "ar-rEG-w360dp-h760dp-xhdpi",
 )
-class HomeDevicesScreenshotTest {
+class DevicesScreenshotTest {
 
     @get:Rule val rule = createComposeRule()
 
@@ -100,12 +98,7 @@ class HomeDevicesScreenshotTest {
             SetupGuide("tv", "التلفزيون", 5, steps = listOf(samsung), values = mapOf("primary" to "1.1.1.3")),
             guide("router", "الراوتر"),
         ),
-        marks = emptyMap(),
     )
-    private val marked = ready.copy(
-        marks = mapOf(HomeDevice.Router to HomeMark.Done, HomeDevice.Phone to HomeMark.Done, HomeDevice.Tv to HomeMark.Absent),
-    )
-
     private fun tab(name: String, state: SetupGuideUiState) = shot(name) {
         Column {
             Box(Modifier.weight(1f)) { SetupGuideContent(state) }
@@ -113,23 +106,11 @@ class HomeDevicesScreenshotTest {
         }
     }
 
-    @Test fun first() = tab("36-home-devices", ready)
+    @Test @Config(qualifiers = "+h1300dp")
+    fun devices() = tab("36-devices", ready)
 
-    @Test @Config(qualifiers = "+h2200dp")
-    fun ticked() = tab("36-home-devices-ticked", marked)
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h1700dp")
+    fun devicesLargeFont() = tab("36-devices-large-font", ready)
 
-    @Test @Config(qualifiers = "+h2200dp")
-    fun saveFailed() = tab("36-home-devices-save-failed", marked.copy(markFailed = true))
-
-    /** The ticks couldn't be loaded, and the server is too old to have a TV guide. */
-    @Test @Config(qualifiers = "+h2200dp")
-    fun noMarks() = tab("36-home-devices-no-marks", ready.copy(marks = null, guides = ready.guides.filter { it.device != "tv" }))
-
-    @Test @Config(fontScale = 1.4f, qualifiers = "+h2600dp")
-    fun largeFont() = tab("36-home-devices-large-font", marked)
-
-    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h2600dp")
-    fun largeFontSmall() = tab("36-home-devices-large-font-small", ready)
-
-    @Test fun tvGuide() = tab("36-home-devices-tv-guide", ready.copy(openGuide = 4))
+    @Test fun tvGuide() = tab("36-devices-tv-guide", ready.copy(openGuide = 4))
 }

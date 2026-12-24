@@ -28,7 +28,7 @@ export default async function ReviewsPage({
     <>
       <PageHeader
         title="طلبات الإيقاف والحذف"
-        desc="من يريد إيقاف الحماية أو حذف حسابه يكتب السبب هنا، ولا يحدث شيء إلا بعد قرارك."
+        desc="إيقاف الحماية لا يحدث إلا بعد قرارك. أما حذف الحساب فحق لصاحبه، ويتم وحده بعد ٣ أيام."
       />
       <TabLinks
         label="حالة الطلبات"
@@ -44,7 +44,7 @@ export default async function ReviewsPage({
           <Panel flush>
             {closed ? (
               <Empty icon={Inbox} title="لا توجد طلبات سابقة">
-                كل طلب ترد عليه أو يلغيه صاحبه ينتقل إلى هنا.
+                كل طلب انتهى أو ألغاه صاحبه ينتقل إلى هنا.
               </Empty>
             ) : (
               <Empty icon={ShieldCheck} title="لا أحد ينتظر ردك الآن">

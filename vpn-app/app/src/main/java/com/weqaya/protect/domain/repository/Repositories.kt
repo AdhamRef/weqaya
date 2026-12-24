@@ -2,22 +2,20 @@ package com.weqaya.protect.domain.repository
 
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Account
-import com.weqaya.protect.domain.model.HomeDevice
-import com.weqaya.protect.domain.model.HomeMark
+import com.weqaya.protect.domain.model.BlockItem
 import com.weqaya.protect.domain.model.Message
 import com.weqaya.protect.domain.model.MessageTopic
-import com.weqaya.protect.domain.model.Profile
-import com.weqaya.protect.domain.model.BlockItem
 import com.weqaya.protect.domain.model.OffResult
 import com.weqaya.protect.domain.model.OffStep
+import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProfileSettings
-import com.weqaya.protect.domain.model.SavedSettings
 import com.weqaya.protect.domain.model.QuestionnaireResult
-import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.model.ReviewDraft
 import com.weqaya.protect.domain.model.ReviewKind
 import com.weqaya.protect.domain.model.ReviewRequest
 import com.weqaya.protect.domain.model.Reviews
+import com.weqaya.protect.domain.model.SavedSettings
+import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.model.StopReason
 import kotlinx.coroutines.flow.Flow
 
@@ -86,14 +84,6 @@ interface ProfileRepository {
 
     /** Every device's setup tutorial for this profile (the "تركيب" screen). */
     suspend fun loadGuides(nextDnsId: String): Outcome<List<SetupGuide>>
-}
-
-/** «احمِ البيت كله»: what the person says about each device at home, shared with the website. */
-interface HomeDeviceRepository {
-    suspend fun load(nextDnsId: String): Outcome<Map<HomeDevice, HomeMark>>
-
-    /** A null [mark] takes one back. */
-    suspend fun mark(nextDnsId: String, device: HomeDevice, mark: HomeMark?): Outcome<Unit>
 }
 
 /** Requests to stop protection or delete the account. Every call returns the current state. */

@@ -279,6 +279,10 @@ model ReviewRequest {
   /// The phone confirmed it applied the latest answer.
   delivered      Boolean   @default(false)
 
+  /// Deletions only: when the account is erased by itself. Null on requests made
+  /// before that was so; those still need an admin to press delete.
+  eraseAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

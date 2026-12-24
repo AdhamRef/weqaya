@@ -25,12 +25,14 @@ not technical, many are on budget phones (360dp wide), some use a large font.
   opens it, by switching it off in the protection's settings on the dashboard. The way to
   ask is «تواصل معنا», with the first line already written.
 - **X, Reddit and the like are blocked for everyone** (`ALWAYS_BLOCKED_APPS`, in the app and
-  in `lib/nextdns.ts`): said in one line, never shown as tiles that can't be tapped.
+  in `lib/nextdns.ts`): shown first, as tiles with a padlock instead of a choice. An app
+  someone locked for good has the same padlock.
+- **Apps are shown by their own logo**, from our site (`/api/app-icon`, `AppIcons.kt`), so no
+  phone tells a third party what it blocks. No logo to be had: the name alone.
 - **Stopping protection, removing the app and deleting the account are requests.** The
   person says why, we answer from `/admin/reviews`, the phone applies it by itself
   (`RequestCenter.kt`) and tells them. Never promise how long an answer takes.
-- **The devices tab is a guide**, open at any time. It never marks a device as set up by itself:
-  «احمِ البيت كله» at its top is ticked by the person, shared with the website, and says so.
+- **The devices tab is a guide**, open at any time. It never marks a device as set up.
 - Offer only what a phone really enforces. "Violence" is on the website but has no
   filter category, so the app leaves it out.
 
@@ -98,6 +100,13 @@ Images land in `app/build/screens`.
 
 - One system screen per page: why, a drawing of the screen about to open, the taps, one button.
 - Gold ring + number = "touch here, in this order". Nothing else in the drawing is gold.
+- **Never ask anyone to allow Android's "restricted settings".** The page that does it also
+  removes and stops the app. Where Android would grey out the guard's switches (15+, installed
+  from a file) the guard isn't part of the setup at all (`Guard.guardOffered`); the uninstall
+  lock, the screen going off when it's being removed, and always-on VPN carry it.
+- Our words are Arabic; a button's name is written as the phone writes it, Arabic or English
+  (`PhoneLabels.kt`, read from the phone's own Settings when possible).
+- A switch turned on brings them back to the app by itself, where Android allows it.
 - Coming back is detected. Done → tick, then the next step by itself. Not done → a gentle nudge. Settings no app can read are asked about, never assumed.
 - Most important first (`StepId`). The essential ones (no removing, no stopping from Settings,
   always on) have no "skip" until they were tried once: some phones can't do one, and nobody

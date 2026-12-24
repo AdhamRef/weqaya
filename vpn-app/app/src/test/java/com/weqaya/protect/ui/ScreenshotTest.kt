@@ -13,28 +13,33 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import com.weqaya.protect.R
 import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.model.BlockItem
-import com.weqaya.protect.domain.model.PendingOff
 import com.weqaya.protect.domain.model.Message
 import com.weqaya.protect.domain.model.MessageTopic
+import com.weqaya.protect.domain.model.PendingOff
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProfileSettings
 import com.weqaya.protect.domain.model.ProtectionState
-import com.weqaya.protect.domain.model.SetupGuide
-import com.weqaya.protect.domain.model.SetupStep
-import com.weqaya.protect.domain.model.StopReason
 import com.weqaya.protect.domain.model.ReviewKind
 import com.weqaya.protect.domain.model.ReviewRequest
 import com.weqaya.protect.domain.model.ReviewStatus
 import com.weqaya.protect.domain.model.Reviews
+import com.weqaya.protect.domain.model.SetupGuide
+import com.weqaya.protect.domain.model.SetupStep
+import com.weqaya.protect.domain.model.StopReason
+import com.weqaya.protect.ui.components.AppLogos
 import com.weqaya.protect.ui.components.BottomNav
 import com.weqaya.protect.ui.components.ConfirmContent
+import com.weqaya.protect.ui.components.LocalAppLogos
 import com.weqaya.protect.ui.components.SheetBody
 import com.weqaya.protect.ui.components.Tab
 import com.weqaya.protect.ui.contact.ContactActions
@@ -44,14 +49,15 @@ import com.weqaya.protect.ui.home.ConsentContent
 import com.weqaya.protect.ui.home.GuardStep
 import com.weqaya.protect.ui.home.HomeActions
 import com.weqaya.protect.ui.home.HomeContent
-import com.weqaya.protect.ui.home.VolunteerCard
-import com.weqaya.protect.ui.volunteer.VolunteerContent
-import com.weqaya.protect.ui.volunteer.VolunteerUiState
 import com.weqaya.protect.ui.home.HomeUiState
+import com.weqaya.protect.ui.home.LocalPhoneLabels
+import com.weqaya.protect.ui.home.PhoneLabels
 import com.weqaya.protect.ui.home.SetupActions
 import com.weqaya.protect.ui.home.SetupFlow
 import com.weqaya.protect.ui.home.SetupFlowScreen
 import com.weqaya.protect.ui.home.StepId
+import com.weqaya.protect.ui.home.VolunteerCard
+import com.weqaya.protect.ui.home.VpnPreview
 import com.weqaya.protect.ui.info.AboutScreen
 import com.weqaya.protect.ui.info.FaqScreen
 import com.weqaya.protect.ui.login.LoginContent
@@ -77,14 +83,16 @@ import com.weqaya.protect.ui.setup.SetupGuideContent
 import com.weqaya.protect.ui.setup.SetupGuideUiState
 import com.weqaya.protect.ui.theme.Surface
 import com.weqaya.protect.ui.theme.WeqayaTheme
+import com.weqaya.protect.ui.volunteer.VolunteerContent
+import com.weqaya.protect.ui.volunteer.VolunteerUiState
 import com.weqaya.protect.vpn.OemPowerManager
+import java.io.File
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 /**
  * Renders every screen, in the states that matter, to `build/screens/<name>.png`.
@@ -104,13 +112,22 @@ class ScreenshotTest {
 
     @get:Rule val rule = createComposeRule()
 
+    /** Stand-ins for the logos the site serves. Spotify's can't be had, so its name stands alone. */
+    private val logos = object : AppLogos {
+        override fun ready(id: String): ImageBitmap? = if (id == "spotify") null else {
+            val color = android.graphics.Color.HSVToColor(floatArrayOf((id.hashCode() and 0xFF) * 1.4f, 0.75f, 0.85f))
+            Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.asImageBitmap()
+        }
+        override suspend fun load(id: String): ImageBitmap? = null
+    }
+
     private fun shot(name: String, content: @Composable () -> Unit) {
         // The mascot and halo never stop moving, so the clock is driven by hand.
         rule.mainClock.autoAdvance = false
         lateinit var view: View
         rule.setContent {
             view = LocalView.current
-            WeqayaTheme { Box(Modifier.fillMaxSize()) { content() } }
+            WeqayaTheme { CompositionLocalProvider(LocalAppLogos provides logos) { Box(Modifier.fillMaxSize()) { content() } } }
         }
         rule.mainClock.advanceTimeBy(1_200)
         val image = rule.runOnIdle { render(view.rootView) }
@@ -158,6 +175,7 @@ class ScreenshotTest {
     private val account = Account("1", "أحمد محمود", "+201001234567")
     private val off = HomeUiState(account = account, selected = profile, vendor = OemPowerManager.Vendor.SAMSUNG, batteryUnrestricted = false)
     private val on = off.copy(
+        guardOffered = true,
         protection = ProtectionState.On(profile, System.currentTimeMillis() - 3 * 86_400_000L - 4 * 3_600_000L),
         batteryUnrestricted = true,
     )
@@ -203,12 +221,6 @@ class ScreenshotTest {
     @Test @Config(fontScale = 1.4f, qualifiers = "+h1100dp")
     fun signupParent() = shot("06-signup-parent") { QuestionnaireContent(quiz(3).copy(audience = "child"), QuestionnaireActions()) }
 
-    @Test @Config(qualifiers = "+h1100dp")
-    fun homeDays() = shot("14-home-days") { WithNav(Tab.Home) { HomeContent(on.copy(days = 23), HomeActions()) } }
-
-    @Test @Config(fontScale = 1.4f, qualifiers = "+h1100dp")
-    fun homeDaysPaused() = shot("14-home-days-paused") { WithNav(Tab.Home) { HomeContent(off.copy(days = 23), HomeActions()) } }
-
     @Test fun signup() = shot("06-signup") { QuestionnaireContent(quiz(3), QuestionnaireActions()) }
 
     @Test fun computing() = shot("07-computing") { QuestionnaireContent(quiz(3).copy(loading = true), QuestionnaireActions()) }
@@ -236,7 +248,10 @@ class ScreenshotTest {
 
     @Test fun volunteerDone() = shot("35-volunteer-done") { VolunteerContent(VolunteerUiState(sent = true), {}, {}, {}, {}) }
 
-    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h900dp")
+    @Test @Config(qualifiers = "+h860dp")
+    fun volunteerCardPlain() = shot("35-volunteer-card") { VolunteerCard {} }
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h1250dp")
     fun volunteerCard() = shot("35-volunteer-card-large-font") { VolunteerCard {} }
 
     @Test fun contactChat() = shot("34-contact-chat") { ContactContent(ContactUiState(messages = chat), ContactActions()) }
@@ -256,7 +271,13 @@ class ScreenshotTest {
     @Test fun homeOff() = shot("09-home-off") { WithNav(Tab.Home) { HomeContent(off, HomeActions()) } }
 
     @Test @Config(qualifiers = "+h900dp")
-    fun consent() = shot("10-consent") { Sheet { ConsentContent(locks = true) {} } }
+    fun consentData() = shot("10-consent-data") { Sheet { ConsentContent(locks = true, onDecline = {}) {} } }
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h1200dp")
+    fun consentDataLargeFont() = shot("10-consent-data-large-font") { Sheet { ConsentContent(locks = true, onDecline = {}) {} } }
+
+    @Test @Config(qualifiers = "+h900dp")
+    fun consent() = shot("10-consent") { Sheet { VpnPreview(locks = true) {} } }
 
     @Test fun homeOn() = shot("11-home-on") { WithNav(Tab.Home) { HomeContent(on, HomeActions()) } }
 
@@ -274,35 +295,36 @@ class ScreenshotTest {
         WithNav(Tab.Home) { HomeContent(done, HomeActions()) }
     }
 
-    private fun flow(name: String, step: StepId?, state: HomeUiState = on, flow: SetupFlow = SetupFlow(step)) =
-        shot(name) { SetupFlowScreen(state, flow, SetupActions(), confirmAlwaysOn = true) }
-
-    private val restricted = on.copy(guardRestricted = true, canBeRestricted = true, batteryUnrestricted = true, adminActive = true)
+    /** [english]: a phone set to English. Our words stay Arabic; the buttons' names don't. */
+    private fun flow(name: String, step: StepId?, state: HomeUiState = on, flow: SetupFlow = SetupFlow(step), english: Boolean = false) =
+        shot(name) {
+            CompositionLocalProvider(LocalPhoneLabels provides PhoneLabels(arabic = !english)) {
+                SetupFlowScreen(state, flow, SetupActions(), confirmAlwaysOn = true)
+            }
+        }
 
     @Test fun flowBattery() = flow("15-flow-battery", StepId.Battery, on.copy(batteryUnrestricted = false))
 
     @Test fun flowAdmin() = flow("15-flow-admin", StepId.Admin)
 
-    @Test fun flowAdminBlocked() = flow("15-flow-admin-blocked", StepId.Admin, on.copy(adminBlocked = true, canBeRestricted = true))
+    @Test fun flowAdminEnglish() = flow("15-flow-admin-english", StepId.Admin, english = true)
 
-    @Test fun flowAdminMissed() = flow(
-        "15-flow-admin-missed", StepId.Admin, on.copy(canBeRestricted = true), SetupFlow(StepId.Admin, opened = true, missed = true),
-    )
-
-    @Test fun flowGuardTry() = flow("16-guard-1-try", StepId.Guard, restricted.copy(guardStep = GuardStep.TrySwitch))
-
-    @Test fun flowGuardAllow() = flow("16-guard-2-allow", StepId.Guard, restricted.copy(guardStep = GuardStep.AllowRestricted))
+    @Test fun flowAdminMissed() = flow("15-flow-admin-missed", StepId.Admin, flow = SetupFlow(StepId.Admin, opened = true, missed = true))
 
     @Test @Config(qualifiers = "+h1050dp")
     fun flowGuardUsage() = flow(
-        "16-guard-3-usage", StepId.Guard, restricted.copy(guardStep = GuardStep.UsageAccess),
+        "16-guard-1-usage", StepId.Guard, on.copy(guardStep = GuardStep.UsageAccess),
         SetupFlow(StepId.Guard, opened = true, missed = true),
     )
 
-    @Test fun flowGuardOverlay() = flow("16-guard-4-overlay", StepId.Guard, on.copy(guardStep = GuardStep.Overlay))
+    @Test fun flowGuardOverlay() = flow("16-guard-2-overlay", StepId.Guard, on.copy(guardStep = GuardStep.Overlay), english = true)
 
     @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h1300dp")
-    fun flowGuardLargeFont() = flow("16-guard-large-font", StepId.Guard, restricted.copy(guardStep = GuardStep.AllowRestricted))
+    fun flowGuardLargeFont() = flow("16-guard-large-font", StepId.Guard, on.copy(guardStep = GuardStep.UsageAccess), english = true)
+
+    @Test fun flowSamsungEnglish() = flow("15-flow-samsung-english", StepId.Vendor, on.copy(vendor = OemPowerManager.Vendor.SAMSUNG), english = true)
+
+    @Test fun flowAlwaysOnEnglish() = flow("15-flow-always-on-english", StepId.AlwaysOn, english = true)
 
     @Test fun flowSamsung() = flow("15-flow-samsung", StepId.Vendor, on.copy(vendor = OemPowerManager.Vendor.SAMSUNG))
 
@@ -460,7 +482,7 @@ class ScreenshotTest {
         val reviews = Reviews(
             listOf(
                 request(ReviewKind.Stop, ReviewStatus.Pending, "ما التطبيق الذي تحتاجه؟ ربما نفتحه لك بدون إيقاف الحماية."),
-                request(ReviewKind.Delete, ReviewStatus.Pending),
+                request(ReviewKind.Delete, ReviewStatus.Pending).copy(eraseAt = 1_798_372_800_000L),
             ),
         )
         WithNav(Tab.Settings) {
