@@ -97,11 +97,11 @@ export function WhyUs() {
                 ))}
               </ul>
             </div>
-            <div className="relative order-1 min-h-56 sm:order-2">
+            <div className="relative order-1 min-h-60 sm:order-2 [&_img]:object-top">
               <MediaFrame
-                src="/img2.webp"
-                alt="عائلة مطمئنّة وطفلها يتصفّح هاتفه بأمان"
-                hint="عائلة مطمئنّة والطفل يتصفّح بأمان — دفء البيت والوالدان في الخلفية"
+                src="/people/father-son.webp"
+                alt="طفل يتصفّح هاتفه بأمان وأبوه بجانبه"
+                hint="طفل يتصفّح بأمان وأبوه بجانبه"
                 ratio="absolute inset-0"
               />
             </div>
