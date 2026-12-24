@@ -1,7 +1,7 @@
 import { Reveal } from "@/components/reveal";
 import { GetApp } from "@/components/landing/get-app";
 import { PhoneShot } from "@/components/landing/phone-shot";
-import { Moon, NightSky, type Glimmer } from "@/components/scene/night-sky";
+import { Moon, NightSky, type Glint } from "@/components/scene/night-sky";
 import { FajrTogether, LastAwake, NightShelf, PocketDoor } from "@/components/scene/story";
 import { cn } from "@/lib/utils";
 
@@ -43,21 +43,25 @@ const SCENES: { title: string; text: string; art: React.ReactNode }[] = [
 ];
 
 /** In the page's margins, beside the words. */
-const GLIMMERS: Glimmer[] = [
-  [4, 4, 2, 7, 0],
-  [95, 7, 2.5, 9, 2],
-  [7, 15, 1.5, 6, 4],
-  [97, 19, 1.5, 5.5, 1],
-  [3, 27, 2.5, 8, 3],
-  [94.5, 33, 2, 7, 5],
-  [6, 41, 1.5, 6.5, 0.5],
-  [96, 46, 2, 8.5, 2.5],
+const GLINTS: Glint[] = [
+  [4, 5, 12, 6, 0],
+  [95, 9, 13, 7, 2],
+  [42, 3.5, 14, 6.5, 3],
+  [47, 9, 9, 5.5, 1],
+  [36, 12, 10, 7, 4.5],
+  [70, 2.5, 9, 6, 2],
+  [3, 22, 9, 5, 3],
+  [96, 30, 10, 6.5, 0.5],
+  [50, 37, 9, 6, 4],
+  [4.5, 45, 12, 7, 1.5],
+  [95, 54, 9, 5.5, 2.5],
+  [3.5, 66, 10, 6.5, 3.5],
 ];
 
 export function OneNight() {
   return (
     <section className="relative overflow-hidden bg-[linear-gradient(var(--color-brand-950),var(--color-brand-900)_22%,var(--color-teal-800)_44%,var(--color-teal-600)_58%,var(--color-teal-300)_67%,var(--color-mint-100)_78%,var(--color-mint-50)_88%)] pb-24 pt-24 text-white sm:pb-36 sm:pt-32">
-      <NightSky glimmers={GLIMMERS} className="bottom-auto h-[58%] mask-[linear-gradient(#000_55%,transparent)]" />
+      <NightSky count={150} openTop={4} glints={GLINTS} className="bottom-auto h-[56%] mask-[linear-gradient(#000_60%,transparent)]" />
       <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
         <Moon className="left-5 -top-4 w-24 sm:-top-8 sm:w-32 lg:left-24 lg:-top-12 lg:w-52" />
         <Reveal className="pt-32 sm:pt-0">

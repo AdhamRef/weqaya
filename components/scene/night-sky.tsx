@@ -1,45 +1,65 @@
+import { Stars } from "@/components/scene/stars";
 import { cn } from "@/lib/utils";
 
-/** [left %, top %, size in px, seconds for one slow glimmer, seconds before the first]. */
-export type Glimmer = [number, number, number, number, number];
+/** [left %, top %, size in px, seconds for one slow shine, seconds before the first]. */
+export type Glint = [number, number, number, number, number];
 
-/**
- * A real night: far stars and haze that drift slowly, with fine grain so the dark never looks
- * flat. The textures live in public/scene. Their stars are too small to be mistaken for the
- * dots of Arabic letters; [glimmers] are brighter, so place them clear of any words.
- */
-export function NightSky({ glimmers = [], className, children }: { glimmers?: Glimmer[]; className?: string; children?: React.ReactNode }) {
+/** A few brighter stars that shine slowly. Place them clear of any words. */
+function Glints({ stars }: { stars: Glint[] }) {
+  return stars.map(([x, y, size, every, wait]) => (
+    <svg
+      key={`${x}-${y}`}
+      viewBox="-12 -12 24 24"
+      width={size}
+      height={size}
+      className="sky-glint absolute"
+      style={{ left: `${x}%`, top: `${y}%`, animationDuration: `${every}s`, animationDelay: `${wait}s` }}
+    >
+      <circle r="6" fill="#d2f5e9" fillOpacity=".16" />
+      <path d="M0-11C.6-2.2 2.2-.6 11 0 2.2.6.6 2.2 0 11-.6 2.2-2.200.6-11 0-2.200-.6-.6-2.200 0-11Z" fill="#fff" />
+    </svg>
+  ));
+}
+
+/** The night: small sharp stars, and a few that shine. */
+export function NightSky({ count, openTop, glints = [], className }: { count: number; openTop?: number; glints?: Glint[]; className?: string }) {
   return (
     <div aria-hidden className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}>
-      <div className="sky-drift absolute -inset-[4%] bg-[url(/scene/sky.webp)] bg-[length:max(100%,87.5rem)_auto] bg-top bg-repeat-y" />
-      {glimmers.map(([x, y, size, every, wait]) => (
-        <span
-          key={`${x}-${y}`}
-          className="sky-glimmer absolute hidden rounded-full bg-white shadow-[0_0_7px_1px_rgb(190_230_255/0.55)] lg:block"
-          style={{ left: `${x}%`, top: `${y}%`, width: size, height: size, animationDuration: `${every}s`, animationDelay: `${wait}s` }}
-        />
-      ))}
-      {children}
-      <div className="absolute inset-0 bg-[url(/scene/grain.png)] opacity-[0.13]" />
+      <Stars count={count} openTop={openTop} className="inset-0 size-full" />
+      <div className="hidden lg:contents">
+        <Glints stars={glints} />
+      </div>
     </div>
   );
 }
 
-/** The crescent. It sinks slowly as the reader moves through the night. */
+const NEAR_MOON: Glint[] = [
+  [122, 2, 11, 5, 0],
+  [150, 62, 8, 6.5, 2],
+  [-14, 88, 9, 7, 1],
+  [215, -14, 9, 5.5, 3],
+  [185, 34, 7, 6, 1.5],
+];
+
+/** The crescent and the stars beside it. It sinks slowly as the reader moves through the night. */
 export function Moon({ className }: { className?: string }) {
   return (
     <div aria-hidden className={cn("moon pointer-events-none absolute aspect-square", className)}>
-      <div className="absolute -inset-[70%] rounded-full bg-[radial-gradient(closest-side,rgb(190_235_230/0.2),rgb(150_215_215/0.07)_45%,transparent)]" />
-      <div className="absolute inset-0 bg-[url(/scene/moon.webp)] bg-contain" />
-    </div>
-  );
-}
-
-/** Low mist moving over the roofs. */
-export function Mist({ className }: { className?: string }) {
-  return (
-    <div aria-hidden className={cn("pointer-events-none absolute inset-x-0 overflow-hidden", className)}>
-      <div className="mist-drift absolute inset-y-0 left-0 w-[calc(100%+87.5rem)] bg-[url(/scene/mist.webp)] bg-[length:87.5rem_100%] bg-repeat-x" />
+      <div className="absolute -inset-[60%] rounded-full bg-[radial-gradient(closest-side,rgb(167_234_213/0.16),transparent)]" />
+      <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
+        <defs>
+          <linearGradient id="moon-light" x1="1" y1="1" x2=".3" y2="0">
+            <stop stopColor="#fff" />
+            <stop offset="1" stopColor="#c9f1e3" />
+          </linearGradient>
+          <mask id="moon-crescent">
+            <circle cx="50" cy="50" r="46" fill="#fff" />
+            <circle cx="33" cy="41" r="42" fill="#000" />
+          </mask>
+        </defs>
+        <circle cx="50" cy="50" r="46" fill="url(#moon-light)" mask="url(#moon-crescent)" />
+      </svg>
+      <Glints stars={NEAR_MOON} />
     </div>
   );
 }

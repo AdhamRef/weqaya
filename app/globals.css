@@ -264,26 +264,10 @@ body {
 @keyframes city-window {
   from { opacity: 0; }
 }
-/* The living night (components/scene/night-sky.tsx): slow enough to be felt, not watched. */
-@media (min-width: 64rem) {
-  .sky-drift { animation: sky-drift 80s ease-in-out infinite alternate; }
-}
-@keyframes sky-drift {
-  to { transform: translate3d(1.6%, -1.2%, 0) scale(1.03); }
-}
-.sky-glimmer { opacity: 0.8; animation: sky-glimmer ease-in-out infinite; }
-@keyframes sky-glimmer {
-  50% { opacity: 0.15; }
-}
-.sky-meteor { opacity: 0; rotate: -24deg; animation: sky-meteor 19s linear 6s infinite; }
-@keyframes sky-meteor {
-  0% { opacity: 0; transform: translateX(0); }
-  1.5% { opacity: 0.7; }
-  5%, 100% { opacity: 0; transform: translateX(-15rem); }
-}
-.mist-drift { animation: mist-drift 150s linear infinite; }
-@keyframes mist-drift {
-  to { transform: translate3d(-87.5rem, 0, 0); }
+/* The brighter stars of components/scene/night-sky.tsx shine slowly. */
+.sky-glint { opacity: 0.9; animation: sky-glint ease-in-out infinite; }
+@keyframes sky-glint {
+  50% { opacity: 0.2; transform: scale(0.7); }
 }
 .screen-glow { animation: lamp 6s ease-in-out infinite; }
 @supports (animation-timeline: scroll()) {
