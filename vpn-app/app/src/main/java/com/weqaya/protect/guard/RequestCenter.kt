@@ -110,5 +110,6 @@ class RequestCenter @Inject constructor(
         // Also reaches a service still trying to bring a lost tunnel back.
         controller.stop(userInitiated = true)
         WatchdogWorker.cancel(context)
+        notifications.clearReminders()
     }
 }

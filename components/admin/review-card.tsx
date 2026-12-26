@@ -129,7 +129,11 @@ export function ReviewCard({
         ) : (
           <span className="flex items-center gap-2.5 text-sm text-ink-600">
             {r.waited}
-            <Pill tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Pill>
+            {r.byTeam && r.status === "approved" ? (
+              <Pill tone="info">من الفريق</Pill>
+            ) : (
+              <Pill tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Pill>
+            )}
           </span>
         )}
       </div>
@@ -139,7 +143,7 @@ export function ReviewCard({
           {showUser && (
             <p className={cn("flex items-center gap-2 font-extrabold", isDelete ? "text-red-700" : "text-brand-800")}>
               <KindIcon className={cn("size-5 shrink-0", isDelete ? "text-red-600" : "text-amber-700")} />
-              {open ? `يريد ${what}` : `طلب ${what}`}
+              {r.byTeam ? what : open ? `يريد ${what}` : `طلب ${what}`}
             </p>
           )}
           {(r.user || r.details) && (

@@ -3,12 +3,16 @@ import type { PrismaClient } from "@prisma/client";
 import { deviceName, latestPhone } from "@/lib/device-stats";
 import { isProtectionLive } from "@/lib/devices";
 import { adoptOldDeletions } from "@/lib/reviews";
-import { REASONS, type ReviewKind } from "@/lib/review-reasons";
+import { REASONS, TEAM, type ReviewKind } from "@/lib/review-reasons";
 
 export interface AdminReview {
   id: string;
   kind: ReviewKind;
+  /** The app install a stop is for. Empty for deletions. */
+  deviceId: string;
   status: "pending" | "approved" | "declined" | "cancelled";
+  /** The team did it without being asked in the app. */
+  byTeam: boolean;
   reason: string;
   details: string;
   wantsUninstall: boolean;
@@ -72,8 +76,10 @@ export async function listReviews(
     return {
       id: r.id,
       kind,
+      deviceId: r.deviceId,
       status: r.status as AdminReview["status"],
-      reason: REASONS[kind]?.[r.reason] ?? (r.reason || "لم يذكر سببًا"),
+      byTeam: r.reason === TEAM,
+      reason: REASONS[kind]?.[r.reason] ?? (r.reason === TEAM ? "قرار من الفريق" : r.reason || "لم يذكر سببًا"),
       details: r.details,
       wantsUninstall: r.wantsUninstall,
       wantsHelp: r.wantsHelp,

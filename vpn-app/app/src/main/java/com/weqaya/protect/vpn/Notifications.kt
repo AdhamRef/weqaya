@@ -297,6 +297,12 @@ class Notifications @Inject constructor(
         ID_REPLY,
     )
 
+    /** Released: reminders to switch protection back on or finish setup no longer apply. */
+    fun clearReminders() {
+        manager.cancel(ID_ALERT)
+        manager.cancel(ID_SETUP)
+    }
+
     fun clearReplied() = manager.cancel(ID_REPLY)
 
     fun accountDeleted() = alert(

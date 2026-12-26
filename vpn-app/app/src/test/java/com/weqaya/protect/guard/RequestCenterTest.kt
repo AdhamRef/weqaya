@@ -21,6 +21,7 @@ import com.weqaya.protect.domain.repository.ReviewRepository
 import com.weqaya.protect.vpn.Notifications
 import com.weqaya.protect.vpn.ProtectionController
 import com.weqaya.protect.vpn.WeqayaVpnService
+import com.weqaya.protect.vpn.shouldAskForAnswer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -122,6 +123,21 @@ class RequestCenterTest {
         assertTrue(store.locked.first())
         assertEquals(0, stopsAsked())
         assertEquals(listOf(r.answerKey, r.answerKey), reviews.acknowledged)
+    }
+
+    @Test fun `a release takes old reminders away`() = runBlocking {
+        Notifications(app).apply { protectionStopped(); finishSetup() }
+        assertEquals(2, notifications())
+        given(request(ReviewStatus.Approved))
+        center.sync()
+        assertEquals(1, notifications())
+    }
+
+    @Test fun `a phone whose protection is down still asks for its answer`() {
+        assertTrue(shouldAskForAnswer(requestOpen = false, locked = true, running = false))
+        assertTrue(shouldAskForAnswer(requestOpen = true, locked = false, running = false))
+        assertFalse(shouldAskForAnswer(requestOpen = false, locked = true, running = true))
+        assertFalse(shouldAskForAnswer(requestOpen = false, locked = false, running = false))
     }
 
     @Test fun `an approval does not start a service that is not running`() = runBlocking {

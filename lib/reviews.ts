@@ -1,5 +1,6 @@
 /**
- * Requests to stop protection, decided by an admin, and to delete an account, which
+ * Requests to stop protection, decided by an admin, and to delete an account. The team
+ * can also do either without a request (releasePhone, eraseNow). A deletion someone asks for
  * nobody here can refuse: it runs by itself after ERASE_WAIT_MS unless its owner takes
  * it back. The wait is the one every block has, so deleting is no quick way out.
  * SERVER ONLY, and auth-free: callers check who is asking first.
@@ -10,8 +11,8 @@
  */
 import type { PrismaClient, ReviewRequest } from "@prisma/client";
 import { eraseAccount } from "@/lib/account-deletion";
-import { validDeviceId } from "@/lib/devices";
-import { MAX_TEXT, REASONS, isReviewKind, type ReviewKind } from "@/lib/review-reasons";
+import { HEARTBEAT_STALE_MS, validDeviceId } from "@/lib/devices";
+import { MAX_TEXT, REASONS, TEAM, isReviewKind, type ReviewKind } from "@/lib/review-reasons";
 
 export const ERASE_WAIT_MS = 3 * 24 * 60 * 60_000;
 
@@ -127,9 +128,19 @@ export async function cancelReviews(db: PrismaClient, userId: string, kind: Revi
 
 /** The phone applied the answer it saw. A newer answer stays undelivered. */
 export async function acknowledge(db: PrismaClient, userId: string, id: string, answeredAtMs: number) {
-  await db.reviewRequest.updateMany({
-    where: { id, userId, answeredAt: new Date(answeredAtMs) },
-    data: { delivered: true },
+  const answer = { id, userId, answeredAt: new Date(answeredAtMs) };
+  await db.reviewRequest.updateMany({ where: answer, data: { delivered: true } });
+  const [row] = await db.reviewRequest.findMany({ where: { ...answer, kind: "stop", status: "approved" } });
+  if (!row) return;
+  // It was already off or silent when we let it go, so it reports no stop of its own. Off on
+  // purpose now: not one to follow up. A live one is left alone: they may have switched it on again.
+  await db.device.updateMany({
+    where: {
+      deviceId: row.deviceId,
+      ownerId: userId,
+      OR: [{ vpnRunning: false }, { lastSeenAt: { lt: new Date(Date.now() - HEARTBEAT_STALE_MS) } }],
+    },
+    data: { vpnRunning: false, stoppedReason: "user" },
   });
 }
 
@@ -173,7 +184,7 @@ export async function eraseDue(db: PrismaClient, userId?: string) {
   }
 }
 
-async function erase(db: PrismaClient, row: Pick<ReviewRequest, "id" | "userId">): Promise<boolean> {
+async function erase(db: PrismaClient, row: Pick<ReviewRequest, "id" | "userId" | "reason">): Promise<boolean> {
   // Erase first: "approved" tells the phones to let go, so it must be true.
   if (!(await eraseAccount(db, row.userId))) return false;
   await db.reviewRequest.update({
@@ -184,7 +195,7 @@ async function erase(db: PrismaClient, row: Pick<ReviewRequest, "id" | "userId">
       answeredAt: new Date(),
       delivered: false,
       // Nothing personal stays behind.
-      reason: "",
+      reason: row.reason === TEAM ? TEAM : "",
       details: "",
       reply: "",
     },
@@ -229,6 +240,45 @@ export async function decideReview(
     },
   });
   return count === 1 ? { ok: true } : { ok: false, reason: "gone" };
+}
+
+/**
+ * Let one phone go without a request from it: protection stops, the lock lifts and the app
+ * can be removed. It travels as an approved request, which every app since 1.6 obeys.
+ */
+export async function releasePhone(db: PrismaClient, userId: string, deviceId: string) {
+  const answer = {
+    status: "approved",
+    // The app's own words say it all: stopped, and it can be removed.
+    reply: "",
+    allowUninstall: true,
+    answeredAt: new Date(),
+    delivered: false,
+  };
+  const [last] = await db.reviewRequest.findMany({
+    where: { userId, kind: "stop", deviceId },
+    orderBy: { createdAt: "desc" },
+    take: 1,
+  });
+  // The phone acts on the latest one only: an open or unheard one becomes this answer.
+  if (last && (last.status === "pending" || !last.delivered)) {
+    await db.reviewRequest.update({ where: { id: last.id }, data: answer });
+  } else {
+    await db.reviewRequest.create({ data: { userId, kind: "stop", deviceId, reason: TEAM, ...answer } });
+  }
+}
+
+/**
+ * Delete an account now, asked for or not. Recorded first and already due: if NextDNS fails,
+ * the next sweep tries again.
+ */
+export async function eraseNow(db: PrismaClient, userId: string): Promise<boolean> {
+  const [open] = await db.reviewRequest.findMany({ where: { userId, kind: "delete", status: "pending" } });
+  const eraseAt = new Date();
+  const row = open
+    ? await db.reviewRequest.update({ where: { id: open.id }, data: { eraseAt } })
+    : await db.reviewRequest.create({ data: { userId, kind: "delete", reason: TEAM, eraseAt } });
+  return erase(db, row);
 }
 
 /**

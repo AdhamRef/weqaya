@@ -28,6 +28,13 @@ internal fun setupReminderDue(last: Long?, now: Long, hour: Int): Boolean =
     last != null && hour in 9..21 && (now - last >= DAY_MS || now < last)
 
 /**
+ * Whether to ask the server for an answer. While protection runs its heartbeat asks.
+ * When it is down nothing else does, and the team may have released this phone.
+ */
+internal fun shouldAskForAnswer(requestOpen: Boolean, locked: Boolean, running: Boolean): Boolean =
+    requestOpen || locked && !running
+
+/**
  * Brings protection back after the system kills it.
  *
  * This exists because of the phones this app was written for. Infinix, Tecno,
@@ -107,8 +114,9 @@ class WatchdogWorker @AssistedInject constructor(
     }
 
     override suspend fun doWork(): Result = try {
-        // While protection runs the heartbeat asks; this covers when it doesn't.
-        if (store.reviewOpen.first()) requests.sync()
+        // First: a release must land before anything below reminds or restarts.
+        val running = controller.state.value is ProtectionState.On
+        if (shouldAskForAnswer(store.reviewOpen.first(), store.lockedNow(), running)) requests.sync()
         remindSetup()
         weeklyCheck()
         fridayGreeting()

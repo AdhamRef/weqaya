@@ -21,6 +21,9 @@ export const REASONS: Record<ReviewKind, Record<string, string>> = {
   },
 };
 
+/** The reason on what the team started itself. Not in REASONS, so nobody can send it. */
+export const TEAM = "team";
+
 export const MAX_TEXT = 500;
 
 export function isReviewKind(x: unknown): x is ReviewKind {

@@ -2,16 +2,20 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CircleAlert, ShieldOff } from "lucide-react";
 import { DbNotice } from "@/components/admin/db-notice";
+import { DeleteAccountButton } from "@/components/admin/delete-account-button";
 import { PhoneFacts } from "@/components/admin/phones";
 import { ProfileCard } from "@/components/admin/profile-card";
 import { toProfileRows } from "@/components/admin/profile-rows";
+import { ReleaseButton } from "@/components/admin/release-button";
+import { releaseState } from "@/components/admin/release-state";
 import { ReviewCard } from "@/components/admin/review-card";
 import { RoleToggle } from "@/components/admin/role-toggle";
-import { fmtDate } from "@/components/admin/types";
+import { coverage, fmtDate } from "@/components/admin/types";
 import { devicesLabel, greeting, helpStatusLabel, timeLabel } from "@/components/admin/words";
 import { Avatar, ContactButtons, Empty, Notice, PageHeader, Panel, PhoneText, Pill } from "@/components/app-ui/kit";
 import { listReviews } from "@/lib/admin-reviews";
 import { getCurrentUser } from "@/lib/auth";
+import { deviceName } from "@/lib/device-stats";
 import { normalizePhone } from "@/lib/phone";
 import { getDb } from "@/lib/prisma";
 import { nowMs, timeSince } from "@/lib/protection-status";
@@ -119,6 +123,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                   {phones.map((p) => (
                     <li key={p.id} className="py-3">
                       <PhoneFacts phone={p} now={now} />
+                      <ReleaseButton id={p.id} phone={deviceName(p)} state={releaseState(p, found ?? [])} />
                     </li>
                   ))}
                 </ul>
@@ -154,6 +159,15 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
             <Panel title="الصلاحية" desc={user.role === "admin" ? "مدير: يفتح لوحة الإدارة." : "مستخدم: يرى حماياته فقط."}>
               <RoleToggle userId={user.id} name={user.name} role={user.role === "admin" ? "admin" : "user"} isSelf={me?.id === user.id} />
             </Panel>
+            {me?.id !== user.id && (
+              <Panel title="حذف الحساب" desc="يُحذف الآن، بدون انتظار طلب منه.">
+                {user.role === "admin" ? (
+                  <p className="text-sm leading-6 text-ink-600">لا يمكن حذف حساب مدير. أزل صلاحية الإدارة عنه أولًا.</p>
+                ) : (
+                  <DeleteAccountButton userId={user.id} name={user.name} protections={profiles.map((p) => `${p.name} (${coverage(p)})`)} />
+                )}
+              </Panel>
+            )}
           </div>
         </div>
       </div>

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
 import { nextdns, profileExists } from "@/lib/nextdns-api";
-import { decideReview } from "@/lib/reviews";
+import { decideReview, eraseNow, releasePhone } from "@/lib/reviews";
 import { closeThread, replyToThread } from "@/lib/messages";
 
 /**
@@ -131,6 +131,48 @@ export async function answerReview(
   } catch (err) {
     console.error("review decision failed:", err);
     return { ok: false, error: "تعذّر تنفيذ القرار. حاول مرة أخرى." };
+  }
+}
+
+/** Stop protection on one phone and let the app be removed, without a request from it. */
+export async function releaseDevice(id: unknown): Promise<{ ok: boolean; error?: string }> {
+  await assertAdmin();
+  if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id)) return { ok: false, error: "طلب غير صالح." };
+  const db = getDb();
+  if (!db) return { ok: false, error: "قاعدة البيانات غير متاحة." };
+  try {
+    const phone = await db.device.findUnique({ where: { id }, select: { ownerId: true, deviceId: true } });
+    if (!phone) return { ok: false, error: "هذا الموبايل لم يعد مسجلًا. حدّث الصفحة." };
+    await releasePhone(db, phone.ownerId, phone.deviceId);
+    revalidatePath("/admin", "layout");
+    return { ok: true };
+  } catch (err) {
+    console.error("phone release failed:", err);
+    return { ok: false, error: "تعذّر إيقاف الحماية. حاول مرة أخرى." };
+  }
+}
+
+/** Delete someone's account now. Never an admin's: take the role away first. */
+export async function deleteAccount(userId: unknown): Promise<{ ok: boolean; error?: string }> {
+  const me = await assertAdmin();
+  if (typeof userId !== "string" || !/^[a-f0-9]{24}$/i.test(userId)) return { ok: false, error: "طلب غير صالح." };
+  const db = getDb();
+  if (!db) return { ok: false, error: "قاعدة البيانات غير متاحة." };
+  try {
+    const user = await db.user.findUnique({ where: { id: userId }, select: { role: true } });
+    if (!user) return { ok: false, error: "هذا الحساب محذوف بالفعل." };
+    if (userId === me.id || user.role === "admin")
+      return { ok: false, error: "لا يمكن حذف حساب مدير. أزل صلاحية الإدارة عنه أولًا." };
+    const done = await eraseNow(db, userId);
+    // Not this person's own page: it is gone, and we are leaving it.
+    for (const path of ["/admin", "/admin/users", "/admin/reviews", "/admin/profiles", "/admin/followup", "/admin/devices"])
+      revalidatePath(path);
+    return done
+      ? { ok: true }
+      : { ok: false, error: "لم يكتمل الحذف لأن NextDNS لم يستجب. سنعيد المحاولة تلقائيًا، ويمكنك المحاولة الآن." };
+  } catch (err) {
+    console.error("account deletion failed:", err);
+    return { ok: false, error: "لم يكتمل الحذف. حدّث الصفحة وحاول مرة أخرى." };
   }
 }
 

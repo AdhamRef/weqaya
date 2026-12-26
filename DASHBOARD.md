@@ -48,5 +48,12 @@ A message that arrives while a reply is being written keeps the conversation wai
 `/admin/followup` lists phones whose protection stopped or went silent for a day, and setups left unfinished (`lib/followup.ts`). The team writes by hand on WhatsApp to the account's number, which sign-up asks for as the responsible person's: their own, or the parent's for a child. Messages say only how protection is doing, never a site. «تم التواصل» lasts until protection stops again; for setup, a week.
 `lib/protected-days.ts` counts the days a protection ran. A stop pauses the count and never takes from it. Test for both: `node --test scripts/followup.test.mjs`.
 
+## Letting someone go
+On a person's page (`/admin/users/[id]`) the team can act without a request from the app:
+- **Per phone**, «أوقف الحماية واسمح بحذف التطبيق» (`releasePhone` in `lib/reviews.ts`): stops protection and reminders, lifts the lock and the uninstall block. It is stored as an approved stop request, so apps from 1.6 obey it. The account and other phones stay as they are.
+- **The account**, «احذف الحساب» (`eraseNow`): deletes it at once and frees all its phones. Never an admin's account.
+
+The phone hears it from its heartbeat, on opening the app, or (from 1.12.1) from the watchdog when protection is down. A phone whose own Private DNS setting points at us keeps filtering until its owner changes that setting; the app tells them. Test: `node --test scripts/reviews.test.mjs`.
+
 ## Volunteers
 `/admin/volunteers` lists who offered to help, from `/volunteer` on the site or «تطوّع معنا» in the app (`lib/volunteers.ts`, ways in `lib/volunteer-ways.ts`). One row per phone: offering again adds to it and brings it back to «جديد», unless they already help. Test: `node --test scripts/volunteers.test.mjs`.
