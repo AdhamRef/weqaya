@@ -55,7 +55,7 @@ Test: `node --test scripts/dangers.test.mjs`.
 ## Marketing
 `/admin/marketing` («التسويق») shows which links bring people who turn protection on (`lib/marketing.ts`, read by `lib/admin-marketing.ts`). One link for each influencer, post or ad: `weekaya.com/r/<code>`, with a QR code. Its clicks are counted by day, the site remembers it for 90 days, and on Android it opens Google Play once `PLAY_STORE_LIVE=1`, which hands the code to the app (`InstallSource.kt`, Play build only). `app` and `site` are the share buttons' own links.
 Judge a link by protected people, not clicks. «بقوا محميين ٧ أيام» counts those who joined at least 7 days ago and whose protection ran 7 days after joining or later. Totals only: never show who came from where.
-No ad network pixels and no session recording: a visit to Weqaya is private in itself. Public page views may go to Umami (`components/site-analytics.tsx`, on with `NEXT_PUBLIC_UMAMI_WEBSITE_ID`), without cookies or the address's other values.
+No ad network pixels and no session recording: a visit to Weqaya is private in itself. Public page views go to Umami (`components/site-analytics.tsx`; read them at cloud.umami.is), without cookies or the address's other values.
 Test: `node --test scripts/marketing.test.mjs`.
 
 ## One protection for each account

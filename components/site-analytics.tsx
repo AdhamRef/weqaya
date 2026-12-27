@@ -6,13 +6,14 @@ import Script from "next/script";
 
 /*
   How many visit the public pages, through Umami: no cookies and no recording of what
-  people do. On only when NEXT_PUBLIC_UMAMI_WEBSITE_ID is set.
+  people do. Only weekaya.com itself is counted, never a copy or a test.
 
   Each visit is sent by hand, with the page's address and our own link's tags alone: an
   address can carry someone's answers (?a=…), and account pages are nobody's business.
 */
 
-const ID = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+/** Public: it is in every page Umami counts. */
+const ID = "5b215f57-5ca8-42d3-a69f-4dcd549549ce";
 const PUBLIC = /^\/($|start$|register$|about$|help$|ios$|volunteer$|blog($|\/)|privacy$|terms$)/;
 
 declare global {
@@ -32,11 +33,11 @@ export function SiteAnalytics() {
     window.umami?.track((props) => ({ ...props, url: pathname + (tags && `?${tags}`), referrer: from }));
   }, [pathname, ready]);
 
-  if (!ID) return null;
   return (
     <Script
       src="https://cloud.umami.is/script.js"
       data-website-id={ID}
+      data-domains="www.weekaya.com"
       data-auto-track="false"
       data-do-not-track="true"
       strategy="afterInteractive"
