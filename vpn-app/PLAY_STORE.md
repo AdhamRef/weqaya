@@ -136,3 +136,6 @@ differently because parents use it.
 - Say that stopping from inside the app needs a request we answer, and that the VPN can
   be stopped or the app removed at any time in the phone's settings.
 - Don't promise that protection "can't be stopped" or the app "can't be removed".
+- Never promise ad blocking: Google forbids it for VPN apps. The `play` build has no ads page
+  (`BlockingPage.shown`), and `PlayBuildTest` fails if it returns.
+- The listing's pictures start from `StoreShotsTest` (the `play` build's own screens).

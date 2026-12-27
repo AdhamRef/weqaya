@@ -7,21 +7,27 @@ import android.graphics.PixelFormat
 import android.graphics.RenderNode
 import android.media.ImageReader
 import android.view.View
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
 import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProfileSettings
 import com.weqaya.protect.domain.model.ProtectionState
 import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.model.SetupStep
+import com.weqaya.protect.ui.questionnaire.presetForAudience
 import com.weqaya.protect.ui.components.BottomNav
+import com.weqaya.protect.ui.components.SheetBody
 import com.weqaya.protect.ui.components.Tab
+import com.weqaya.protect.ui.home.ConsentContent
 import com.weqaya.protect.ui.home.HomeActions
 import com.weqaya.protect.ui.home.HomeContent
 import com.weqaya.protect.ui.home.HomeUiState
@@ -36,6 +42,7 @@ import com.weqaya.protect.ui.recustomize.BlockingPage
 import com.weqaya.protect.ui.recustomize.RecustomizeUiState
 import com.weqaya.protect.ui.setup.SetupGuideContent
 import com.weqaya.protect.ui.setup.SetupGuideUiState
+import com.weqaya.protect.ui.theme.Surface
 import com.weqaya.protect.ui.theme.WeqayaTheme
 import java.io.File
 import org.junit.Rule
@@ -46,7 +53,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The pictures for the Google Play listing, to `build/store-shots`, 1080×1920 as Play wants.
+ * The screens for the Google Play pictures, to `build/store-shots`. The tall ones are cropped:
+ * the finished pictures (1080×1920, with a line of text) are made from these.
  *
  * Only here, in the Play build's tests: the website build shows steps (blocking uninstall,
  * the guard) that this build doesn't have, and the listing must not show them.
@@ -58,7 +66,7 @@ class StoreShotsTest {
 
     @get:Rule val rule = createComposeRule()
 
-    private fun shot(name: String, tab: Tab? = null, content: @Composable () -> Unit) {
+    private fun shot(name: String, tab: Tab? = null, at: Long = 2_000, content: @Composable () -> Unit) {
         // The mascot never stops moving, so the clock is driven by hand.
         rule.mainClock.autoAdvance = false
         lateinit var view: View
@@ -71,7 +79,7 @@ class StoreShotsTest {
                 }
             }
         }
-        rule.mainClock.advanceTimeBy(2_000)
+        rule.mainClock.advanceTimeBy(at)
         val image = rule.runOnIdle { render(view.rootView) }
         val out = File("build/store-shots").apply { mkdirs() }
         File(out, "$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -117,7 +125,8 @@ class StoreShotsTest {
 
     private fun guide(device: String, label: String) = SetupGuide(device, label, 5, steps = List(5) { SetupStep(detail = "") })
 
-    @Test fun home() = shot("1-home", Tab.Home) { HomeContent(home, HomeActions()) }
+    @Test @Config(qualifiers = "+h900dp")
+    fun home() = shot("1-home", Tab.Home) { HomeContent(home, HomeActions()) }
 
     @Test fun blocking() = shot("2-blocking", Tab.Blocking) { BlockingContent(blocking, BlockingActions()) }
 
@@ -125,7 +134,8 @@ class StoreShotsTest {
 
     @Test fun audience() = shot("4-audience") { QuestionnaireContent(QuestionnaireUiState(), QuestionnaireActions()) }
 
-    @Test fun devices() = shot("5-devices", Tab.Devices) {
+    @Test @Config(qualifiers = "+h900dp")
+    fun devices() = shot("5-devices", Tab.Devices) {
         SetupGuideContent(
             SetupGuideUiState(
                 loading = false,
@@ -146,4 +156,19 @@ class StoreShotsTest {
     @Test fun sites() = shot("7-sites", Tab.Blocking) { BlockingContent(blocking, BlockingActions(), BlockingPage.Sites) }
 
     @Test fun pause() = shot("8-pause") { PauseContent({}, {}, {}) }
+
+    private fun quiz(step: Int) = presetForAudience("child").let {
+        QuestionnaireUiState(step = step, audience = "child", block = it.block.toSet(), apps = it.apps.toSet())
+    }
+
+    @Test @Config(qualifiers = "+h900dp")
+    fun choose() = shot("9-choose", at = 2_600) { QuestionnaireContent(quiz(1), QuestionnaireActions()) }
+
+    @Test @Config(qualifiers = "+h900dp")
+    fun apps() = shot("10-apps") { QuestionnaireContent(quiz(2), QuestionnaireActions()) }
+
+    @Test @Config(qualifiers = "+h900dp")
+    fun privacy() = shot("11-privacy") {
+        Box(Modifier.fillMaxSize().background(Surface).padding(top = 28.dp)) { SheetBody { ConsentContent(locks = true, onDecline = {}) {} } }
+    }
 }

@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.weqaya.protect.ui.home.HomeUiState
 import com.weqaya.protect.ui.home.StepId
 import com.weqaya.protect.ui.home.steps
+import com.weqaya.protect.ui.recustomize.BlockingPage
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,6 +32,8 @@ class PlayBuildTest {
         assertFalse(BuildConfig.HARD_LOCK)
         assertFalse(HomeUiState().steps().any { it.first == StepId.Admin || it.first == StepId.Guard })
     }
+
+    @Test fun `nothing here switches ad blocking on`() = assertFalse(BlockingPage.Ads in BlockingPage.shown)
 
     /** Play forbids VPN apps that block ads, and here the app can always be removed. */
     @Test fun `the message people send promises neither`() {

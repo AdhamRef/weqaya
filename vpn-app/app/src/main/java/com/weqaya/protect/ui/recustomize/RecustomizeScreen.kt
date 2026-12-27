@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.weqaya.protect.BuildConfig
 import com.weqaya.protect.R
 import com.weqaya.protect.domain.model.BlockItem
 import com.weqaya.protect.domain.model.BlockItem.Kind
@@ -97,7 +98,12 @@ enum class BlockingPage(val label: Int, /** What can be locked for good here. */
     Apps(R.string.blocking_tab_apps, Kind.App),
     Sites(R.string.blocking_tab_sites, Kind.Site),
     Safety(R.string.blocking_tab_safety),
-    Ads(R.string.blocking_tab_ads),
+    Ads(R.string.blocking_tab_ads);
+
+    companion object {
+        /** Google Play forbids VPN apps that block ads, so its build has no such page. */
+        val shown = if (BuildConfig.HARD_LOCK) entries.toList() else entries - Ads
+    }
 }
 
 private const val FIRST_APPS = 12
@@ -252,7 +258,7 @@ fun BlockingContent(state: RecustomizeUiState, actions: BlockingActions, initial
                             BlockingPage.Apps -> AppsPage(state, settings, actions)
                             BlockingPage.Sites -> SitesPage(state, settings, actions)
                             BlockingPage.Safety -> SafetyPage(state, settings, actions)
-                            BlockingPage.Ads -> AdsPage(settings, actions)
+                            BlockingPage.Ads -> if (BuildConfig.HARD_LOCK) AdsPage(settings, actions)
                         }
                     }
                 }
@@ -280,7 +286,7 @@ private fun PageTabs(current: BlockingPage, onSelect: (BlockingPage) -> Unit) {
                 .selectableGroup(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-        BlockingPage.entries.forEach { page ->
+        BlockingPage.shown.forEach { page ->
             val selected = page == current
             Box(
                 Modifier
