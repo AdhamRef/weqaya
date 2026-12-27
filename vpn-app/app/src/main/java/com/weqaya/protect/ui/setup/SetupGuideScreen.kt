@@ -573,7 +573,7 @@ private fun CopyValues(step: SetupStep, values: Map<String, String>) =
     CopyValues(text = step.detail, values = values)
 
 @Composable
-private fun CopyValues(text: String, values: Map<String, String>) {
+internal fun CopyValues(text: String, values: Map<String, String>) {
     val tokens = copyTokens(text)
     if (tokens.isEmpty()) return
     val copy = rememberCopier()

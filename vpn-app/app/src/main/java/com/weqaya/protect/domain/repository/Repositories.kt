@@ -156,6 +156,12 @@ interface DeviceRepository {
     /** Tell the account which phone this is, so support can help even before protection runs. */
     suspend fun introduce(): Outcome<Unit>
 
+    /**
+     * Something that happened on the way through setup, so the team can see where someone
+     * got stuck. Kept on the phone until the server has it.
+     */
+    suspend fun note(kind: String, detail: String = "")
+
     suspend fun sendHeartbeat(nextDnsId: String?, vpnRunning: Boolean, openSteps: List<String>): Outcome<Beat>
 
     suspend fun reportProtectionStopped(nextDnsId: String?, reason: StopReason): Outcome<Unit>

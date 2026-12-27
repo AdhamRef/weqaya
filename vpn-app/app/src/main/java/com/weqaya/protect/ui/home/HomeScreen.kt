@@ -75,6 +75,8 @@ data class HomeActions(
     val onStep: (StepId) -> Unit = {},
     val onFixDns: () -> Unit = {},
     val onFixVpn: () -> Unit = {},
+    /** Protection won't start: write to us, with the reason already in the message. */
+    val onBlockedHelp: () -> Unit = {},
     val onContact: () -> Unit = {},
     val onVolunteer: (String?) -> Unit = {},
     val onDevices: () -> Unit = {},
@@ -120,9 +122,9 @@ fun HomeScreen(
         // RESULT_CANCELED even after the user tapped OK, and the tap then
         // looked like it did nothing at all.
         if (result.resultCode == Activity.RESULT_OK || viewModel.hasVpnConsent()) {
-            viewModel.enableProtection(context)
+            if (!viewModel.enableProtection(context)) viewModel.startFailed()
         } else {
-            toast(R.string.consent_denied)
+            viewModel.consentRefused()
         }
     }
 
@@ -141,7 +143,8 @@ fun HomeScreen(
     fun launchConsent(intent: Intent) {
         // Our own consent prompt; the guard covers anyone else's.
         viewModel.guard.allowSetupScreens(Guard.SetupScreen.VpnConsent)
-        runCatching { consentLauncher.launch(intent) }.onFailure { toast(R.string.enable_failed) }
+        viewModel.consentAsked()
+        runCatching { consentLauncher.launch(intent) }.onFailure { viewModel.consentMissing() }
     }
 
     fun enable(explain: Boolean) {
@@ -150,9 +153,21 @@ fun HomeScreen(
         val intent = prepared.getOrNull()
         when {
             // A ROM whose VPN system is broken: say so instead of doing nothing.
-            prepared.isFailure -> toast(R.string.enable_failed)
+            prepared.isFailure -> viewModel.consentMissing()
             intent != null -> if (explain) consent = intent else launchConsent(intent)
-            !viewModel.enableProtection(context) -> toast(R.string.enable_failed)
+            !viewModel.enableProtection(context) -> {
+                viewModel.startFailed()
+                toast(R.string.enable_failed)
+            }
+        }
+    }
+
+    // Back from the VPN page we sent them to: carry on where they stopped.
+    var retry by remember { mutableStateOf(false) }
+    rememberOnResume {
+        if (retry) {
+            retry = false
+            enable(explain = false)
         }
     }
 
@@ -217,8 +232,9 @@ fun HomeScreen(
                 // Not running, so the guard isn't either — but open the
                 // allowance anyway in case it comes up meanwhile.
                 viewModel.guard.allowSetupScreens(Guard.SetupScreen.Vpn)
-                context.openFirst(*vpnPages())
+                retry = context.openFirst(*vpnPages())
             },
+            onBlockedHelp = { onOpenContact(context.getString(R.string.blocked_help_draft)) },
             onContact = { onOpenContact(null) },
             onVolunteer = onOpenVolunteer,
             onDevices = onOpenDevices,
@@ -275,14 +291,7 @@ fun HomeContent(state: HomeUiState, actions: HomeActions) {
                     tone = if (ours != null && !state.locked) NoticeTone.Info else NoticeTone.Bad,
                 ) { SecondaryButton(stringResource(R.string.dns_conflict_action), actions.onFixDns) }
             }
-            if (state.otherVpn && !state.isOn) {
-                Notice(
-                    title = stringResource(R.string.other_vpn_title),
-                    text = stringResource(R.string.other_vpn_body),
-                    icon = Icons.Rounded.ErrorOutline,
-                    tone = NoticeTone.Bad,
-                ) { SecondaryButton(stringResource(R.string.other_vpn_action), actions.onFixVpn) }
-            }
+            state.obstacle?.let { RefusalNotice(it, state.selected?.dnsHostname, actions) }
 
             if (!state.hasProfile) {
                 WeqayaCard {

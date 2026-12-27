@@ -1,12 +1,14 @@
 import { getDb } from "@/lib/prisma";
 import { getMobileUser, UNAUTHORIZED, NO_DB, apiError, readJson } from "@/lib/mobile-auth";
 import { introduceDevice } from "@/lib/devices";
+import { cleanEvents } from "@/lib/journey";
+import { logEvents } from "@/lib/journey-log";
 
 /*
-  POST /api/mobile/device { deviceId, manufacturer, model, name, androidVersion }  →  { ok }
+  POST /api/mobile/device { deviceId, manufacturer, model, name, androidVersion, events? }  →  { ok }
 
   Which phone this is, sent when the app opens, so we can help someone whose
-  protection never started.
+  protection never started. `events`: setup steps they tried (lib/journey.ts).
 */
 
 export async function POST(req: Request) {
@@ -24,7 +26,10 @@ export async function POST(req: Request) {
       model: text(body.model),
       name: text(body.name),
     });
-    if (saved.ok) return Response.json({ ok: true });
+    if (saved.ok) {
+      await logEvents(db, user.id, cleanEvents(body.events, Date.now()), saved.deviceId);
+      return Response.json({ ok: true });
+    }
     return saved.reason === "owned_by_another"
       ? apiError("device_conflict", "هذا الجهاز مسجّل على حساب آخر.", 409)
       : apiError("invalid_device", "معرّف الجهاز غير صالح.", 400);

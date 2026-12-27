@@ -135,11 +135,22 @@
     <string name="consent_title">موبايلك سيطلب موافقتك</string>
     <string name="consent_body">ستظهر رسالة من أندرويد تقول إن التطبيق يمكنه «مراقبة» الاتصال. تظهر مع أي تطبيق من هذا النوع، ونحن نفحص أسماء المواقع فقط. اضغط «موافق» أو «حسنًا».</string>
     <string name="consent_action">موافق، شغّل الحماية</string>
-    <string name="consent_denied">لا تعمل الحماية بدون هذه الموافقة. اضغط «شغّل الحماية» وحاول مرة أخرى.</string>
     <string name="enable_failed">لم تبدأ الحماية هذه المرة. أعد فتح التطبيق، ولنحاول مرة أخرى.</string>
     <string name="other_vpn_title">تطبيق VPN آخر يمنع الحماية</string>
-    <string name="other_vpn_body">في موبايلك تطبيق VPN آخر يعمل دائمًا. افتح إعدادات VPN، أوقف «VPN دائم التشغيل» للتطبيق الآخر، ثم ارجع واضغط «شغّل الحماية».</string>
+    <string name="other_vpn_body">يسمح أندرويد بتطبيق VPN واحد فقط، وفي موبايلك تطبيق آخر يعمل الآن. افتح إعدادات VPN، واضغط ⚙ بجانب التطبيق الآخر، وأوقف «VPN دائم التشغيل»، ثم افصله. بعدها ارجع إلى هنا وسنكمل معك.</string>
     <string name="other_vpn_action">فتح إعدادات VPN</string>
+    <!-- Android gave no permission: say why, and what helps (vpn/VpnRefusal). -->
+    <string name="refused_declined_title">بقيت موافقة واحدة</string>
+    <string name="refused_declined_body">عندما تظهر رسالة أندرويد، اضغط «موافق» أو «حسنًا». بدونها لا يسمح أندرويد ببدء الحماية.</string>
+    <string name="refused_closed_title">موبايلك أغلق رسالة الموافقة</string>
+    <string name="refused_closed_body">السبب غالبًا تطبيق VPN آخر «دائم التشغيل». افتح إعدادات VPN، واضغط ⚙ بجانب كل تطبيق غير وقاية، وأوقف «VPN دائم التشغيل». بعدها ارجع إلى هنا وسنكمل معك.</string>
+    <string name="refused_closed_other">لم أجد تطبيقًا آخر</string>
+    <string name="refused_not_allowed_title">موبايلك لا يسمح بتطبيقات VPN</string>
+    <string name="refused_not_allowed_body">قد يكون السبب تطبيق رقابة أبوية، أو أن الموبايل تديره جهة عمل.</string>
+    <string name="refused_dns_title">شغّلها من إعدادات الموبايل</string>
+    <string name="refused_dns_steps">١. انسخ الاسم الذي بالأسفل.\n٢. افتح إعدادات الشبكة، وابحث عن «DNS الخاص» (Private DNS).\n٣. اختر «اسم مضيف موفّر DNS الخاص»، والصق الاسم، ثم احفظ.\n٤. ارجع إلى هنا، وستظهر الحماية أنها تعمل.</string>
+    <string name="refused_help">تحتاج مساعدة؟ راسلنا</string>
+    <string name="blocked_help_draft">لم تبدأ الحماية على موبايلي بعد الضغط على «موافق».</string>
 
     <!-- ── Battery ──
          The single biggest cause of protection dying on the phones this app

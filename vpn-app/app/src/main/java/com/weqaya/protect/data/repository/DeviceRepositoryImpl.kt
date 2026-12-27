@@ -7,6 +7,7 @@ import android.provider.Settings
 import com.weqaya.protect.data.local.WeqayaStore
 import com.weqaya.protect.data.remote.DeviceRequest
 import com.weqaya.protect.data.remote.HeartbeatRequest
+import com.weqaya.protect.data.remote.JourneyEvent
 import com.weqaya.protect.data.remote.ProtectionStoppedRequest
 import com.weqaya.protect.data.remote.WeqayaApi
 import com.weqaya.protect.data.remote.apiCall
@@ -63,7 +64,16 @@ class DeviceRepositoryImpl @Inject constructor(
 
     override suspend fun introduce(): Outcome<Unit> {
         val (version, manufacturer, model) = describe()
-        return apiCall(json) { api.device(DeviceRequest(store.deviceId(), version, manufacturer, model, deviceName())) }
+        val events = store.journey()
+        val result = apiCall(json) { api.device(DeviceRequest(store.deviceId(), version, manufacturer, model, deviceName(), events)) }
+        if (result is Outcome.Ok) store.forgetJourney(events)
+        return result
+    }
+
+    /** Sent at once: the heartbeat only runs with protection, and this is mostly about before. */
+    override suspend fun note(kind: String, detail: String) {
+        store.addJourney(JourneyEvent(kind, detail, System.currentTimeMillis()))
+        introduce()
     }
 
     /**
@@ -79,6 +89,7 @@ class DeviceRepositoryImpl @Inject constructor(
 
     override suspend fun sendHeartbeat(nextDnsId: String?, vpnRunning: Boolean, openSteps: List<String>): Outcome<Beat> {
         val (version, manufacturer, model) = describe()
+        val events = store.journey()
         val result = apiCall(json) {
             api.heartbeat(
                 HeartbeatRequest(
@@ -94,12 +105,14 @@ class DeviceRepositoryImpl @Inject constructor(
                     model = model,
                     name = deviceName(),
                     openSteps = openSteps,
+                    events = events,
                 ),
             )
         }
         var milestone: Int? = null
         if (result is Outcome.Ok) {
             store.markSynced(System.currentTimeMillis())
+            store.forgetJourney(events)
             result.value.token?.let { store.saveToken(it) }
             val days = result.value.days
             if (nextDnsId != null && days != null) milestone = store.saveDays(nextDnsId, days.total, days.week)

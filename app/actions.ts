@@ -4,28 +4,19 @@ import { getDb } from "@/lib/prisma";
 import { PROVIDERS } from "@/lib/providers";
 import { getCurrentUser } from "@/lib/auth";
 import { decodeAnswers } from "@/lib/answers";
-import { provisionAndLink, listProfileNames } from "@/lib/assessments";
+import { provisionAndLink } from "@/lib/assessments";
 import { getActivationSnapshot } from "@/lib/nextdns-api";
 import type { ActivationCheck } from "@/lib/protection-status";
-import {
-  validateBeneficiary,
-  beneficiaryKindFor,
-  type BeneficiaryInput,
-} from "@/lib/beneficiary";
 
 /**
  * Finalize a completed assessment for a person who is ALREADY signed in.
  *
- * Creates their personal NextDNS profile (named after them) and saves the whole
- * assessment against their account, then returns the token to view the result.
+ * Creates their protection, or adds these choices to the one they have (one for each
+ * account), then returns the token to view the result.
  * The sign-up / login actions do the same thing inline for brand-new accounts;
  * this covers the "already logged in, just took the quiz" path.
  */
-export async function finalizeAssessment(
-  rawToken: unknown,
-  profileName?: unknown,
-  beneficiary?: { name?: unknown; phone?: unknown },
-): Promise<{
+export async function finalizeAssessment(rawToken: unknown): Promise<{
   ok: boolean;
   token?: string;
   assessmentId?: string;
@@ -37,34 +28,7 @@ export async function finalizeAssessment(
   const answers = decodeAnswers(typeof rawToken === "string" ? rawToken : null);
   if (!answers) return { ok: false, error: "تعذّر قراءة نتائج الاختبار." };
 
-  const name = typeof profileName === "string" ? profileName.trim() : "";
-
-  // Beneficiary contact. Required when the audience means "for someone else",
-  // otherwise ignored.
-  const kind = beneficiaryKindFor(answers.audience);
-  let bene: BeneficiaryInput | undefined;
-  if (kind) {
-    const v = validateBeneficiary(beneficiary?.name, beneficiary?.phone);
-    if (!v)
-      return {
-        ok: false,
-        error: "أدخل اسم من تحميه لإكمال إعداد حمايته.",
-      };
-    bene = v;
-  }
-
-  // The label this profile will carry (explicit name → beneficiary → owner).
-  const label = name || bene?.name || user.name;
-
-  // A signed-in person must not reuse a profile name they already created.
-  const existing = await listProfileNames(user.id);
-  if (existing.some((n) => n.toLowerCase() === label.toLowerCase()))
-    return {
-      ok: false,
-      error: `لديك ملف باسم «${label}» بالفعل. اختر اسمًا مختلفًا.`,
-    };
-
-  const res = await provisionAndLink(answers, user, name || undefined, bene);
+  const res = await provisionAndLink(answers, user);
   // NextDNS couldn't create the profile (API down) — do not proceed to setup on
   // a resolver that won't enforce their choices; ask them to retry later.
   if (res.profileError)

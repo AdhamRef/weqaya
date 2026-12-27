@@ -12,8 +12,8 @@ export interface AdminUserRow {
   joinedAt: number;
   /** Signed up in the last 7 days. */
   isNew: boolean;
-  /** Provisioned NextDNS protection profiles owned by this user. */
-  profiles: number;
+  /** Their protection's state. Null: they haven't set one up. */
+  protection: { label: string; tone: Tone; group: ProfileGroup; seen: string | null } | null;
 }
 
 /** A protection-profile row for the admin profiles table + user detail. */

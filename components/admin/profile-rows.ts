@@ -1,6 +1,6 @@
 /** Protections as the admin pages show them: our record, plus the last sign of life. Server only. */
 import type { Assessment } from "@prisma/client";
-import { fmtDate, type AdminProfileRow } from "@/components/admin/types";
+import { fmtDate, profileState, type AdminProfileRow, type AdminUserRow, type ProfileGroup } from "@/components/admin/types";
 import { audienceFor } from "@/components/admin/words";
 import { getProfilesHealth } from "@/lib/nextdns-api";
 import { classifyProtection, nowMs, timeSince, type ProfileHealth } from "@/lib/protection-status";
@@ -38,4 +38,13 @@ export async function toProfileRows(
       lastSeenLabel: timeSince(h?.lastSeen ?? null, now),
     };
   });
+}
+
+/** The best state among someone's protections: one, except for a few made earlier. */
+export function protectionOfUser(rows: AdminProfileRow[]): AdminUserRow["protection"] {
+  const order: ProfileGroup[] = ["active", "check", "unmeasured", "off"];
+  const [best] = rows
+    .map((p) => ({ ...profileState(p), seen: p.lastSeenLabel }))
+    .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+  return best ?? null;
 }

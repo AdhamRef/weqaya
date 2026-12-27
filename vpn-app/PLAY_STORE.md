@@ -100,7 +100,7 @@ Collected (all encrypted in transit, none sold, none used for ads):
 - **Device or other IDs** — an app-generated device id for the dashboard's device
   list. App functionality.
 - Device name (as set in the phone's settings), model, manufacturer, Android version,
-  battery-optimisation state, unfinished setup steps and days protected (sent when the app opens and with the heartbeat) → "Device or other IDs"/"App info" as Play's form words it.
+  battery-optimisation state, unfinished setup steps, setup steps opened or left unfinished, why protection could not start, and days protected (sent when the app opens and with the heartbeat) → "Device or other IDs"/"App info" as Play's form words it.
 - **Data deletion:** in the app (Settings → حذف الحساب) and at
   **https://www.weekaya.com/account/delete**. No reason needed, no approval: it runs by
   itself after 3 days (daily at `/api/cron/deletions`, or when a phone checks in) and can be

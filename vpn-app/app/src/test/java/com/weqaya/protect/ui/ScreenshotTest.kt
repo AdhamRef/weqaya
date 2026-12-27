@@ -111,6 +111,7 @@ import com.weqaya.protect.ui.theme.WeqayaTheme
 import com.weqaya.protect.ui.volunteer.VolunteerContent
 import com.weqaya.protect.ui.volunteer.VolunteerUiState
 import com.weqaya.protect.vpn.OemPowerManager
+import com.weqaya.protect.vpn.VpnRefusal
 import java.io.File
 import org.junit.Rule
 import org.junit.Test
@@ -382,6 +383,20 @@ class ScreenshotTest {
     fun homeFailed() = shot("13-home-failed") {
         WithNav(Tab.Home) { HomeContent(off.copy(protection = ProtectionState.Failed(StopReason.Killed), otherVpn = true), HomeActions()) }
     }
+
+    /** Android didn't let protection start: each reason, and what helps. */
+    private fun refused(name: String, why: VpnRefusal) = shot(name) { WithNav(Tab.Home) { HomeContent(off.copy(refusal = why), HomeActions()) } }
+
+    @Test @Config(qualifiers = "+h1000dp") fun refusedDeclined() = refused("13-refused-declined", VpnRefusal.Declined)
+
+    @Test @Config(qualifiers = "+h1000dp") fun refusedOther() = refused("13-refused-other-vpn", VpnRefusal.OtherVpn)
+
+    @Test @Config(qualifiers = "+h1000dp") fun refusedClosed() = refused("13-refused-closed", VpnRefusal.Closed)
+
+    @Test @Config(qualifiers = "+h1300dp") fun refusedNotAllowed() = refused("13-refused-not-allowed", VpnRefusal.NotAllowed)
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h1500dp")
+    fun refusedLargeFont() = refused("13-refused-large-font", VpnRefusal.NotAllowed)
 
     @Test @Config(qualifiers = "+h1000dp")
     fun homeDone() = shot("14-home-done") {

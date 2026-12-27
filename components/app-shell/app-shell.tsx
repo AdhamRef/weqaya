@@ -21,6 +21,7 @@ import {
   HandHeart,
   HeartHandshake,
   X,
+  Route,
 } from "lucide-react";
 import { LogoMark } from "@/components/ui/logo";
 import { logoutUser } from "@/lib/auth-actions";
@@ -40,6 +41,7 @@ const ICONS = {
   phones: Smartphone,
   account: CircleUserRound,
   followup: BellRing,
+  journeys: Route,
   person: UserRound,
   add: Plus,
 } as const;

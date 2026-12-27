@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { getDb } from "@/lib/prisma";
 import {
   hashPassword,
@@ -11,6 +12,7 @@ import {
 } from "@/lib/auth";
 import { decodeAnswers } from "@/lib/answers";
 import { provisionAndLink } from "@/lib/assessments";
+import { logEvents } from "@/lib/journey-log";
 import { validateBeneficiary, beneficiaryKindFor } from "@/lib/beneficiary";
 import { normalizePhone, isValidPhone } from "@/lib/phone";
 
@@ -130,8 +132,10 @@ export async function loginUser(formData: FormData): Promise<AuthResult> {
 
   try {
     const user = await db.user.findUnique({ where: { phone } });
-    if (!user || !verifyPassword(password, user.passwordHash))
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      if (user) after(() => logEvents(db, user.id, [{ kind: "loginFailed", detail: "web" }]));
       return { ok: false, error: "رقم الهاتف أو كلمة المرور غير صحيحة" };
+    }
 
     const sessionUser: SessionUser = {
       id: user.id,

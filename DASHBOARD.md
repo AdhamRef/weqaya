@@ -42,11 +42,20 @@ Nothing invented: every number on a page comes from the data.
 Whoever writes, asks for a stop or a deletion, or offers to help from the app (1.12.3 on) says which number to reach them on: their account's, ticked already, or another (`otherPhone` in `lib/phone.ts`). The dashboard's WhatsApp and call buttons use the one they last wrote. People can change their own name, number and password from the app's settings (`lib/account.ts`); a new number or password takes the current password, and the old number stays on the user's page.
 A message that arrives while a reply is being written keeps the conversation waiting. Test: `node --test scripts/messages.test.mjs`.
 
+## Journeys and problems
+`/admin/journeys` («سجل المشاكل») shows where everyone stands, what stopped them and what would help, the freshest first. A person's page opens with the same, then every problem and the whole timeline.
+The words, the kinds and the rules are in `lib/journey.ts`; `lib/journey-log.ts` writes. The server notices starts, stops, refusals, finished steps and wrong passwords by itself; app 1.12.4 also sends the setup steps opened, left unfinished or impossible to open. Only our own steps: never a site, never another app's name. The same thing within a day counts up. Erased with the account.
+Test: `node --test scripts/journey.test.mjs`.
+
+## One protection for each account
+Someone and their protection are one thing: one row in «المستخدمون وحماياتهم», one page. Answering the questions again adds blocks and devices to the protection they have and never makes a second one (`provisionAndLink` in `lib/assessments.ts`). It covers as many devices as they like; a child who needs different blocks gets an account of their own. Pages still show several for the few accounts that got them earlier.
+Test: `node --test scripts/one-protection.test.mjs`.
+
 ## Devices
 `/admin/devices` groups phones by model, most troubled first (`lib/device-stats.ts`). Trouble is a «مشكلة» message, a stop request because something didn't work, protection that stopped by itself, or a day of silence while it should run. The app says which phone it is on when it opens (`/api/mobile/device`), and messages carry it. Test: `node --test scripts/device-stats.test.mjs`.
 
 ## Follow-up
-`/admin/followup` lists phones whose protection stopped or went silent for a day, and setups left unfinished (`lib/followup.ts`). The team writes by hand on WhatsApp to the account's number, which sign-up asks for as the responsible person's: their own, or the parent's for a child. Messages say only how protection is doing, never a site. «تم التواصل» lasts until protection stops again; for setup, a week.
+`/admin/followup` lists phones whose protection stopped or went silent for a day, and setups left unfinished (`lib/followup.ts`). The team writes by hand on WhatsApp to the account's number, which sign-up asks for as the responsible person's: their own, or the parent's for a child. Messages say only how protection is doing, never a site. «تم التواصل» lasts until protection stops again; for setup, a week. A phone where Android refused the VPN is listed at once with the reason the app gave (`REFUSALS`).
 `lib/protected-days.ts` counts the days a protection ran. A stop pauses the count and never takes from it. Test for both: `node --test scripts/followup.test.mjs`.
 
 ## Letting someone go

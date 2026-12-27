@@ -1,36 +1,14 @@
+import type { Assessment } from "@prisma/client";
 import type { Answers } from "./types";
 import type { SessionUser } from "./auth";
 import { getDb } from "./prisma";
 import { recommend } from "./recommend";
 import { encodeAnswers } from "./answers";
 import { needsNextDns, normalizeApps } from "./nextdns";
-import { createProfile, isNextDnsConfigured } from "./nextdns-api";
-import { loadProfileSettings } from "./nextdns-profile";
+import { createProfile, isNextDnsConfigured, quizCategoryIds } from "./nextdns-api";
+import { loadProfileSettings, saveProfileSettings } from "./nextdns-profile";
+import { logEvents } from "./journey-log";
 import { beneficiaryKindFor, type BeneficiaryInput } from "./beneficiary";
-
-export interface SavedBeneficiary {
-  name: string;
-  phone: string;
-  kind: string;
-}
-
-/** People/families this user has protected before — for the "reuse" picker. */
-export async function listBeneficiaries(
-  userId: string,
-): Promise<SavedBeneficiary[]> {
-  const db = getDb();
-  if (!db) return [];
-  try {
-    const rows = await db.beneficiary.findMany({
-      where: { ownerId: userId },
-      orderBy: { createdAt: "desc" },
-      select: { fullName: true, phone: true, kind: true },
-    });
-    return rows.map((r) => ({ name: r.fullName, phone: r.phone, kind: r.kind }));
-  } catch {
-    return [];
-  }
-}
 
 export interface BeneficiaryWithProfiles {
   id: string;
@@ -81,23 +59,6 @@ export async function listBeneficiariesWithProfiles(
   }
 }
 
-/** The profile labels this user already used — for duplicate-name checks. */
-export async function listProfileNames(userId: string): Promise<string[]> {
-  const db = getDb();
-  if (!db) return [];
-  try {
-    const rows = await db.assessment.findMany({
-      where: { userId, profileName: { not: null } },
-      select: { profileName: true },
-    });
-    return rows
-      .map((r) => r.profileName)
-      .filter((n): n is string => typeof n === "string" && n.trim().length > 0);
-  } catch {
-    return [];
-  }
-}
-
 /**
  * Turn a finished assessment into a saved, account-linked record.
  *
@@ -125,6 +86,45 @@ export interface FinalizeResult {
   profileError?: boolean;
 }
 
+/** The account's protection: the newest, for the few made before there was only one. */
+async function currentProtection(userId: string): Promise<Assessment | null> {
+  // Not swallowed: failing to read it must not make a second one.
+  return (await getDb()?.assessment.findFirst({ where: { userId, nextDnsId: { not: null } }, orderBy: { createdAt: "desc" } })) ?? null;
+}
+
+/** New answers on a protection that exists. They only add blocks: taking one off has its own wait. */
+async function strengthen(current: Assessment, answers: Answers): Promise<FinalizeResult> {
+  const nextDnsId = current.nextDnsId!;
+  const union = <T,>(a: T[], b: T[] = []) => [...new Set([...a, ...b])];
+  const loaded = await loadProfileSettings(nextDnsId);
+  const s = loaded.settings;
+  const saved =
+    s &&
+    (await saveProfileSettings(nextDnsId, {
+      ...s,
+      categories: union(s.categories, quizCategoryIds(answers.block)),
+      services: union(s.services, normalizeApps(answers.apps)),
+      safeSearch: s.safeSearch || answers.safeSearch === true,
+      blockBypass: s.blockBypass || answers.blockBypass === true,
+      denylist: union(s.denylist, answers.denylist),
+    }));
+  if (!saved?.ok && isNextDnsConfigured()) return { token: encodeAnswers(answers), profileError: true };
+
+  await getDb()!.assessment.update({
+    where: { id: current.id },
+    data: {
+      block: union(current.block, answers.block),
+      apps: union(current.apps, answers.apps),
+      devices: union(current.devices, answers.devices),
+      deviceLanguages: { ...((current.deviceLanguages as Record<string, string> | null) ?? {}), ...answers.deviceLanguages },
+      windowsVersion: answers.windowsVersion ?? current.windowsVersion,
+      routerType: answers.routerType ?? current.routerType,
+    },
+  });
+  // The steps that follow are for the devices they just chose.
+  return { token: encodeAnswers({ ...answers, nextDnsId }), assessmentId: current.id, nextDnsId };
+}
+
 export async function provisionAndLink(
   answers: Answers,
   user: SessionUser,
@@ -138,6 +138,10 @@ export async function provisionAndLink(
     (profileName ?? "").trim().slice(0, 60) ||
     (beneficiary ? beneficiary.name.slice(0, 60) : "") ||
     user.name;
+
+  // One protection for each account: answering again adds to the one they have.
+  const current = await currentProtection(user.id);
+  if (current?.nextDnsId) return strengthen(current, answers);
 
   // 1) Provision a personal NextDNS profile when the block choices call for it
   //    and there's a device — other than the router — to run it on. Best-effort:
@@ -168,6 +172,8 @@ export async function provisionAndLink(
     // clear error rather than silently sending the person to setup on a resolver
     // that won't enforce their choices. Persist nothing, so a retry is clean.
     if (!nextDnsId && isNextDnsConfigured()) {
+      const db = getDb();
+      if (db) await logEvents(db, user.id, [{ kind: "provisionFailed", detail: "" }]);
       return { token: encodeAnswers(answers), profileError: true };
     }
   }

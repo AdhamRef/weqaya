@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { VolunteerStrip } from "@/components/volunteer/volunteer-section";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Headset, Plus, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Headset, TriangleAlert } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
 import { validateAnswers, encodeAnswers } from "@/lib/answers";
@@ -61,7 +61,8 @@ export default async function DashboardPage() {
         .catch(() => null)
     : null;
 
-  // A single protection opens straight away; this page is for several. Admins keep it.
+  // An account has one protection, which opens straight away. This page is for the few
+  // that got more before there was only one, and for admins.
   if (user.role !== "admin" && rows?.length === 1 && rows[0].nextDnsId) {
     redirect(`/dashboard/profiles/${rows[0].nextDnsId}`);
   }
@@ -131,12 +132,7 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="حماياتي">
-        <Link href="/start" className={btn("outline")}>
-          <Plus className="size-4.5" />
-          أضف حماية
-        </Link>
-      </PageHeader>
+      <PageHeader title="حماياتي" />
 
       <div className="space-y-5 sm:space-y-6">
         <Overview
@@ -300,7 +296,7 @@ function FirstVisit({ name }: { name: string }) {
       <SafetyHero
         mood="happy"
         eyebrow={`أهلًا ${name}`}
-        title="جهّز أول حماية"
+        title="جهّز حمايتك"
         action={
           <Link href="/start" className={heroBtn}>
             ابدأ الآن

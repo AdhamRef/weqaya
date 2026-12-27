@@ -5,12 +5,15 @@ import Link from "next/link";
 import { ChevronLeft, Users as UsersIcon } from "lucide-react";
 import { FilterTabs, NoMatch, SearchBox, SortSelect, useAddressState, usePaged } from "@/components/admin/list-tools";
 import type { AdminUserRow } from "@/components/admin/types";
-import { matcher, protectionCount } from "@/components/admin/words";
+import { matcher } from "@/components/admin/words";
 import { Avatar, Empty, Panel, PhoneText, Pill } from "@/components/app-ui/kit";
 
 const SHOW: Record<string, (u: AdminUserRow) => boolean> = {
   all: () => true,
-  none: (u) => u.role === "user" && u.profiles === 0,
+  active: (u) => u.protection?.group === "active",
+  check: (u) => u.protection?.group === "check",
+  off: (u) => u.protection?.group === "off",
+  none: (u) => u.role === "user" && !u.protection,
   new: (u) => u.isNew,
   admins: (u) => u.role === "admin",
 };
@@ -18,7 +21,6 @@ const SORTS: Record<string, (a: AdminUserRow, b: AdminUserRow) => number> = {
   newest: (a, b) => b.joinedAt - a.joinedAt,
   oldest: (a, b) => a.joinedAt - b.joinedAt,
   name: (a, b) => a.name.localeCompare(b.name, "ar"),
-  most: (a, b) => b.profiles - a.profiles || b.joinedAt - a.joinedAt,
 };
 const DEFAULTS = { q: "", show: "all", sort: "newest" };
 
@@ -47,7 +49,6 @@ export function UsersTable({ users }: { users: AdminUserRow[] }) {
             { value: "newest", label: "الأحدث" },
             { value: "oldest", label: "الأقدم" },
             { value: "name", label: "الاسم" },
-            { value: "most", label: "الأكثر حماية" },
           ]}
         />
       </div>
@@ -55,7 +56,15 @@ export function UsersTable({ users }: { users: AdminUserRow[] }) {
         label="تصفية المستخدمين"
         value={SHOW[show] ? show : "all"}
         onChange={(show) => set({ show })}
-        items={[tab("all", "الكل"), tab("none", "بدون حماية"), tab("new", "جدد هذا الأسبوع"), tab("admins", "المديرون")]}
+        items={[
+          tab("all", "الكل"),
+          tab("active", "تعمل الآن"),
+          tab("check", "تحتاج نظرة"),
+          tab("off", "لم تُركّب"),
+          tab("none", "بدون حماية"),
+          tab("new", "جدد هذا الأسبوع"),
+          tab("admins", "المديرون"),
+        ]}
       />
       <Panel flush>
         {list.length === 0 ? (
@@ -76,7 +85,7 @@ export function UsersTable({ users }: { users: AdminUserRow[] }) {
 }
 
 /** The whole row opens the person. */
-export function UserLink({ u }: { u: Pick<AdminUserRow, "id" | "name" | "phone" | "role" | "joined" | "profiles"> }) {
+export function UserLink({ u }: { u: Pick<AdminUserRow, "id" | "name" | "phone" | "role" | "joined" | "protection"> }) {
   return (
     <Link
       href={`/admin/users/${u.id}`}
@@ -95,9 +104,10 @@ export function UserLink({ u }: { u: Pick<AdminUserRow, "id" | "name" | "phone" 
         <span className="flex flex-col items-start gap-x-3 text-sm leading-6 text-ink-600 sm:flex-row">
           <PhoneText phone={u.phone} />
           <span>{u.joined}</span>
+          {u.protection?.seen && <span>آخر نشاط {u.protection.seen}</span>}
         </span>
       </span>
-      {(u.role === "user" || u.profiles > 0) && <Pill dot={false}>{protectionCount(u.profiles)}</Pill>}
+      {u.protection ? <Pill tone={u.protection.tone}>{u.protection.label}</Pill> : u.role === "user" && <Pill dot={false}>بدون حماية</Pill>}
       <ChevronLeft className="hidden size-5 shrink-0 text-ink-400 transition-transform group-hover:-translate-x-0.5 sm:block" />
     </Link>
   );

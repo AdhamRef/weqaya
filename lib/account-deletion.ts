@@ -50,6 +50,7 @@ export async function eraseAccount(db: PrismaClient, userId: string): Promise<bo
   await db.beneficiary.deleteMany({ where: { ownerId: userId } });
   await db.device.deleteMany({ where: { ownerId: userId } });
   await db.protectedDays.deleteMany({ where: { userId } });
+  await db.journeyEvent.deleteMany({ where: { userId } });
   // Stop requests carry the person's own words. The deletion request itself is
   // stripped by the caller: phones still need its answer.
   await db.reviewRequest.deleteMany({ where: { userId, kind: "stop" } });

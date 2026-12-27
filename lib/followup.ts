@@ -18,7 +18,26 @@ export const ESSENTIAL_STEPS: Record<string, string> = {
   guard: "حارس الحماية",
   alwaysOn: "التشغيل الدائم",
 };
-const KNOWN_STEPS = new Set([...Object.keys(ESSENTIAL_STEPS), "battery"]);
+/** Why Android refused to start protection, from the app (vpn/VpnRefusal.kt), and what to tell them. */
+export const REFUSALS: Record<string, { what: string; help: string }> = {
+  vpnOther: {
+    what: "تطبيق VPN آخر يعمل على الموبايل",
+    help: "على الموبايل تطبيق VPN آخر، وأندرويد يسمح بواحد فقط. افتح إعدادات VPN، واضغط ⚙ بجانب التطبيق الآخر، وأوقف «VPN دائم التشغيل»، ثم شغّل الحماية من تطبيق وقاية.",
+  },
+  vpnClosed: {
+    what: "أندرويد أغلق رسالة الموافقة، غالبًا بسبب VPN آخر دائم التشغيل",
+    help: "السبب غالبًا تطبيق VPN آخر دائم التشغيل. افتح إعدادات VPN، واضغط ⚙ بجانب كل تطبيق غير وقاية، وأوقف «VPN دائم التشغيل»، ثم شغّل الحماية من تطبيق وقاية.",
+  },
+  vpnNotAllowed: {
+    what: "الموبايل لا يسمح بتطبيقات VPN",
+    help: "هذا الموبايل لا يسمح بتطبيقات VPN، ويمكن تشغيل الحماية من إعداداته. افتح تطبيق وقاية واضغط زر التشغيل، وستظهر لك الخطوات.",
+  },
+};
+const KNOWN_STEPS = new Set([...Object.keys(ESSENTIAL_STEPS), ...Object.keys(REFUSALS), "battery"]);
+
+/** Set while protection is off because Android refused it; the next running heartbeat clears it. */
+export const refusalOf = (p: Pick<FollowPhone, "vpnRunning" | "openSteps">) =>
+  p.vpnRunning ? undefined : p.openSteps.map((s) => REFUSALS[s]).find(Boolean);
 
 export const cleanSteps = (raw: unknown): string[] | undefined =>
   Array.isArray(raw) ? [...KNOWN_STEPS].filter((s) => raw.includes(s)) : undefined;
@@ -32,13 +51,13 @@ const SETUP_AGAIN = 7 * DAY;
 
 export interface FollowUp {
   phone: FollowPhone;
-  /** stopped: it told us. silent: no word for a day. steps: runs, but can be ended. never: never switched on. */
-  kind: "stopped" | "silent" | "steps" | "never";
+  /** stopped: it told us. silent: no word for a day. steps: runs, but can be ended. never: never switched on. refused: tried, and Android said no. */
+  kind: "stopped" | "silent" | "steps" | "never" | "refused";
   since: Date;
   contacted: boolean;
 }
 
-const everOn = (p: FollowPhone) => p.vpnRunning || Boolean(p.nextDnsId) || Boolean(p.protectionStoppedAt);
+const everOn = (p: FollowPhone) => p.vpnRunning || (Boolean(p.nextDnsId) && !refusalOf(p)) || Boolean(p.protectionStoppedAt);
 
 /** Whoever hasn't been written to first, then the longest waiting. */
 export function followUps(all: FollowPhone[], now: number): { stopped: FollowUp[]; setup: FollowUp[] } {
@@ -56,7 +75,10 @@ export function followUps(all: FollowPhone[], now: number): { stopped: FollowUp[
   for (const phone of phones) {
     const seen = phone.lastSeenAt ?? phone.createdAt;
     const wrote = phone.contactedAt?.getTime() ?? 0;
-    if (!everOn(phone)) {
+    if (refusalOf(phone)) {
+      // They are trying right now and can't: no waiting a day.
+      setup.push({ phone, kind: "refused", since: seen, contacted: now - wrote < SETUP_AGAIN });
+    } else if (!everOn(phone)) {
       // A parent may only follow from this phone: not a gap when another one is protected.
       if (!covered.has(phone.ownerId) && now - phone.createdAt.getTime() > DAY)
         setup.push({ phone, kind: "never", since: phone.createdAt, contacted: now - wrote < SETUP_AGAIN });
@@ -79,7 +101,7 @@ export function followUps(all: FollowPhone[], now: number): { stopped: FollowUp[
 export const waitingCount = (list: FollowUp[]) => list.filter((f) => !f.contacted).length;
 
 /** What we write to the responsible person. Only the state of the protection: never a site, because we never look. */
-export function followMessage(name: string, f: Pick<FollowUp, "kind">, phone: string, protection?: string | null): string {
+export function followMessage(name: string, f: Pick<FollowUp, "kind"> & { phone?: FollowPhone }, phone: string, protection?: string | null): string {
   const hello = `السلام عليكم ${name}، معك فريق وقاية.`;
   const which = `${protection ? `حماية «${protection}» ` : "الحماية "}على موبايل ${phone}`;
   switch (f.kind) {
@@ -89,6 +111,8 @@ export function followMessage(name: string, f: Pick<FollowUp, "kind">, phone: st
       return `${hello} لم يصلنا خبر من ${which} منذ يوم أو أكثر. قد يكون الموبايل مغلقًا، أو توقفت الحماية. هل يمكنك فتح التطبيق عليه والتأكد؟`;
     case "steps":
       return `${hello} ${which} تعمل، وبقيت خطوة بسيطة حتى لا يمكن إيقافها. افتح تطبيق وقاية واضغط الخطوة التالية. ولو احتجت مساعدة فنحن معك.`;
+    case "refused":
+      return `${hello} لاحظنا أن ${which} لم تبدأ. ${(f.phone && refusalOf(f.phone)?.help) ?? "نساعدك خطوة بخطوة."} ولو احتجت مساعدة فنحن معك.`;
     case "never":
       return `${hello} سجّلت معنا ولم تعمل الحماية بعد على موبايل ${phone}. هل تحب أن نساعدك في تشغيلها؟`;
   }

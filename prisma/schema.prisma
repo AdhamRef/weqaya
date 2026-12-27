@@ -85,6 +85,25 @@ model Device {
   @@map("devices")
 }
 
+/// One step or problem on someone's way to a working protection (lib/journey.ts), so
+/// the team can see where they got stuck. Only setup and protection state: never a
+/// site, never another app's name. The same thing again within a day adds to `count`.
+model JourneyEvent {
+  id       String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId   String   @db.ObjectId
+  /// The app install it happened on. Null for the website.
+  deviceId String?
+  /// A key of EVENTS in lib/journey.ts, and which step or reason.
+  kind     String
+  detail   String   @default("")
+  count    Int      @default(1)
+  at       DateTime @default(now())
+  lastAt   DateTime @default(now())
+
+  @@index([userId])
+  @@map("journey_events")
+}
+
 /// How many days a protection has run, for its owner (lib/protected-days.ts).
 /// Kept per person and protection, so a reinstall doesn't lose it.
 model ProtectedDays {

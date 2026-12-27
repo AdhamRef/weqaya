@@ -1,5 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { cleanSteps } from "./followup";
+import { changes } from "./journey";
+import { logEvents } from "./journey-log";
 
 /*
   Device-record writes shared by the mobile heartbeat + protection-stopped
@@ -65,7 +67,7 @@ export async function claimDevice(
 
   const existing = await db.device.findUnique({
     where: { deviceId: report.deviceId },
-    select: { ownerId: true, protectionStartedAt: true, lastSeenAt: true },
+    select: { ownerId: true, protectionStartedAt: true, lastSeenAt: true, vpnRunning: true, openSteps: true },
   });
 
   if (existing && existing.ownerId !== ownerId) {
@@ -125,6 +127,8 @@ export async function claimDevice(
         : {}),
     },
   });
+
+  await logEvents(db, ownerId, changes(existing, { ...state, openSteps: shared.openSteps }, now.getTime()), report.deviceId);
 
   // A long silence breaks what we can vouch for, even when the phone never stopped.
   const silent = !existing?.lastSeenAt || now.getTime() - existing.lastSeenAt.getTime() > 24 * 3600_000;

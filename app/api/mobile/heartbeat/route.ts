@@ -5,6 +5,8 @@ import { applyDueAllowlist } from "@/lib/nextdns-profile";
 import { reviewPulse } from "@/lib/reviews";
 import { unreadReplyAt } from "@/lib/messages";
 import { recordDay } from "@/lib/protected-days";
+import { cleanEvents } from "@/lib/journey";
+import { logEvents } from "@/lib/journey-log";
 import { isNextDnsId } from "@/lib/nextdns";
 
 /** While a request is open, so a decision reaches the phone within a minute or so. */
@@ -53,6 +55,8 @@ export async function POST(req: Request) {
         ? apiError("device_conflict", "هذا الجهاز مسجّل على حساب آخر.", 409)
         : apiError("invalid_device", "معرّف الجهاز غير صالح.", 400);
     }
+
+    await logEvents(db, user.id, cleanEvents(body.events, Date.now()), report.deviceId);
 
     // Allowlist entries whose waiting period is over go live here too, so
     // they don't depend on someone opening the dashboard.

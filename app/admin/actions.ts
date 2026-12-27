@@ -38,6 +38,7 @@ async function deleteOne(nextDnsId: string): Promise<boolean> {
       await db.assessment.deleteMany({ where: { nextDnsId } });
       await db.protectedDays.deleteMany({ where: { nextDnsId } });
       await db.homeChecklist.deleteMany({ where: { nextDnsId } });
+      await db.allowlistRequest.deleteMany({ where: { nextDnsId } });
     } catch {
       return false;
     }
@@ -54,30 +55,12 @@ export async function deleteProfile(
 
   const ok = await deleteOne(nextDnsId);
   if (ok) {
-    revalidatePath("/admin/profiles");
     revalidatePath("/admin/users");
+    revalidatePath("/admin/journeys");
   }
   return ok
     ? { ok: true }
     : { ok: false, error: "تعذّر حذف الملف من NextDNS. حاول مرة أخرى." };
-}
-
-export async function deleteProfiles(
-  ids: unknown,
-): Promise<{ ok: boolean; deleted: number; failed: number }> {
-  await assertAdmin();
-  const list = Array.isArray(ids)
-    ? [...new Set(ids.filter((x): x is string => typeof x === "string" && !!x))]
-    : [];
-  if (list.length === 0) return { ok: false, deleted: 0, failed: 0 };
-
-  const results = await Promise.all(list.map((id) => deleteOne(id)));
-  const deleted = results.filter(Boolean).length;
-  const failed = results.length - deleted;
-
-  revalidatePath("/admin/profiles");
-  revalidatePath("/admin/users");
-  return { ok: deleted > 0, deleted, failed };
 }
 
 /** Grant or revoke admin rights for a user. Can't demote yourself (lockout guard). */
@@ -165,7 +148,7 @@ export async function deleteAccount(userId: unknown): Promise<{ ok: boolean; err
       return { ok: false, error: "لا يمكن حذف حساب مدير. أزل صلاحية الإدارة عنه أولًا." };
     const done = await eraseNow(db, userId);
     // Not this person's own page: it is gone, and we are leaving it.
-    for (const path of ["/admin", "/admin/users", "/admin/reviews", "/admin/profiles", "/admin/followup", "/admin/devices"])
+    for (const path of ["/admin", "/admin/users", "/admin/reviews", "/admin/journeys", "/admin/followup", "/admin/devices"])
       revalidatePath(path);
     return done
       ? { ok: true }

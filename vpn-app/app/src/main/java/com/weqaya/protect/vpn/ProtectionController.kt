@@ -2,7 +2,10 @@ package com.weqaya.protect.vpn
 
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.VpnService
+import android.os.UserManager
 import androidx.core.content.ContextCompat
 import com.weqaya.protect.domain.model.ProtectionState
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -106,6 +109,25 @@ class ProtectionController @Inject constructor(
         false
     }
 
+    /** Why Android refused, asked right after it did. See [VpnRefusal.judge]. */
+    fun refusal(shownMs: Long, before: VpnRefusal?): VpnRefusal = VpnRefusal.judge(
+        restricted = runCatching {
+            context.getSystemService(UserManager::class.java).hasUserRestriction(UserManager.DISALLOW_CONFIG_VPN)
+        }.getOrDefault(false),
+        otherVpn = anotherVpnRunning(),
+        shownMs = shownMs,
+        before = before,
+    )
+
+    /** Ours can't be the one: without the permission it has no tunnel. */
+    private fun anotherVpnRunning(): Boolean = runCatching {
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        @Suppress("DEPRECATION") // The replacement only reports later, through a callback.
+        manager.allNetworks.any {
+            manager.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        }
+    }.getOrDefault(false)
+
     /**
      * Start the tunnel.
      *
@@ -149,7 +171,9 @@ class ProtectionController @Inject constructor(
      */
     fun stop(userInitiated: Boolean = true): Boolean {
         val up = state.value is ProtectionState.On || state.value == ProtectionState.Connecting
-        if (!serviceAlive && !up) {
+        // On by the phone's own setting alone ([SystemProtection]): there is no service.
+        val alone = (state.value as? ProtectionState.On)?.native == true
+        if (!serviceAlive && (!up || alone)) {
             // Asking a service that isn't running to stop would start it, and Android
             // kills an app whose service starts without a notification.
             update(ProtectionState.Off)

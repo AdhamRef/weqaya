@@ -94,10 +94,9 @@ export default async function AdminTodayPage() {
   const people = new Set(queue.map((w) => w.phone || w.id)).size;
   const blind = reviews === null || help === null || messages === null || volunteers === null;
 
-  const byUser = new Map<string, number>();
-  for (const { userId } of protections ?? []) if (userId) byUser.set(userId, (byUser.get(userId) ?? 0) + 1);
+  const own = new Set(protections?.flatMap((p) => p.userId ?? []));
   const fresh = users?.filter((u) => now - u.createdAt.getTime() < WEEK).length;
-  const bare = users && protections ? users.filter((u) => u.role !== "admin" && !byUser.has(u.id)).length : null;
+  const bare = users && protections ? users.filter((u) => u.role !== "admin" && !own.has(u.id)).length : null;
 
   const demand = new Map<string, number>();
   for (const r of asked ?? []) for (const b of r.block) demand.set(b, (demand.get(b) ?? 0) + 1);
@@ -168,12 +167,7 @@ export default async function AdminTodayPage() {
             hint={users ? "سجّلوا في آخر ٧ أيام" : MISSING}
             href="/admin/users?show=new"
           />
-          <Stat
-            label="الحمايات"
-            value={figure(protections?.length)}
-            hint={!protections ? MISSING : protections.length === 0 ? "لم يجهّز أحد حماية بعد" : `جهّزها ${counted(byUser.size, PEOPLE)}`}
-            href="/admin/profiles"
-          />
+          <Stat label="جهّزوا حمايتهم" value={figure(protections ? own.size : null)} hint={protections ? "حماية واحدة لكل حساب" : MISSING} href="/admin/users" />
           <Stat
             label="بدون حماية"
             value={figure(bare)}
@@ -208,7 +202,7 @@ export default async function AdminTodayPage() {
                           phone: u.phone,
                           role: u.role === "admin" ? "admin" : "user",
                           joined: timeSince(u.createdAt.toISOString(), now) ?? fmtDate(u.createdAt.toISOString()),
-                          profiles: byUser.get(u.id) ?? 0,
+                          protection: own.has(u.id) ? { label: "جهّز حمايته", tone: "quiet", group: "unmeasured", seen: null } : null,
                         }}
                       />
                     ) : (

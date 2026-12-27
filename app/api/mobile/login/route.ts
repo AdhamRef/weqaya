@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { getDb } from "@/lib/prisma";
+import { logEvents } from "@/lib/journey-log";
 import { verifyPassword } from "@/lib/auth";
 import { normalizePhone, isValidPhone } from "@/lib/phone";
 import { signMobileToken, apiError, NO_DB, readJson } from "@/lib/mobile-auth";
@@ -46,6 +48,8 @@ export async function POST(req: Request) {
     // (the phone was already known to the caller) and the rate limit above is
     // the real defence, so we accept that over a dummy-hash dance.
     if (!user || !verifyPassword(password, user.passwordHash)) {
+      // After the answer, so it doesn't take longer for a number we know.
+      if (user) after(() => logEvents(db, user.id, [{ kind: "loginFailed", detail: "app" }]));
       return apiError("invalid_credentials", BAD_CREDENTIALS, 401);
     }
 

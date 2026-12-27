@@ -61,7 +61,7 @@ export default async function ProfileDashboardPage({ params }: { params: Promise
   ]);
 
   const mine = row?.userId === user.id;
-  const back = isAdmin && !mine ? ADMIN_BACK : own > 1 || isAdmin ? BACK : undefined;
+  const back = isAdmin && !mine ? (row?.user ? { href: `/admin/users/${row.userId}`, label: row.user.name } : ADMIN_BACK) : own > 1 || isAdmin ? BACK : undefined;
   const owner = row && !mine ? row.user?.name : undefined;
   const label = row?.profileName?.trim();
   const name = row?.beneficiaryName?.trim() || label || owner || (row ? personName(row) : settingsRes.name) || "الحماية";
@@ -212,7 +212,7 @@ export default async function ProfileDashboardPage({ params }: { params: Promise
 }
 
 const BACK = { href: "/dashboard", label: "حماياتي" };
-const ADMIN_BACK = { href: "/admin/profiles", label: "ملفات الحماية" };
+const ADMIN_BACK = { href: "/admin/users", label: "المستخدمون" };
 
 function CantOpen({ reason, href, back }: { reason?: string; href: string; back: typeof BACK }) {
   const temporary = reason === "load-failed" || reason === "not-configured";

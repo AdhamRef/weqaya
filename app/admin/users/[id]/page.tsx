@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { CircleAlert, ShieldOff } from "lucide-react";
 import { DbNotice } from "@/components/admin/db-notice";
 import { DeleteAccountButton } from "@/components/admin/delete-account-button";
+import { JourneyPanel } from "@/components/admin/journey";
 import { PhoneFacts } from "@/components/admin/phones";
 import { ProfileCard } from "@/components/admin/profile-card";
 import { toProfileRows } from "@/components/admin/profile-rows";
@@ -16,6 +17,7 @@ import { Avatar, ContactButtons, Empty, Notice, PageHeader, Panel, PhoneText, Pi
 import { listReviews } from "@/lib/admin-reviews";
 import { getCurrentUser } from "@/lib/auth";
 import { deviceName } from "@/lib/device-stats";
+import { standing, timeline } from "@/lib/journey";
 import { normalizePhone } from "@/lib/phone";
 import { getDb } from "@/lib/prisma";
 import { nowMs, timeSince } from "@/lib/protection-status";
@@ -32,7 +34,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   const [me, user] = await Promise.all([getCurrentUser(), db.user.findUnique({ where: { id } })]);
   if (!user) notFound();
 
-  const [records, found, help, phones, thread] = await Promise.all([
+  const [records, found, help, phones, thread, log] = await Promise.all([
     db.assessment.findMany({ where: { userId: id }, orderBy: { createdAt: "desc" } }),
     listReviews(db, { userId: id }).catch((err) => {
       console.error("admin user, reviews:", err);
@@ -47,6 +49,10 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       return null;
     }),
     db.supportThread.findUnique({ where: { id } }).catch(() => null),
+    db.journeyEvent.findMany({ where: { userId: id }, orderBy: { lastAt: "desc" }, take: 200 }).catch((err) => {
+      console.error("admin user, journey:", err);
+      return null;
+    }),
   ]);
   // Whoever still waits for an answer comes first.
   const reviews = toReviewRows(found ?? []).sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
@@ -59,6 +65,14 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   const reach = last?.phone && last.at > (user.phoneChangedAt?.getTime() ?? 0) ? last.phone : null;
   const unfinished = records.filter((r) => !r.nextDnsId);
   const now = nowMs();
+  const known = {
+    joinedAt: user.createdAt,
+    protectionAt: records.findLast((r) => r.nextDnsId)?.createdAt ?? null,
+    phones: phones ?? [],
+    messages: thread?.messages.filter((m) => !m.fromTeam).map((m) => m.at),
+    requests: (found ?? []).filter((r) => !r.byTeam).map((r) => ({ at: new Date(r.createdAt), kind: r.kind })),
+    help: help.map((g) => g.createdAt),
+  };
 
   return (
     <>
@@ -113,7 +127,20 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
         )}
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <Panel flush title="حماياته">
+          <div className="min-w-0 space-y-6">
+          {log && phones ? (
+            <JourneyPanel
+              standing={standing(known, log, now, profiles.some((p) => p.state === "active"))}
+              moments={timeline(known, log)}
+              phones={new Map(phones.map((p) => [p.deviceId, deviceName(p)]))}
+              now={now}
+            />
+          ) : (
+            <Notice tone="bad" icon={CircleAlert} title="تعذّر تحميل رحلته">
+              حدّث الصفحة بعد قليل.
+            </Notice>
+          )}
+          <Panel flush title={profiles.length > 1 ? "حماياته" : "حمايته"}>
             {profiles.length === 0 ? (
               <Empty icon={ShieldOff} title="ليست عنده حماية بعد">
                 سجّل ولم يجهّز حماية. رسالة قصيرة قد تساعده على البدء.
@@ -126,6 +153,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
               </div>
             )}
           </Panel>
+          </div>
 
           <div className="space-y-6">
             <Panel title="موبايلاته">
@@ -171,7 +199,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                 </ul>
               </Panel>
             )}
-            <Panel title="الصلاحية" desc={user.role === "admin" ? "مدير: يفتح لوحة الإدارة." : "مستخدم: يرى حماياته فقط."}>
+            <Panel title="الصلاحية" desc={user.role === "admin" ? "مدير: يفتح لوحة الإدارة." : "مستخدم: يرى حمايته فقط."}>
               <RoleToggle userId={user.id} name={user.name} role={user.role === "admin" ? "admin" : "user"} isSelf={me?.id === user.id} />
             </Panel>
             {me?.id !== user.id && (

@@ -13,6 +13,7 @@ import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProtectionState
 import com.weqaya.protect.domain.repository.AuthRepository
+import com.weqaya.protect.domain.repository.DeviceRepository
 import com.weqaya.protect.domain.repository.MessageRepository
 import com.weqaya.protect.domain.repository.ProfileRepository
 import com.weqaya.protect.domain.model.ReviewKind
@@ -24,6 +25,8 @@ import com.weqaya.protect.util.openFirst
 import com.weqaya.protect.vpn.OemPowerManager
 import com.weqaya.protect.vpn.PrivateDnsDetector
 import com.weqaya.protect.vpn.ProtectionController
+import com.weqaya.protect.vpn.SystemProtection
+import com.weqaya.protect.vpn.VpnRefusal
 import com.weqaya.protect.vpn.WatchdogWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -49,6 +52,8 @@ data class HomeUiState(
     val dnsBypassProfile: String? = null,
     /** Another VPN app is holding the slot, so protection can't start. */
     val otherVpn: Boolean = false,
+    /** Why Android didn't let protection start, until it does. */
+    val refusal: VpnRefusal? = null,
     val locked: Boolean = true,
 
     /* ── Strength checklist ── */
@@ -72,6 +77,8 @@ data class HomeUiState(
     /** The walk-through, while it's open. */
     val flow: SetupFlow? = null,
 ) {
+    /** The one thing keeping protection from starting. */
+    val obstacle: VpnRefusal? get() = if (isOn) null else if (otherVpn) VpnRefusal.OtherVpn else refusal
     val hasProfile: Boolean get() = selected != null
     val isOn: Boolean get() = protection is ProtectionState.On
     val hasFailed: Boolean get() = protection is ProtectionState.Failed
@@ -94,6 +101,8 @@ class HomeViewModel @Inject constructor(
     val guard: Guard,
     private val requests: RequestCenter,
     private val messages: MessageRepository,
+    private val system: SystemProtection,
+    private val devices: DeviceRepository,
 ) : ViewModel() {
 
     private companion object {
@@ -105,6 +114,9 @@ class HomeViewModel @Inject constructor(
     }
 
     private val local = MutableStateFlow(HomeUiState())
+
+    /** When Android's approval page was opened. */
+    private var askedAt = 0L
 
     /** The step the user left for Settings to do, to tell if they came back with it done. */
     private var left: Pair<StepId, GuardStep>? = null
@@ -144,6 +156,11 @@ class HomeViewModel @Inject constructor(
                 host to mine.firstOrNull { host != null && PrivateDnsDetector.sameProfile(host, it.dnsHostname) }?.displayName
             }.collect { (host, name) -> local.update { it.copy(dnsBypass = host, dnsBypassProfile = name) } }
         }
+        viewModelScope.launch {
+            controller.state.collect { now ->
+                if (now is ProtectionState.On) local.update { it.copy(refusal = null) }
+            }
+        }
         viewModelScope.launch { controller.otherVpn.collect { v -> local.update { it.copy(otherVpn = v) } } }
         viewModelScope.launch {
             combine(requests.state, store.dismissedAnswers, store.locked) { reviews, dismissed, locked ->
@@ -178,7 +195,11 @@ class HomeViewModel @Inject constructor(
             val profile = profileRepo.selectedProfile.first()
             val step = guardStep()
             val admin = guard.isAdminActive()
-            val offered = guard.guardOffered()
+            // Android refuses the VPN here, but the phone's own setting may be doing the work.
+            val alone = system.check(refused = local.value.refusal != null)
+            if (alone) launch { system.beat() }
+            // The guard rides on our service, which can't run on such a phone.
+            val offered = !alone && guard.guardOffered()
             local.update {
                 it.copy(
                     guardStep = step,
@@ -194,6 +215,15 @@ class HomeViewModel @Inject constructor(
             val was = left
             if (resuming && was != null) {
                 left = null
+                val open = when (was.first) {
+                    StepId.Admin -> !admin
+                    StepId.Guard -> step == was.second
+                    StepId.Battery -> !oem.isIgnoringBatteryOptimizations()
+                    StepId.AlwaysOn -> alwaysOnReadable && controller.alwaysOn.value != true
+                    // It can't be read, so we don't know.
+                    StepId.Vendor -> false
+                }
+                if (open) note("missed", was.first, was.second)
                 watching?.cancel()
                 local.update { ui ->
                     val missed = ui.flow?.step == was.first && (was.first != StepId.Guard || step == was.second)
@@ -220,10 +250,51 @@ class HomeViewModel @Inject constructor(
 
     fun hasVpnConsent(): Boolean = controller.hasConsent()
 
+    /** Android's approval page is on its way. */
+    fun consentAsked() {
+        askedAt = SystemClock.elapsedRealtime()
+    }
+
+    /** It came back without a yes: find out why, so the screen says what will really help. */
+    fun consentRefused() =
+        refuse(controller.refusal(SystemClock.elapsedRealtime() - askedAt, local.value.refusal))
+
+    /** The page isn't there, or asking for it fails: this phone has no VPN to give. */
+    fun consentMissing() = refuse(VpnRefusal.NotAllowed)
+
+    private fun refuse(why: VpnRefusal) {
+        local.update { it.copy(refusal = why) }
+        // Cancel is their own choice: a line in their log, not a problem with the phone.
+        if (why == VpnRefusal.Declined) note("declined") else viewModelScope.launch { system.reportRefusal(why) }
+        checkEnvironment()
+    }
+
+    /** Android wouldn't start our service, permission and all. */
+    fun startFailed() = note("startFailed")
+
+    /** For the person's log on the dashboard. The ids are the server's (lib/journey.ts). */
+    private fun note(kind: String, step: StepId? = null, part: GuardStep = GuardStep.Done) {
+        val detail = when (step) {
+            null -> ""
+            StepId.Admin -> "admin"
+            StepId.Guard -> when (part) {
+                GuardStep.UsageAccess -> "usage"
+                GuardStep.Overlay -> "overlay"
+                GuardStep.Done -> "guard"
+            }
+            StepId.AlwaysOn -> "alwaysOn"
+            StepId.Battery -> "battery"
+            StepId.Vendor -> "vendor"
+        }
+        viewModelScope.launch { runCatching { devices.note(kind, detail) } }
+    }
+
     /** Only possible once the commitment has been lifted. */
     fun disableProtection(context: Context) {
         if (state.value.locked) return
         controller.stop(userInitiated = true)
+        // The service clears this itself, but it may not be what was protecting the phone.
+        viewModelScope.launch { store.setProtectionSince(null) }
         WatchdogWorker.cancel(context)
     }
 
@@ -298,6 +369,7 @@ class HomeViewModel @Inject constructor(
             }
             StepId.Guard -> openGuardStep(activity, part)
         }
+        note(if (opened) "opened" else "unavailable", step, part)
         if (!opened) {
             // Nothing opened, so nothing will be come back from: offer help and a way on now.
             left = null
@@ -335,6 +407,7 @@ class HomeViewModel @Inject constructor(
 
     /** The guard's switch is grey on this phone: stop asking for it, and move on. */
     fun reportGreyed() {
+        note("greyed", StepId.Guard)
         viewModelScope.launch {
             store.setGuardGrey()
             nextStep()
@@ -351,6 +424,7 @@ class HomeViewModel @Inject constructor(
 
     /** No phone lets us read these back, so the user's word is what counts. */
     fun confirmStep() {
+        state.value.flow?.step?.let { note("confirmed", it) }
         viewModelScope.launch {
             when (state.value.flow?.step) {
                 StepId.Vendor -> store.setVendorDone()

@@ -4,7 +4,7 @@ import { PhoneFacts } from "@/components/admin/phones";
 import { audienceFor } from "@/components/admin/words";
 import { ContactButtons, PhoneText, Pill } from "@/components/app-ui/kit";
 import { deviceName } from "@/lib/device-stats";
-import { ESSENTIAL_STEPS, followMessage, type FollowUp } from "@/lib/followup";
+import { ESSENTIAL_STEPS, followMessage, refusalOf, type FollowUp } from "@/lib/followup";
 import { timeSince } from "@/lib/protection-status";
 
 interface Owner {
@@ -70,6 +70,8 @@ function what(f: FollowUp, now: number): string {
       return `آخر خبر وصلنا ${since}`;
     case "steps":
       return `بقي: ${f.phone.openSteps.flatMap((s) => ESSENTIAL_STEPS[s] ?? []).join("، ")}`;
+    case "refused":
+      return `حاول تشغيل الحماية ولم تبدأ: ${refusalOf(f.phone)?.what}`;
     case "never":
       return `فتح التطبيق ${since} ولم يشغّل الحماية`;
   }

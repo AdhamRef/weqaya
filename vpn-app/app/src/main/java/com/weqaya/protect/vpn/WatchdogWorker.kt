@@ -61,6 +61,7 @@ class WatchdogWorker @AssistedInject constructor(
     private val requests: com.weqaya.protect.guard.RequestCenter,
     private val openSteps: com.weqaya.protect.guard.OpenSteps,
     private val notifications: Notifications,
+    private val system: SystemProtection,
 ) : CoroutineWorker(context, params) {
 
     companion object {
@@ -182,6 +183,12 @@ class WatchdogWorker @AssistedInject constructor(
         // because the user has asked us, in advance, to refuse to let it stay off.
         val shouldBeOn = store.shouldBeOn()
         if (!shouldBeOn) return Result.success()
+
+        // No VPN permission to be had here: the phone's own setting is looked at instead.
+        if (system.check()) {
+            system.beat()
+            return Result.success()
+        }
 
         // Already running: nothing to do. The service is idempotent about
         // ACTION_START, but checking keeps the log honest.

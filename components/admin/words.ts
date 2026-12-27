@@ -14,9 +14,6 @@ export function counted(n: number, w: { zero?: string; one: string; two: string;
   return `${num(n)} ${w.hundred ?? w.one.split(" ")[0]}`;
 }
 
-export const PROTECTIONS = { zero: "بدون حماية", one: "حماية واحدة", two: "حمايتان", few: "حمايات", many: "حماية" };
-/** After a verb or «حذف»: «حذف حمايتين». */
-export const PROTECTIONS_AFTER = { ...PROTECTIONS, two: "حمايتين" };
 export const PEOPLE = { one: "شخص واحد", two: "شخصان", few: "أشخاص", many: "شخصًا" };
 export const DEVICES = { zero: "بدون أجهزة", one: "جهاز واحد", two: "جهازان", few: "أجهزة", many: "جهازًا" };
 
@@ -90,5 +87,6 @@ const FOR: Record<string, string> = {
 };
 export const audienceFor = (v: string) => FOR[v] ?? v;
 
-/** How many protections someone has. Only a count: whether they work is measured on the protections page. */
-export const protectionCount = (n: number) => counted(n, PROTECTIONS);
+/** How many protections someone has. */
+export const protectionCount = (n: number) =>
+  counted(n, { zero: "بدون حماية", one: "حماية واحدة", two: "حمايتان", few: "حمايات", many: "حماية" });

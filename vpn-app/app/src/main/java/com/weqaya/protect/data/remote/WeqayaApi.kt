@@ -87,7 +87,15 @@ data class HeartbeatRequest(
     val name: String?,
     /** Setup steps still open, so support can offer help with exactly those. */
     val openSteps: List<String>,
+    val events: List<JourneyEvent> = emptyList(),
 )
+
+/**
+ * A setup step tried on this phone, by the kinds the server knows (lib/journey.ts). Only
+ * our own steps: never a site, never another app.
+ */
+@Serializable
+data class JourneyEvent(val kind: String, val detail: String, val at: Long)
 
 /** Which phone this is, before any protection runs on it. */
 @Serializable
@@ -97,6 +105,7 @@ data class DeviceRequest(
     val manufacturer: String,
     val model: String,
     val name: String?,
+    val events: List<JourneyEvent> = emptyList(),
 )
 
 @Serializable

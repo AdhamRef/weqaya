@@ -68,8 +68,23 @@ test("keeps only steps we know", () => {
   assert.equal(cleanSteps(undefined), undefined);
 });
 
+test("a phone Android refused is listed at once, with the reason, until protection runs", () => {
+  // Protection never ran, and the app reports the refusal the moment it happens.
+  const refused = phone("realme", "u1", {
+    vpnRunning: false, protectionStartedAt: null, createdAt: ago(0.2), openSteps: cleanSteps(["vpnClosed", "junk"]),
+  });
+  const { stopped, setup } = followUps([refused], NOW);
+  assert.deepEqual(ids(setup), ["realme:refused"]);
+  assert.deepEqual(stopped, []);
+  assert.match(followMessage("أبو عمر", setup[0], "realme"), /دائم التشغيل/);
+  // Another phone of theirs that never started is still a gap: a refused one covers nobody.
+  const idle = phone("idle", "u1", { model: "B", vpnRunning: false, nextDnsId: null, protectionStartedAt: null });
+  assert.deepEqual(ids(followUps([refused, idle], NOW).setup).sort(), ["idle:never", "realme:refused"]);
+  assert.deepEqual(ids(followUps([{ ...refused, vpnRunning: true, openSteps: [] }], NOW).setup), []);
+});
+
 test("messages name the person and phone, and never a site", () => {
-  for (const kind of ["stopped", "silent", "steps", "never"]) {
+  for (const kind of ["stopped", "silent", "steps", "never", "refused"]) {
     const text = followMessage("محمد", { kind }, "Galaxy A15", "سارة");
     assert.ok(text.includes("محمد") && text.includes("Galaxy A15"));
     assert.ok(!/موقع|مواقع/.test(text));

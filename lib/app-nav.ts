@@ -60,8 +60,8 @@ export async function adminNav(db: PrismaClient | null): Promise<AppNav> {
       {
         title: "الناس والحماية",
         items: [
-          { href: "/admin/users", label: "المستخدمون", icon: "users" },
-          { href: "/admin/profiles", label: "ملفات الحماية", icon: "shield", also: ["/dashboard/profiles"] },
+          { href: "/admin/journeys", label: "سجل المشاكل", icon: "journeys" },
+          { href: "/admin/users", label: "المستخدمون وحماياتهم", short: "المستخدمون", icon: "users", also: ["/dashboard/profiles"] },
           { href: "/admin/devices", label: "الأجهزة", icon: "phones" },
           { href: "/admin/beneficiaries", label: "المستفيدون", icon: "people" },
         ],
@@ -91,11 +91,11 @@ export async function userNav(db: PrismaClient | null, userId: string): Promise<
     subtitle: "حماية من تحب",
     tabs: ["/dashboard", "/start", "/help", "/dashboard/account"],
     groups: [
-      { items: [{ href: "/dashboard", label: "حماياتي", icon: "home", exact: rows.length > 1, also: rows.length > 1 ? [] : ["/dashboard/profiles"] }] },
+      { items: [{ href: "/dashboard", label: rows.length > 1 ? "حماياتي" : "حمايتي", icon: "home", exact: rows.length > 1, also: rows.length > 1 ? [] : ["/dashboard/profiles"] }] },
       {
-        title: "من تحميهم",
+        title: "الحماية",
         items: [
-          // With a single one, «حماياتي» already opens it.
+          // Accounts have one, and «حمايتي» opens it. A few older ones still have more.
           ...(rows.length > 1
             ? rows.map((r): NavItem => ({
                 href: `/dashboard/profiles/${r.nextDnsId}`,
@@ -104,7 +104,9 @@ export async function userNav(db: PrismaClient | null, userId: string): Promise<
                 under: "/dashboard",
               }))
             : []),
-          { href: "/start", label: "أضف حماية", short: "أضف", icon: "add" },
+          rows.length > 0
+            ? { href: "/start", label: "ركّبها على جهاز آخر", short: "جهاز آخر", icon: "add" }
+            : { href: "/start", label: "جهّز حمايتك", short: "ابدأ", icon: "add" },
         ],
       },
       {

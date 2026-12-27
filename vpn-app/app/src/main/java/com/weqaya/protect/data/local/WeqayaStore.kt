@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.weqaya.protect.BuildConfig
+import com.weqaya.protect.data.remote.JourneyEvent
 import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.model.BlockItem
 import com.weqaya.protect.domain.model.Profile
@@ -79,6 +80,9 @@ class WeqayaStore @Inject constructor(
         val SETUP_REMINDED = longPreferencesKey("setup_reminded_at")
         val GUARD_ARMED = booleanPreferencesKey("guard_armed")
         val GUARD_GREY = booleanPreferencesKey("guard_grey")
+        val SYSTEM_ONLY = booleanPreferencesKey("system_only")
+        val JOURNEY = stringPreferencesKey("journey")
+        const val MAX_JOURNEY = 40
         val REPLY_HEARD = longPreferencesKey("reply_heard_at")
         val CONTACT_PHONE = stringPreferencesKey("contact_phone")
         val REPLY_UNREAD = booleanPreferencesKey("reply_unread")
@@ -160,6 +164,8 @@ class WeqayaStore @Inject constructor(
             p.remove(SELECTED)
             p.remove(LAST_SYNC)
             p.remove(PROTECTION_SINCE)
+            p.remove(SYSTEM_ONLY)
+            p.remove(JOURNEY)
             p.remove(REVIEW_OPEN)
             p.remove(REPLY_HEARD)
             p.remove(REPLY_UNREAD)
@@ -385,6 +391,26 @@ class WeqayaStore @Inject constructor(
     /** They found the guard's switch grey, so it's no longer asked for. */
     val guardGrey: Flow<Boolean> = prefs.map { it[GUARD_GREY] == true }
     suspend fun setGuardGrey() { context.dataStore.edit { it[GUARD_GREY] = true } }
+
+    /** Android refuses this phone the VPN, so its own Private DNS protects it (vpn/SystemProtection). */
+    val systemOnly: Flow<Boolean> = prefs.map { it[SYSTEM_ONLY] == true }
+    suspend fun setSystemOnly() { context.dataStore.edit { it[SYSTEM_ONLY] = true } }
+
+    /* ── The way through setup, until the server has it ── */
+
+    private fun journeyIn(p: Preferences): List<JourneyEvent> =
+        p[JOURNEY]?.let { runCatching { json.decodeFromString<List<JourneyEvent>>(it) }.getOrNull() }.orEmpty()
+
+    suspend fun journey(): List<JourneyEvent> = journeyIn(prefs.first())
+
+    /** The newest [MAX_JOURNEY] are enough to help, however long the phone is offline. */
+    suspend fun addJourney(event: JourneyEvent) {
+        context.dataStore.edit { it[JOURNEY] = json.encodeToString((journeyIn(it) + event).takeLast(MAX_JOURNEY)) }
+    }
+
+    suspend fun forgetJourney(sent: List<JourneyEvent>) {
+        if (sent.isNotEmpty()) context.dataStore.edit { it[JOURNEY] = json.encodeToString(journeyIn(it) - sent.toSet()) }
+    }
 
     /** When we last said an essential setup step is open. */
     suspend fun setupRemindedAt(): Long? = prefs.first()[SETUP_REMINDED]

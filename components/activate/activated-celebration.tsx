@@ -28,7 +28,6 @@ import {
   Gauge,
   Headset,
   Share2,
-  UserPlus,
   HeartHandshake,
   BookOpenText,
 } from "lucide-react";
@@ -468,7 +467,7 @@ export function ActivatedCelebration({ data }: { data: CelebrationData }) {
                 حَمَيْتَ بيتك… فكن سببًا في حماية غيره
               </h2>
               <p className="mx-auto mt-2.5 max-w-md text-pretty text-[15px] leading-7 text-brand-50 sm:text-base sm:leading-8">
-                دقيقتان تُجهّز بهما الحماية لصديقٍ أو قريب، وكل أذًى يُحجب عن بيتهم
+                أرسل وقاية إلى صديقٍ أو قريب ليجهّز حمايته بنفسه، وكل أذًى يُحجب عن بيتهم
                 بسببك صدقةٌ تجري إليك.
               </p>
             </div>
@@ -483,14 +482,6 @@ export function ActivatedCelebration({ data }: { data: CelebrationData }) {
 
             {/* Actions — stack on mobile, side-by-side from sm. */}
             <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
-              <ButtonLink
-                href="/start"
-                variant="white"
-                className="group w-full justify-center sm:w-auto"
-              >
-                <UserPlus className="size-5" />
-                جهّز حماية أخرى
-              </ButtonLink>
               <button
                 type="button"
                 onClick={shareApp}

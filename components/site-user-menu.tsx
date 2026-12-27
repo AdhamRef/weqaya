@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, CircleUserRound, House, LogOut, ShieldPlus } from "lucide-react";
+import { ChevronDown, CircleUserRound, House, LogOut } from "lucide-react";
 import { logoutUser } from "@/lib/auth-actions";
 import { cn } from "@/lib/utils";
 
@@ -61,10 +61,7 @@ export function SiteUserMenu({ name }: { name: string }) {
             </div>
             <div className="p-2">
               <MenuLink href="/dashboard" icon={House}>
-                حماياتي
-              </MenuLink>
-              <MenuLink href="/start" icon={ShieldPlus}>
-                أضف حماية
+                حمايتي
               </MenuLink>
               <MenuLink href="/dashboard/account" icon={CircleUserRound}>
                 حسابي
