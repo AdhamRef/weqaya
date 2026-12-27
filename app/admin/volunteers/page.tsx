@@ -4,7 +4,7 @@ import { HandHeart, Hourglass } from "lucide-react";
 import { DbNotice } from "@/components/admin/db-notice";
 import { StatusSteps } from "@/components/admin/status-steps";
 import { volunteerGreeting } from "@/components/admin/words";
-import { Avatar, ContactButtons, Empty, PageHeader, Panel, PhoneText, Pill, TabLinks } from "@/components/app-ui/kit";
+import { Avatar, ContactButtons, Empty, PageHeader, Panel, Pill, ReachOn, TabLinks } from "@/components/app-ui/kit";
 import { updateVolunteerStatus } from "@/lib/admin-actions";
 import { getDb } from "@/lib/prisma";
 import { nowMs, timeSince } from "@/lib/protection-status";
@@ -70,7 +70,7 @@ export default async function VolunteersPage({
                       )}
                     </h2>
                     <p className="flex flex-wrap items-center gap-x-4 text-sm leading-6">
-                      <PhoneText phone={v.phone} />
+                      <ReachOn phone={v.otherPhone} account={v.phone} />
                       <span className={"inline-flex items-center gap-1.5 " + (tab === "new" ? "font-bold text-amber-800" : "text-ink-600")}>
                         {tab === "new" && <Hourglass className="size-4" />}
                         {timeSince(v.askedAt.toISOString(), now)}
@@ -90,7 +90,7 @@ export default async function VolunteersPage({
                 </div>
                 <div className="space-y-3 lg:self-center">
                   <div className="grid grid-cols-2 gap-2">
-                    <ContactButtons phone={v.phone} message={volunteerGreeting(v.name)} />
+                    <ContactButtons phone={v.otherPhone ?? v.phone} message={volunteerGreeting(v.name)} />
                   </div>
                   <StatusSteps id={v.id} status={v.status} name={v.name} steps={VOLUNTEER_STATUS} save={updateVolunteerStatus} />
                 </div>

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.weqaya.protect.domain.model.Account
+import com.weqaya.protect.domain.model.AccountEdit
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProtectionState
@@ -60,11 +61,19 @@ data class SettingsUiState(
     val reviews: Reviews = Reviews(),
     /** Answers already read and put away. */
     val dismissed: Set<String> = emptySet(),
+    /** Where we can reach them: what they last wrote to us, or their account's number. */
+    val contactPhone: String? = null,
     /** The request being written, if any. */
     val asking: RequestType? = null,
     val requestBusy: Boolean = false,
     /** Why the last send or cancel failed (string resource id). */
     val requestError: Int? = null,
+    /** Their own details are open for editing. */
+    val editing: Boolean = false,
+    val editBusy: Boolean = false,
+    /** Why the last save failed (string resource id). */
+    val editError: Int? = null,
+    val edited: Boolean = false,
     /** The app can't be removed while this is on. */
     val adminActive: Boolean = false,
     /** Private DNS filters on its own, so stopping the app doesn't stop it. */
@@ -99,6 +108,7 @@ class SettingsViewModel @Inject constructor(
     init {
         viewModelScope.launch { requests.state.collect { v -> local.update { it.copy(reviews = v) } } }
         viewModelScope.launch { store.dismissedAnswers.collect { v -> local.update { it.copy(dismissed = v) } } }
+        viewModelScope.launch { store.contactPhone.collect { v -> local.update { it.copy(contactPhone = v) } } }
     }
 
     fun onResume() {
@@ -112,6 +122,22 @@ class SettingsViewModel @Inject constructor(
             }
             requests.sync()
             local.update { it.copy(adminActive = guard.isAdminActive()) }
+        }
+    }
+
+    /* ── Their own details ── */
+
+    fun edit(open: Boolean) = local.update {
+        // Closed mid-save, the answer would arrive with nowhere to show it.
+        if (it.editBusy) it else it.copy(editing = open, editError = null, edited = it.edited && !open)
+    }
+
+    fun saveAccount(edit: AccountEdit) {
+        if (local.value.editBusy) return
+        local.update { it.copy(editBusy = true, editError = null) }
+        viewModelScope.launch {
+            val error = (auth.update(edit) as? Outcome.Failure)?.toEditError()
+            local.update { it.copy(editBusy = false, editError = error, editing = error != null, edited = error == null) }
         }
     }
 
@@ -235,4 +261,19 @@ class SettingsViewModel @Inject constructor(
             local.update { it.copy(showSignOutConfirm = false, signedOut = true) }
         }
     }
+}
+
+private fun Outcome.Failure.toEditError(): Int = when (this) {
+    Outcome.Failure.Network -> R.string.error_network
+    Outcome.Failure.Auth -> R.string.session_expired
+    Outcome.Failure.Server -> R.string.login_error_server
+    is Outcome.Failure.Api -> when (code) {
+        "wrong_password" -> R.string.account_wrong_password
+        "phone_taken" -> R.string.account_phone_taken
+        "invalid_phone" -> R.string.register_error_invalid_phone
+        "weak_password" -> R.string.register_error_weak_password
+        "too_many_attempts" -> R.string.login_error_throttled
+        else -> R.string.account_failed
+    }
+    Outcome.Failure.Unknown -> R.string.account_failed
 }

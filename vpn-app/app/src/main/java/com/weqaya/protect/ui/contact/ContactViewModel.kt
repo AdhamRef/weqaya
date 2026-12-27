@@ -8,6 +8,7 @@ import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Message
 import com.weqaya.protect.domain.model.MessageTopic
 import com.weqaya.protect.domain.repository.MessageRepository
+import com.weqaya.protect.ui.login.PhoneAnswer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,8 +29,11 @@ data class ContactUiState(
     val draft: String = "",
     val sending: Boolean = false,
     val errorRes: Int? = null,
+    val phone: PhoneAnswer = PhoneAnswer(),
+    /** Asked once per visit: whoever just told us isn't asked again with every line. */
+    val phoneAsked: Boolean = false,
 ) {
-    val canSend: Boolean get() = draft.isNotBlank() && !sending && messages != null
+    val canSend: Boolean get() = draft.isNotBlank() && !sending && messages != null && phone.ready
 }
 
 @HiltViewModel
@@ -43,6 +47,10 @@ class ContactViewModel @Inject constructor(saved: SavedStateHandle, private val 
 
     /** Raised by every send, so a refresh that started before it can't hide the new message. */
     private var sends = 0
+
+    init {
+        viewModelScope.launch { repo.phone.collect { p -> _state.update { it.copy(phone = it.phone.knowing(p)) } } }
+    }
 
     suspend fun refresh() {
         val before = sends
@@ -61,6 +69,8 @@ class ContactViewModel @Inject constructor(saved: SavedStateHandle, private val 
 
     fun onTopic(topic: MessageTopic) = _state.update { it.copy(topic = topic) }
 
+    fun onPhone(phone: PhoneAnswer) = _state.update { it.copy(phone = phone, errorRes = null) }
+
     fun onDraft(text: String) {
         draftId = null
         _state.update { it.copy(draft = text.take(MAX_MESSAGE), errorRes = null) }
@@ -73,12 +83,12 @@ class ContactViewModel @Inject constructor(saved: SavedStateHandle, private val 
         sends++
         _state.update { it.copy(sending = true, errorRes = null) }
         viewModelScope.launch {
-            val result = repo.send(id, s.topic, s.draft.trim())
+            val result = repo.send(id, s.topic, s.draft.trim(), s.phone.e164)
             sends++
             _state.update {
                 if (result is Outcome.Ok) {
                     draftId = null
-                    it.copy(messages = result.value, draft = "", topic = null, sending = false)
+                    it.copy(messages = result.value, draft = "", topic = null, sending = false, phone = PhoneAnswer(s.phone.e164), phoneAsked = true)
                 } else {
                     it.copy(sending = false, errorRes = (result as Outcome.Failure).toMessageRes())
                 }

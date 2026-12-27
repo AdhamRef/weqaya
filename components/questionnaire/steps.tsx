@@ -58,23 +58,7 @@ export function AppsStep({
   return (
     <div className="space-y-10">
       <section>
-        <h2 className="font-extrabold text-brand-800">محجوبة دائمًا</h2>
-        <p className="mt-0.5 text-sm leading-6 text-ink-600">تعرض محتوى إباحيًا، فهي مقفولة للجميع، ومعها مواقع مشابهة.</p>
-        <ul className="mb-7 mt-3 grid grid-cols-4 gap-2 sm:gap-3">
-          {APP_SERVICES.filter((a) => isAlwaysBlockedApp(a.id)).map((app) => (
-            <li key={app.id} className="flex min-w-0 flex-col items-center gap-2 rounded-2xl border-2 border-mint-200 bg-mint-50 px-1 pb-3 pt-4">
-              <span className="relative">
-                <AppLogo src={app.img} />
-                <span className="absolute -bottom-1.5 -inset-e-1.5 flex size-5.5 items-center justify-center rounded-full bg-white text-mint-700">
-                  <Lock className="size-3.5" strokeWidth={2.75} />
-                </span>
-              </span>
-              <span className="block w-full truncate text-center font-latin text-xs font-semibold text-brand-800 sm:text-sm">{app.label}</span>
-              <span className="text-xs font-bold text-mint-700">مقفول</span>
-            </li>
-          ))}
-        </ul>
-        <h2 className="mb-3 font-extrabold text-brand-800">اختر ما تحجبه أيضًا</h2>
+        <h2 className="mb-3 font-extrabold text-brand-800">اختر ما تحجبه</h2>
         {covered.length > 0 && (
           <p className="mb-4 rounded-2xl bg-brand-50 px-4 py-3 text-sm font-semibold leading-6 text-brand-700">
             بعض التطبيقات محجوبة بالفعل ضمن اختيارك في «ما نحجبه».
@@ -139,6 +123,26 @@ export function AppsStep({
       </section>
 
       <SiteList list={denylist} onChange={onDenylist} />
+
+      {/* Last: there is nothing to decide here. */}
+      <section>
+        <h2 className="font-extrabold text-brand-800">محجوبة دائمًا</h2>
+        <p className="mt-0.5 text-sm leading-6 text-ink-600">تعرض محتوى إباحيًا، فهي مقفولة للجميع، ومعها مواقع مشابهة.</p>
+        <ul className="mt-3 grid grid-cols-4 gap-2 sm:gap-3">
+          {APP_SERVICES.filter((a) => isAlwaysBlockedApp(a.id)).map((app) => (
+            <li key={app.id} className="flex min-w-0 flex-col items-center gap-2 rounded-2xl border-2 border-mint-200 bg-mint-50 px-1 pb-3 pt-4">
+              <span className="relative">
+                <AppLogo src={app.img} />
+                <span className="absolute -bottom-1.5 -inset-e-1.5 flex size-5.5 items-center justify-center rounded-full bg-white text-mint-700">
+                  <Lock className="size-3.5" strokeWidth={2.75} />
+                </span>
+              </span>
+              <span className="block w-full truncate text-center font-latin text-xs font-semibold text-brand-800 sm:text-sm">{app.label}</span>
+              <span className="text-xs font-bold text-mint-700">مقفول</span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

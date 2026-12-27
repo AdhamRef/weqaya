@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { answerReview } from "@/app/admin/actions";
-import { Avatar, btn, field, IconTile, num, Pill, type Tone } from "@/components/app-ui/kit";
+import { Avatar, btn, field, IconTile, num, Pill, ReachOn, type Tone } from "@/components/app-ui/kit";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { digitsOnly } from "@/lib/phone";
@@ -115,8 +115,8 @@ export function ReviewCard({
               )}
             </h2>
             {showUser && r.user && (
-              <a href={`tel:${r.user.phone}`} dir="ltr" className="inline-flex min-h-[44px] items-start pt-0.5 font-latin text-sm text-ink-600 hover:underline">
-                {r.user.phone}
+              <a href={`tel:${r.phone ?? r.user.phone}`} className="inline-flex min-h-[44px] items-start pt-0.5 hover:underline">
+                <ReachOn phone={r.phone} account={r.user.phone} />
               </a>
             )}
           </div>
@@ -156,6 +156,11 @@ export function ReviewCard({
                 <blockquote className="mt-1 whitespace-pre-wrap break-words text-lg leading-8 text-brand-800">«{r.details}»</blockquote>
               )}
             </div>
+          )}
+          {!showUser && r.user && r.phone && (
+            <p className="mt-2">
+              <ReachOn phone={r.phone} account={r.user.phone} />
+            </p>
           )}
           {(r.wantsUninstall || r.wantsHelp) && (
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-bold">
@@ -216,7 +221,7 @@ export function ReviewCard({
                 <MessageSquareText className="size-4.5" />
                 رسالة في التطبيق
               </button>
-              <WhatsApp name={r.user.name} phone={r.user.phone} isDelete={isDelete} />
+              <WhatsApp name={r.user.name} phone={r.phone ?? r.user.phone} isDelete={isDelete} />
             </div>
           )}
         </div>

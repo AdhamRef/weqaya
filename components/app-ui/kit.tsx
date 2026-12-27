@@ -249,6 +249,22 @@ export function PhoneText({ phone, className }: { phone: string; className?: str
   );
 }
 
+/** The number to reach someone on, and their account's when they asked for another. */
+export function ReachOn({ phone, account }: { phone: string | null; account: string }) {
+  if (!phone) return <PhoneText phone={account} />;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+      <PhoneText phone={phone} className="font-bold text-brand-800" />
+      <Pill tone="info" dot={false}>
+        كتبه للتواصل
+      </Pill>
+      <span className="text-sm text-ink-600">
+        رقم الحساب <PhoneText phone={account} />
+      </span>
+    </span>
+  );
+}
+
 /** Reach a person in one tap. */
 export function ContactButtons({ phone, message, compact = false }: { phone: string; message?: string; compact?: boolean }) {
   const wa = `https://wa.me/${digitsOnly(phone)}${message ? `?text=${encodeURIComponent(message)}` : ""}`;

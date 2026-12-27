@@ -58,3 +58,16 @@ test("a stranger typing someone's number can't rename them or stop their work", 
   await saveVolunteer(db, { ...ali, name: "غريب" }, { ways: ["other"] });
   assert.deepEqual([db.rows[0].name, db.rows[0].userId, db.rows[0].status], ["علي", "u1", "active"]);
 });
+
+test("another number to be reached on is kept beside the account's", async () => {
+  const db = fakeDb();
+  const app = { ...ali, userId: "u" };
+  await saveVolunteer(db, { ...app, otherPhone: "+963944123456" }, { ways: ["tech"] });
+  assert.equal(db.rows[0].phone, "+201001234567");
+  assert.equal(db.rows[0].otherPhone, "+963944123456");
+  // From the website, with no account to prove it: nothing is lost.
+  await saveVolunteer(db, ali, { ways: ["setup"] });
+  assert.equal(db.rows[0].otherPhone, "+963944123456");
+  await saveVolunteer(db, app, { ways: ["setup"] });
+  assert.equal(db.rows[0].otherPhone, null);
+});

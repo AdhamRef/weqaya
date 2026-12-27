@@ -1,6 +1,6 @@
 /**
  * The home page's story, «a door closed in the name of Allah», in four pictures. No people
- * are drawn: big slippers beside small ones, a coat over a school bag, two prayer rugs. Decorative:
+ * are drawn: big slippers beside small ones, a coat over a school bag, a heart carved in a door. Decorative:
  * the words beside each picture tell the story.
  */
 const c = (name: string) => `var(--color-${name})`;
@@ -224,61 +224,98 @@ export function NightShelf() {
   );
 }
 
-/** Fajr: the light comes in over a big prayer rug and a small one, side by side. */
-export function FajrTogether() {
-  const rug = (x: number, w: number, d: number, cloth: string, line: string) => (
-    <g transform={`translate(${x} 316)`}>
-      <path d={`M${w * 0.12} 0h${w * 0.76}l${w * 0.12} ${d}H0z`} fill={cloth} />
-      <path d={`M${w * 0.18} ${d * 0.09}h${w * 0.64}l${w * 0.09} ${d * 0.82}H${w * 0.09}z`} fill="none" stroke={line} strokeWidth="3" />
-      <path d={`M${w * 0.24} ${d * 0.8}l${w * 0.03}-${d * 0.36}q${w * 0.02}-${d * 0.16} ${w * 0.23}-${d * 0.24} ${w * 0.21} ${d * 0.08} ${w * 0.23} ${d * 0.24}l${w * 0.03} ${d * 0.36}z`} fill={line} fillOpacity=".85" />
-      <path
-        d={Array.from({ length: Math.round(w / 11) }, (_, i, n = Math.round(w / 11)) => `M${((i + 0.5) * w) / n} ${d}v7`).join("")}
-        stroke={line}
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-    </g>
-  );
+/**
+ * A quiet room at first light. The phone stands where a door would, closed like his, and a
+ * heart carved in it lets the light out: the dearest thing is inside. His slippers and a
+ * child's wait in front.
+ */
+export function DearestInside() {
   return (
     <svg aria-hidden viewBox="0 0 560 460" className="block h-auto w-full rounded-4xl">
       <defs>
-        <linearGradient id="ft-sky" x2="0" y2="1">
-          <stop stopColor="#5fa9b0" />
-          <stop offset=".5" stopColor="#bfe3d6" />
-          <stop offset=".8" stopColor="#ffe3c9" />
-          <stop offset="1" stopColor="#ffd3b4" />
+        <linearGradient id="di-wall" x2="0" y2="1">
+          <stop stopColor="#245a66" />
+          <stop offset="1" stopColor="#3f8b8d" />
         </linearGradient>
-        <linearGradient id="ft-beam" x2="0" y2="1">
-          <stop stopColor="#fff" stopOpacity=".95" />
-          <stop offset="1" stopColor="#fff1e2" stopOpacity=".1" />
+        <linearGradient id="di-floor" x2="0" y2="1">
+          <stop stopColor="#1f4f5a" />
+          <stop offset="1" stopColor="#173e4a" />
         </linearGradient>
-        <clipPath id="ft-arch">
-          <path d="M168 292V148q0-78 112-114 112 36 112 114v144z" />
+        <linearGradient id="di-sky" x2="0" y2="1">
+          <stop stopColor="#5fa9b3" />
+          <stop offset=".6" stopColor="#cfe6da" />
+          <stop offset="1" stopColor="#ffd2ae" />
+        </linearGradient>
+        <linearGradient id="di-wood" x2="1" y2="1">
+          <stop stopColor="#c58d68" />
+          <stop offset="1" stopColor="#94614a" />
+        </linearGradient>
+        <linearGradient id="di-heart" x2="0" y2="1">
+          <stop stopColor="#fffdf6" />
+          <stop offset="1" stopColor="#ffdcb0" />
+        </linearGradient>
+        <linearGradient id="di-beam" gradientUnits="userSpaceOnUse" x1="0" y1="358" x2="0" y2="456">
+          <stop stopColor="#ffe6c6" stopOpacity=".9" />
+          <stop offset="1" stopColor="#ffe6c6" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id="di-glow">
+          <stop stopColor="#ffe3bf" stopOpacity=".95" />
+          <stop offset=".4" stopColor="#ffdcb2" stopOpacity=".42" />
+          <stop offset="1" stopColor="#ffdcb2" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id="di-pane">
+          <path d="M44 236V148q0-46 42-62 42 16 42 62v88z" />
+        </clipPath>
+        <clipPath id="di-screen">
+          <rect x="199" y="42" width="162" height="306" rx="22" />
         </clipPath>
       </defs>
-      <rect width="560" height="460" fill="#dff3ec" />
-      <path d="M0 304h560v156H0z" fill="#c3e4da" />
-      <path d="M0 298h560v8H0z" fill="#fff" />
-      <g clipPath="url(#ft-arch)">
-        <rect x="160" y="30" width="240" height="270" fill="url(#ft-sky)" />
+      <rect width="560" height="460" fill="url(#di-wall)" />
+      <circle cx="280" cy="180" r="280" fill="url(#di-glow)" opacity=".62" className="screen-glow" />
+
+      {/* First light at the window */}
+      <g clipPath="url(#di-pane)">
+        <path d="M40 80h92v160H40z" fill="url(#di-sky)" />
         <g className="dawn-sun">
-          <circle cx="308" cy="178" r="76" fill="#fff" fillOpacity=".4" />
-          <circle cx="308" cy="178" r="42" fill="#fffaf2" />
+          <circle cx="104" cy="206" r="22" fill="#fff" fillOpacity=".45" />
+          <circle cx="104" cy="206" r="12" fill="#fffaf2" />
         </g>
-        <path d="M206 300V168h-5v-7h5v-32l8-18 8 18v32h5v7h-5v132zM252 300v-58q-6-44 56-68 62 24 56 68v58zM305.500 150h5v26h-5z" fill={c("teal-700")} />
-        <path d="M168 266h42v34h-42zM358 254h40v46h-40z" fill={c("teal-800")} />
-        <path d="M236 98q8-8 15 0 7-8 15 0M330 82q7-7 13 0 6-7 13 0M344 118q6-6 11 0 5-6 11 0" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+        <path d="M58 240v-70h-3v-4h3v-12l5-11 5 11v12h3v4h-3v70zM76 240v-18q-1-15 17-23 18 8 17 23v18zM92 190h2v10h-2z" fill="#2c6b74" />
       </g>
-      <path d="M168 296V148q0-78 112-114 112 36 112 114v148" fill="none" stroke="#fff" strokeWidth="14" />
-      <path d="M176 306h208l84 154H92z" fill="url(#ft-beam)" />
-      {rug(122, 176, 118, "#2b6d76", "#c9f1e3")}
-      {rug(334, 112, 82, "#4bae9b", "#f0fcf7")}
-      {/* The ewer, still wet from wudu */}
-      <path d="M46 402q-10-40 14-52v-14h20v14q24 12 14 52-24 12-48 0z" fill={c("teal-500")} />
-      <path d="M92 366q22-6 24-28M52 344q-22 10-12 38" fill="none" stroke={c("teal-500")} strokeWidth="7" strokeLinecap="round" />
-      <path d="M58 336h24v-7H58z" fill={c("teal-700")} />
-      <Slippers x={478} y={428} scale={0.8} sole="#5c8b98" strap={c("teal-800")} />
-      <Slippers x={526} y={438} scale={0.5} sole={c("mint-300")} strap={c("teal-600")} />
+      <path d="M86 86v150M44 176h84" stroke="#f3e4d0" strokeWidth="4" />
+      <path d="M44 236V148q0-46 42-62 42 16 42 62v88z" fill="none" stroke="#f3e4d0" strokeWidth="8" strokeLinejoin="round" />
+      <path d="M32 240h108" stroke="#f3e4d0" strokeWidth="10" strokeLinecap="round" />
+
+      {/* The floor, a rug, and the light from inside */}
+      <path d="M0 356h560v104H0z" fill="url(#di-floor)" />
+      <path d="M0 350h560v8H0z" fill="#75b5b0" fillOpacity=".55" />
+      <ellipse cx="280" cy="412" rx="206" ry="37" fill="#2f7a80" />
+      <ellipse cx="280" cy="412" rx="194" ry="32" fill="none" stroke="#9fdccd" strokeOpacity=".6" strokeWidth="2.5" />
+      <path d="M196 358h168l74 102H122z" fill="url(#di-beam)" />
+
+      {/* A plant by the wall */}
+      <path d="M480 312q-6-52-34-70 2 48 34 70zM480 312q-2-62 8-96 20 42-8 96zM480 312q8-50 40-60-6 46-40 60z" fill="#8fd6bd" />
+      <path d="M480 316q-2-50 6-80M480 314q-8-34-26-58M480 314q12-34 32-52" fill="none" stroke="#4fa492" strokeWidth="2" />
+      <path d="M456 312h48l-6 48h-36z" fill="#e0b08c" />
+      <path d="M452 306h56v12h-56z" fill="#efc6a4" />
+
+      {/* The phone, its door closed, and what is inside shining through */}
+      <rect x="186" y="29" width="188" height="332" rx="33" fill="#0d1a29" />
+      <rect x="188.5" y="31.5" width="183" height="327" rx="30.5" fill="none" stroke="#5d8f9b" strokeOpacity=".7" strokeWidth="1.5" />
+      <g clipPath="url(#di-screen)">
+        <path d="M199 42h162v306H199z" fill="url(#di-wood)" />
+        <path d="M211 336V118q0-40 28-54 30 14 30 54v218zM291 336V118q0-40 30-54 28 14 28 54v218z" fill="#7f503c" fillOpacity=".28" stroke="#f0cba9" strokeOpacity=".5" strokeWidth="2.5" />
+        <path d="M280 42v306" stroke="#6b4030" strokeWidth="6" />
+        <path d="M280 42v306" stroke="#ffeccf" strokeWidth="2.5" />
+        <circle cx="280" cy="170" r="150" fill="url(#di-glow)" className="screen-glow" />
+      </g>
+      <path d="M280 221c-61-38-58-90-23-90 13 0 20 10 23 18 3-8 10-18 23-18 35 0 38 52-23 90z" fill="url(#di-heart)" stroke="#a06b4e" strokeWidth="3" strokeLinejoin="round" />
+      <rect x="260" y="50" width="40" height="8" rx="4" fill="#0d1a29" />
+      <rect x="235" y="262" width="90" height="18" rx="9" fill="#fbe7cd" />
+      <rect x="245" y="254" width="11" height="34" rx="4" fill="#6b4030" />
+      <rect x="304" y="254" width="11" height="34" rx="4" fill="#6b4030" />
+      <Slippers x={246} y={408} scale={1.12} sole="#e4edf0" strap="#17304a" />
+      <Slippers x={322} y={414} scale={0.58} sole="#fff" strap={c("mint-400")} />
     </svg>
   );
 }

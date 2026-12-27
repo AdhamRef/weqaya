@@ -74,7 +74,7 @@ fun LockContent(lock: Locking, items: List<BlockItem>, actions: BlockingActions,
     Spacer(Modifier.height(12.dp))
     Notice(stringResource(R.string.lock_warning), Icons.Rounded.Lock, tone = NoticeTone.Next)
     Spacer(Modifier.height(4.dp))
-    CheckRow(stringResource(R.string.lock_understood), lock.understood, actions.onUnderstand)
+    CheckRow(stringResource(R.string.lock_understood), lock.understood, onChange = actions.onUnderstand)
     if (lock.failed) {
         Spacer(Modifier.height(8.dp))
         Notice(stringResource(R.string.lock_failed), Icons.Rounded.ErrorOutline, tone = NoticeTone.Bad)

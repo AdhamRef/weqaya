@@ -93,6 +93,10 @@ import com.weqaya.protect.ui.recustomize.LockContent
 import com.weqaya.protect.ui.recustomize.Locking
 import com.weqaya.protect.ui.recustomize.RecustomizeUiState
 import com.weqaya.protect.ui.recustomize.SwitchOffContent
+import com.weqaya.protect.ui.login.COUNTRIES
+import com.weqaya.protect.ui.login.PhoneAnswer
+import com.weqaya.protect.ui.settings.AccountDraft
+import com.weqaya.protect.ui.settings.EditAccountForm
 import com.weqaya.protect.ui.settings.RequestForm
 import com.weqaya.protect.ui.settings.RequestType
 import com.weqaya.protect.ui.settings.SettingsActions
@@ -322,6 +326,27 @@ class ScreenshotTest {
 
     @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h1250dp")
     fun volunteerCard() = shot("35-volunteer-card-large-font") { VolunteerCard {} }
+
+    private val mine = PhoneAnswer("+201001234567")
+
+    @Test fun contactPhone() = shot("34-contact-phone") {
+        ContactContent(ContactUiState(messages = emptyList(), topic = MessageTopic.Problem, phone = mine), ContactActions())
+    }
+
+    @Test fun contactOtherPhone() = shot("34-contact-phone-other") {
+        val other = mine.copy(same = false, country = COUNTRIES.first { it.code == "SY" }, national = "944123456")
+        ContactContent(ContactUiState(messages = chat, draft = "عندي مشكلة", phone = other), ContactActions())
+    }
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h568dp")
+    fun contactPhoneSmall() = shot("34-contact-phone-small") {
+        ContactContent(ContactUiState(messages = chat, draft = "عندي مشكلة", phone = mine.copy(same = false)), ContactActions())
+    }
+
+    @Test @Config(qualifiers = "+h1250dp")
+    fun volunteerPhone() = shot("35-volunteer-phone") {
+        VolunteerContent(VolunteerUiState(ways = setOf("setup"), phone = mine), {}, {}, {}, {})
+    }
 
     @Test fun contactChat() = shot("34-contact-chat") { ContactContent(ContactUiState(messages = chat), ContactActions()) }
 
@@ -586,7 +611,22 @@ class ScreenshotTest {
     }
 
     private fun form(name: String, type: RequestType, reason: String? = null, error: Int? = null) =
-        shot(name) { Sheet { RequestForm(type, busy = false, error = error, onSend = {}, onCancel = {}, initialReason = reason) } }
+        shot(name) { Sheet { RequestForm(type, busy = false, error = error, onSend = {}, onCancel = {}, initialReason = reason, knownPhone = "+201001234567") } }
+
+    private fun edit(name: String, draft: AccountDraft, error: Int? = null) =
+        shot(name) { Sheet { EditAccountForm(account, busy = false, error = error, onSave = {}, onForgot = {}, onCancel = {}, initial = draft) } }
+
+    @Test fun editAccount() = edit("26-edit-account", AccountDraft.of(account))
+
+    @Test @Config(qualifiers = "+h1000dp")
+    fun editAccountAll() = edit(
+        "26-edit-account-all",
+        AccountDraft.of(account).copy(countryCode = "PS", national = "599123456", changePassword = true, password = "12345678", current = "abcdefgh"),
+        R.string.account_wrong_password,
+    )
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h1100dp")
+    fun editAccountSmall() = edit("26-edit-account-small", AccountDraft.of(account).copy(national = "1009999999"))
 
     @Test @Config(qualifiers = "+h1050dp")
     fun requestStop() = form("25-request-stop", RequestType.Stop, "blocked")

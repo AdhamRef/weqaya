@@ -75,6 +75,8 @@ import com.weqaya.protect.ui.components.ScreenHeader
 import com.weqaya.protect.ui.components.TileGrid
 import com.weqaya.protect.ui.components.fieldColors
 import com.weqaya.protect.ui.components.softShadow
+import com.weqaya.protect.ui.login.PhoneAnswer
+import com.weqaya.protect.ui.login.PhoneCheck
 import com.weqaya.protect.ui.theme.Alert700
 import com.weqaya.protect.ui.theme.Brand50
 import com.weqaya.protect.ui.theme.Brand500
@@ -101,6 +103,7 @@ data class ContactActions(
     val onDraft: (String) -> Unit = {},
     val onSend: () -> Unit = {},
     val onVolunteer: () -> Unit = {},
+    val onPhone: (PhoneAnswer) -> Unit = {},
 )
 
 private class TopicLook(val icon: ImageVector, val title: Int, val sub: Int, val hint: Int)
@@ -129,7 +132,7 @@ fun ContactScreen(onBack: () -> Unit, onVolunteer: () -> Unit, viewModel: Contac
     }
     ContactContent(
         state,
-        ContactActions(onBack, viewModel::retry, viewModel::onTopic, viewModel::onDraft, viewModel::send, onVolunteer),
+        ContactActions(onBack, viewModel::retry, viewModel::onTopic, viewModel::onDraft, viewModel::send, onVolunteer, viewModel::onPhone),
     )
 }
 
@@ -274,6 +277,9 @@ private fun Composer(state: ContactUiState, actions: ContactActions, focus: Focu
         state.errorRes?.let {
             Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = Alert700)
             Spacer(Modifier.height(8.dp))
+        }
+        if (!state.phoneAsked) {
+            PhoneCheck(state.phone, !state.sending, actions.onPhone, Modifier.padding(end = Gutter - 12.dp))
         }
         Row(verticalAlignment = Alignment.Bottom) {
             OutlinedTextField(

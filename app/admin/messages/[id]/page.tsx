@@ -6,8 +6,9 @@ import { MessageReply } from "@/components/admin/message-reply";
 import { MessageBubbles } from "@/components/admin/message-bubbles";
 import { PhoneFacts } from "@/components/admin/phones";
 import { greeting } from "@/components/admin/words";
-import { ContactButtons, PageHeader, Panel, PhoneText } from "@/components/app-ui/kit";
+import { ContactButtons, PageHeader, Panel, ReachOn } from "@/components/app-ui/kit";
 import { phoneFor } from "@/lib/device-stats";
+import { reachOn } from "@/lib/messages";
 import { nowMs } from "@/lib/protection-status";
 import { getDb } from "@/lib/prisma";
 
@@ -20,12 +21,13 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   if (!/^[a-f0-9]{24}$/i.test(id)) notFound();
   const [thread, user, phones] = await Promise.all([
     db.supportThread.findUnique({ where: { id } }),
-    db.user.findUnique({ where: { id }, select: { name: true, phone: true } }),
+    db.user.findUnique({ where: { id }, select: { name: true, phone: true, phoneChangedAt: true } }),
     db.device.findMany({ where: { ownerId: id } }).catch(() => []),
   ]);
   if (!thread || !user) notFound();
   const sentFrom = thread.messages.findLast((m) => !m.fromTeam)?.deviceId;
   const phone = phoneFor(phones, sentFrom);
+  const reach = reachOn(thread, user.phoneChangedAt);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -36,9 +38,9 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
             {user.name}
           </Link>
         }
-        desc={<PhoneText phone={user.phone} />}
+        desc={<ReachOn phone={reach} account={user.phone} />}
       >
-        <ContactButtons phone={user.phone} message={greeting(user.name)} />
+        <ContactButtons phone={reach ?? user.phone} message={greeting(user.name)} />
       </PageHeader>
       {phone && (
         <Panel className="mb-5">

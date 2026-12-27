@@ -110,3 +110,15 @@ test("a message says which phone it came from", async () => {
   const names = Object.fromEntries((await m.listThreads(db, true)).map((r) => [r.id, r.device]));
   assert.deepEqual(names, { [U]: "Galaxy A15 (Samsung SM-A155F)", [V]: null });
 });
+
+test("the number they last wrote is the one we contact", async () => {
+  const db = fakeDb();
+  await m.sendMessage(db, U, { id: "message-1", text: "سؤال" }, "+963944123456");
+  assert.equal((await m.listThreads(db, true))[0].phone, "+963944123456");
+  // Our reply isn't theirs: it doesn't change where to reach them.
+  await m.replyToThread(db, U, "أهلًا", db.rows.get(U).lastAt);
+  assert.equal(m.reachOn(db.rows.get(U)), "+963944123456");
+  // Back to the account's own number.
+  await m.sendMessage(db, U, { id: "message-2", text: "شكرًا" });
+  assert.equal((await m.listThreads(db, true))[0].phone, "+201001234567");
+});

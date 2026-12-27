@@ -50,13 +50,15 @@ export async function sendMessage(
   db: PrismaClient,
   userId: string,
   input: { id?: unknown; topic?: unknown; text?: unknown; deviceId?: unknown },
+  /** Where to reach them, when it isn't their account's number (otherPhone). */
+  phone: string | null = null,
 ): Promise<boolean> {
   const text = clean(input.text);
   if (!text || !isMessageId(input.id)) return false;
   const topic = typeof input.topic === "string" && Object.hasOwn(TOPICS, input.topic) ? input.topic : "";
   const at = new Date();
   const deviceId = isMessageId(input.deviceId) ? input.deviceId : null;
-  const message = { id: input.id, fromTeam: false, topic, text, at, deviceId };
+  const message = { id: input.id, fromTeam: false, topic, text, at, deviceId, phone };
   const add = () =>
     db.supportThread.updateMany({
       where: { id: userId, messages: { none: { id: message.id } } },
@@ -112,6 +114,7 @@ export async function closeThread(db: PrismaClient, id: string, seenLastAt: Date
 export interface ThreadRow {
   id: string;
   name: string;
+  /** Where to reach them: the number they last wrote, or else their account's. */
   phone: string;
   waiting: boolean;
   /** Their latest message, and since when they've been waiting for an answer. */
@@ -132,7 +135,7 @@ export async function listThreads(db: PrismaClient, waiting: boolean): Promise<T
   });
   const ids = threads.map((t) => t.id);
   const [users, phones] = await Promise.all([
-    db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, phone: true } }),
+    db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, phone: true, phoneChangedAt: true } }),
     // Only adds a line, so failing here must not hide who wrote.
     db.device.findMany({ where: { ownerId: { in: ids } } }).catch(() => []),
   ]);
@@ -148,7 +151,7 @@ export async function listThreads(db: PrismaClient, waiting: boolean): Promise<T
       {
         id: t.id,
         name: user.name,
-        phone: user.phone,
+        phone: reachOn(t, user.phoneChangedAt) ?? user.phone,
         waiting: t.waiting,
         text: last.text,
         topic: TOPICS[latestTopic(t)] ?? "",
@@ -162,6 +165,15 @@ export async function listThreads(db: PrismaClient, waiting: boolean): Promise<T
 }
 
 const latestTopic = (t: SupportThread): string => t.messages.findLast((m) => !m.fromTeam && m.topic)?.topic ?? "";
+
+/**
+ * The number they last asked to be reached on. Null for their account's own, and when
+ * they changed that one since: what they told us last wins.
+ */
+export function reachOn(t: Pick<SupportThread, "messages">, phoneChangedAt: Date | null = null): string | null {
+  const last = t.messages.findLast((m) => !m.fromTeam);
+  return last?.phone && !(phoneChangedAt && phoneChangedAt > last.at) ? last.phone : null;
+}
 
 /** The first message after our last reply: writing again doesn't send them to the back. */
 function waitingSince(t: SupportThread): Date {

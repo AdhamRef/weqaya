@@ -57,6 +57,8 @@ import com.weqaya.protect.ui.components.SheetTitle
 import com.weqaya.protect.ui.components.TileShape
 import com.weqaya.protect.ui.components.fieldColors
 import com.weqaya.protect.ui.components.ControlShape
+import com.weqaya.protect.ui.login.PhoneAnswer
+import com.weqaya.protect.ui.login.PhoneCheck
 import com.weqaya.protect.ui.theme.Brand50
 import com.weqaya.protect.ui.theme.Brand500
 import com.weqaya.protect.ui.theme.Brand800
@@ -110,11 +112,15 @@ fun RequestForm(
     onSend: (ReviewDraft) -> Unit,
     onCancel: () -> Unit,
     initialReason: String? = null,
+    /** Where we can reach them now. Null until it is read. */
+    knownPhone: String? = null,
 ) {
     var reason by rememberSaveable { mutableStateOf(initialReason) }
     var details by rememberSaveable { mutableStateOf("") }
     var uninstall by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf(false) }
+    var phoneAnswer by rememberSaveable(stateSaver = PhoneAnswer.Saver) { mutableStateOf(PhoneAnswer()) }
+    val phone = phoneAnswer.knowing(knownPhone)
     val delete = type.kind == ReviewKind.Delete
     val reasons = if (delete) DELETE_REASONS else STOP_REASONS
 
@@ -154,6 +160,7 @@ fun RequestForm(
         CheckRow(stringResource(R.string.request_uninstall), uninstall) { uninstall = it }
     }
     CheckRow(stringResource(R.string.request_help), help) { help = it }
+    PhoneCheck(phone, !busy, { phoneAnswer = it })
 
     error?.let {
         Spacer(Modifier.height(8.dp))
@@ -161,7 +168,7 @@ fun RequestForm(
     }
 
     Spacer(Modifier.height(16.dp))
-    val ready = delete || reason != null && (reason != OTHER || details.trim().length >= 3)
+    val ready = delete || phone.ready && reason != null && (reason != OTHER || details.trim().length >= 3)
     GradientButton(
         stringResource(if (delete) R.string.request_delete_send else R.string.request_send),
         {
@@ -172,6 +179,8 @@ fun RequestForm(
                     details = details.trim(),
                     wantsUninstall = uninstall || type != RequestType.Stop,
                     wantsHelp = help,
+                    // Half a number is no number, and it never holds a deletion back.
+                    phone = if (phone.ready) phone.e164 else "",
                 ),
             )
         },

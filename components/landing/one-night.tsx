@@ -2,15 +2,17 @@ import { Reveal } from "@/components/reveal";
 import { GetApp } from "@/components/landing/get-app";
 import { PhoneShot } from "@/components/landing/phone-shot";
 import { Moon, NightSky, type Glint } from "@/components/scene/night-sky";
-import { FajrTogether, LastAwake, NightShelf, PocketDoor } from "@/components/scene/story";
+import { DearestInside, LastAwake, NightShelf, PocketDoor } from "@/components/scene/story";
 import { cn } from "@/lib/utils";
 
 /**
  * One voice remembers a father closing the door at night, and closes the phone's door the
  * same way. It could be a child, a young person or a parent, so no word gives away which.
+ * It ends on why he did it, in his own words, said again by the one who heard them, and on
+ * the verse the name وقاية comes from: yourselves first, then your families.
  * Gentle on purpose: safety and love, never guilt, fear or what someone may have seen.
  */
-const SCENES: { title: string; text: string; art: React.ReactNode }[] = [
+const SCENES: { title: string; text: React.ReactNode; art: React.ReactNode }[] = [
   {
     title: "كان أبي آخر من ينام",
     text: "يطفئ المصابيح، ويغلق الباب، ويقول: بسم الله. أسمعه من سريري، فيطمئن قلبي وأنام.",
@@ -36,9 +38,24 @@ const SCENES: { title: string; text: string; art: React.ReactNode }[] = [
     ),
   },
   {
-    title: "وجاء الفجر، والبيت كله بخير",
-    text: "أذان، وماء وضوء، وصوت أبي يوقظنا بهدوء. وسجادة صغيرة بجانب سجادته.",
-    art: <FajrTogether />,
+    title: "سألتُه: ممَّ تخاف يا أبي؟",
+    text: (
+      <>
+        <p>قال: لا أغلق الباب خوفًا. أغلقه لأن في الداخل أغلى ما أملك. والله أمرنا أن نقي أنفسنا وأهلنا:</p>
+        <blockquote className="mt-5 border-s-4 border-teal-500 ps-5">
+          <p className="font-quran text-balance text-[1.75rem] font-bold leading-[2] text-brand-900 sm:text-[2.125rem] sm:leading-[2]">
+            ﴿ قُوا أَنْفُسَكُمْ وَأَهْلِيكُمْ نَارًا ﴾
+          </p>
+          <p className="text-base font-bold text-teal-800">سورة التحريم، الآية ٦</p>
+        </blockquote>
+        <p className="mt-5">
+          ومن كلمة «قُوا» جاء اسم «وقاية». واليوم أغلق باب الهاتف، وأقولها مثله:
+          <br />
+          <strong className="font-extrabold text-brand-900">لأن في الداخل أغلى ما أملك.</strong>
+        </p>
+      </>
+    ),
+    art: <DearestInside />,
   },
 ];
 
@@ -60,7 +77,8 @@ const GLINTS: Glint[] = [
 
 export function OneNight() {
   return (
-    <section className="relative overflow-hidden bg-[linear-gradient(var(--color-brand-950),var(--color-brand-900)_22%,var(--color-teal-800)_44%,var(--color-teal-600)_58%,var(--color-teal-300)_67%,var(--color-mint-100)_78%,var(--color-mint-50)_88%)] pb-24 pt-24 text-white sm:pb-36 sm:pt-32">
+    // Dawn breaks right between the third scene and the last, whose words are dark.
+    <section className="relative overflow-hidden bg-[linear-gradient(var(--color-brand-950),var(--color-brand-900)_22%,var(--color-teal-800)_36%,var(--color-teal-600)_49%,var(--color-teal-300)_59%,var(--color-mint-100)_71%,var(--color-mint-50)_82%)] md:bg-[linear-gradient(var(--color-brand-950),var(--color-brand-900)_22%,var(--color-teal-800)_44%,var(--color-teal-600)_57%,var(--color-teal-300)_64%,var(--color-mint-100)_76%,var(--color-mint-50)_88%)] pb-24 pt-24 text-white sm:pb-36 sm:pt-32">
       <NightSky count={150} openTop={4} glints={GLINTS} className="bottom-auto h-[56%] mask-[linear-gradient(#000_60%,transparent)]" />
       <div className="relative mx-auto max-w-6xl px-5 sm:px-6">
         <Moon className="left-5 -top-4 w-24 sm:-top-8 sm:w-32 lg:left-24 lg:-top-12 lg:w-52" />
@@ -76,7 +94,7 @@ export function OneNight() {
               <li key={scene.title} className="grid items-center gap-9 md:grid-cols-2 md:gap-16">
                 <Reveal className={cn(i % 2 === 1 && "md:order-2", dawn && "text-brand-900")}>
                   <h3 className="text-balance text-[2.125rem] font-extrabold leading-snug sm:text-5xl sm:leading-snug">{scene.title}</h3>
-                  <p className={cn("mt-5 max-w-md text-pretty text-xl leading-10", dawn ? "text-brand-800" : "text-brand-50")}>{scene.text}</p>
+                  <div className={cn("mt-5 max-w-md text-pretty text-xl leading-10", dawn ? "text-brand-800" : "text-brand-50")}>{scene.text}</div>
                 </Reveal>
                 <Reveal delay={120}>{scene.art}</Reveal>
               </li>
@@ -89,7 +107,7 @@ export function OneNight() {
             «أَغْلِقُوا الْأَبْوَابَ، وَاذْكُرُوا اسْمَ الله، فَإِنَّ الشَّيْطَانَ لَا يَفْتَحُ بَابًا مُغْلَقًا»
           </blockquote>
           <p className="mt-4 font-bold text-teal-700">متفق عليه</p>
-          <p className="mt-8 max-w-xl text-pretty text-xl leading-10 text-ink-700">لأولادك، ولك. أغلق الباب الليلة، ونم مطمئنًا.</p>
+          <p className="mt-8 max-w-xl text-pretty text-xl leading-10 text-ink-700">لأولادك، ولك. أغلق باب الهاتف الليلة باسم الله.</p>
           <GetApp className="mt-8" />
         </Reveal>
       </div>

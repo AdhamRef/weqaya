@@ -12,7 +12,7 @@ import { ReviewCard } from "@/components/admin/review-card";
 import { RoleToggle } from "@/components/admin/role-toggle";
 import { coverage, fmtDate } from "@/components/admin/types";
 import { devicesLabel, greeting, helpStatusLabel, timeLabel } from "@/components/admin/words";
-import { Avatar, ContactButtons, Empty, Notice, PageHeader, Panel, PhoneText, Pill } from "@/components/app-ui/kit";
+import { Avatar, ContactButtons, Empty, Notice, PageHeader, Panel, PhoneText, Pill, ReachOn } from "@/components/app-ui/kit";
 import { listReviews } from "@/lib/admin-reviews";
 import { getCurrentUser } from "@/lib/auth";
 import { deviceName } from "@/lib/device-stats";
@@ -32,7 +32,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
   const [me, user] = await Promise.all([getCurrentUser(), db.user.findUnique({ where: { id } })]);
   if (!user) notFound();
 
-  const [records, found, help, phones] = await Promise.all([
+  const [records, found, help, phones, thread] = await Promise.all([
     db.assessment.findMany({ where: { userId: id }, orderBy: { createdAt: "desc" } }),
     listReviews(db, { userId: id }).catch((err) => {
       console.error("admin user, reviews:", err);
@@ -46,10 +46,17 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       console.error("admin user, devices:", err);
       return null;
     }),
+    db.supportThread.findUnique({ where: { id } }).catch(() => null),
   ]);
   // Whoever still waits for an answer comes first.
   const reviews = toReviewRows(found ?? []).sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
   const profiles = await toProfileRows(records.map((record) => ({ record, owner: user })));
+  // What they last wrote to us, in a message or a request, says where to reach them.
+  const [last] = [
+    ...(thread?.messages ?? []).filter((m) => !m.fromTeam).map((m) => ({ at: m.at.getTime(), phone: m.phone })),
+    ...(found ?? []).filter((r) => !r.byTeam).map((r) => ({ at: Date.parse(r.createdAt), phone: r.phone })),
+  ].sort((a, b) => b.at - a.at);
+  const reach = last?.phone && last.at > (user.phoneChangedAt?.getTime() ?? 0) ? last.phone : null;
   const unfinished = records.filter((r) => !r.nextDnsId);
   const now = nowMs();
 
@@ -70,14 +77,22 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
                 </span>
               )}
               <span className="mt-1 flex flex-wrap items-center gap-x-3 text-sm font-normal leading-6 text-ink-600">
-                <PhoneText phone={user.phone} />
+                <ReachOn phone={reach} account={user.phone} />
                 <span>سجّل في {fmtDate(user.createdAt.toISOString())}</span>
               </span>
+              {user.phoneChangedAt && user.oldPhones.length > 0 && (
+                <span className="mt-1 flex flex-wrap items-center gap-x-3 text-sm font-normal leading-6 text-ink-600">
+                  <span>غيّر رقمه من التطبيق في {fmtDate(user.phoneChangedAt.toISOString())}، وكان</span>
+                  {[...new Set(user.oldPhones)].reverse().map((p) => (
+                    <PhoneText key={p} phone={p} />
+                  ))}
+                </span>
+              )}
             </span>
           </span>
         }
       >
-        <ContactButtons phone={user.phone} message={greeting(user.name)} />
+        <ContactButtons phone={reach ?? user.phone} message={greeting(user.name)} />
       </PageHeader>
 
       <div className="space-y-6">

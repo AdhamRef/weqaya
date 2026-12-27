@@ -21,17 +21,17 @@ import com.weqaya.protect.ui.theme.Brand500
 import com.weqaya.protect.ui.theme.Ink700
 
 @Composable
-fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+fun CheckRow(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .clip(TileShape)
-            .toggleable(checked, role = Role.Checkbox, onValueChange = onChange)
+            .toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange)
             .heightIn(min = 52.dp)
             .padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = Brand500))
+        Checkbox(checked, onCheckedChange = null, enabled = enabled, colors = CheckboxDefaults.colors(checkedColor = Brand500))
         Spacer(Modifier.width(12.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = Ink700)
     }

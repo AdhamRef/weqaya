@@ -21,13 +21,16 @@ import org.junit.Test
 class VolunteerViewModelTest {
     private class Fake : MessageRepository {
         val offers = mutableListOf<Pair<List<String>, String>>()
+        val phones = mutableListOf<String>()
+        override val phone = flowOf("+201001234567")
         var online = true
         override val unread = flowOf(false)
         override suspend fun open(): Outcome<List<Message>> = Outcome.Ok(emptyList())
-        override suspend fun send(id: String, topic: MessageTopic?, text: String): Outcome<List<Message>> = open()
-        override suspend fun volunteer(ways: List<String>, note: String): Outcome<Unit> {
+        override suspend fun send(id: String, topic: MessageTopic?, text: String, phone: String): Outcome<List<Message>> = open()
+        override suspend fun volunteer(ways: List<String>, note: String, phone: String): Outcome<Unit> {
             if (!online) return Outcome.Failure.Network
             offers += ways to note
+            phones += phone
             return Outcome.Ok(Unit)
         }
         override suspend fun check() = Unit
@@ -46,6 +49,7 @@ class VolunteerViewModelTest {
         vm.send()
         assertTrue(vm.state.value.sent)
         assertEquals(listOf(listOf("setup", "tech") to "مساءً"), repo.offers)
+        assertEquals(listOf("+201001234567"), repo.phones)
     }
 
     @Test fun `an empty offer isn't sent`() {

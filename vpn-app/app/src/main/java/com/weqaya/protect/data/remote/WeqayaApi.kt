@@ -28,6 +28,15 @@ data class LoginRequest(val phone: String, val password: String)
 @Serializable
 data class AccountDto(val id: String, val name: String, val phone: String)
 
+/** Answered like a sign-in: the session goes on with the new details. */
+@Serializable
+data class AccountEditRequest(
+    val name: String,
+    val phone: String,
+    val password: String? = null,
+    val currentPassword: String? = null,
+)
+
 @Serializable
 data class LoginResponse(val token: String, val user: AccountDto)
 
@@ -185,6 +194,8 @@ data class ReviewActionRequest(
     val details: String? = null,
     val wantsUninstall: Boolean = false,
     val wantsHelp: Boolean = false,
+    /** Where to reach them. */
+    val phone: String? = null,
     /** Tells the server this version shows the date, so a deletion may run by itself. */
     val auto: Boolean = false,
     val id: String? = null,
@@ -206,13 +217,13 @@ data class MessagesResponse(val messages: List<MessageDto> = emptyList())
 @Serializable
 data class ReplyPeekResponse(val replyAtMs: Long? = null)
 
-/** [id] is ours, and stays the same on a retry, so nothing is sent twice. */
+/** [id] is ours, and stays the same on a retry, so nothing is sent twice. [phone]: where to reach them. */
 @Serializable
-data class SendMessageRequest(val id: String, val topic: String, val text: String, val deviceId: String)
+data class SendMessageRequest(val id: String, val topic: String, val text: String, val deviceId: String, val phone: String)
 
 /** Who is offering comes from the token. */
 @Serializable
-data class VolunteerRequest(val ways: List<String>, val note: String)
+data class VolunteerRequest(val ways: List<String>, val note: String, val phone: String)
 
 @Serializable
 data class ApiErrorBody(val error: ApiErrorDetail? = null)
@@ -232,6 +243,9 @@ interface WeqayaApi {
 
     @POST("api/mobile/register")
     suspend fun register(@Body body: RegisterRequest): Response<LoginResponse>
+
+    @PATCH("api/mobile/account")
+    suspend fun updateAccount(@Body body: AccountEditRequest): Response<LoginResponse>
 
     @GET("api/mobile/profiles")
     suspend fun profiles(): Response<ProfilesResponse>

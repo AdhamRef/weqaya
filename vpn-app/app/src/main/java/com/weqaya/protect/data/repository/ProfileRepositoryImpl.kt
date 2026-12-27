@@ -9,6 +9,7 @@ import com.weqaya.protect.data.remote.WaitDto
 import com.weqaya.protect.data.remote.WeqayaApi
 import com.weqaya.protect.data.remote.apiCall
 import com.weqaya.protect.domain.Outcome
+import com.weqaya.protect.domain.model.Account
 import com.weqaya.protect.domain.map
 import com.weqaya.protect.domain.model.BlockItem
 import com.weqaya.protect.domain.model.OffResult
@@ -47,6 +48,7 @@ class ProfileRepositoryImpl @Inject constructor(
 
     override suspend fun refresh(): Outcome<List<Profile>> =
         apiCall(json) { api.profiles() }
+            .also { if (it is Outcome.Ok) it.value.user.let { u -> store.saveAccount(Account(u.id, u.name, u.phone)) } }
             .map { response ->
                 response.profiles.map { Profile(it.profileId, it.dnsHostname, it.displayName) }
             }

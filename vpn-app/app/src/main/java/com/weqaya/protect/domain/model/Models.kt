@@ -19,6 +19,14 @@ data class Account(
     val phone: String,
 )
 
+/** What someone changed about their own account. A new number or password needs [currentPassword]. */
+data class AccountEdit(
+    val name: String,
+    val phone: String,
+    val newPassword: String? = null,
+    val currentPassword: String? = null,
+)
+
 /**
  * A completed new-user assessment — the answers the website's questionnaire
  * produces (`Answers` in lib/types.ts), minus everything that only makes sense
@@ -129,6 +137,8 @@ data class ReviewDraft(
     val details: String,
     val wantsUninstall: Boolean,
     val wantsHelp: Boolean,
+    /** Where to reach them. Blank for their account's number. */
+    val phone: String,
 )
 
 /** One message in «تواصل معنا». */

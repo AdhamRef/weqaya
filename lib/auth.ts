@@ -1,6 +1,8 @@
 import { scryptSync, randomBytes, timingSafeEqual } from "node:crypto";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
+import { getDb } from "@/lib/prisma";
 import { SESSION_COOKIE, getSessionSecret } from "@/lib/session-config";
 
 /*
@@ -8,7 +10,7 @@ import { SESSION_COOKIE, getSessionSecret } from "@/lib/session-config";
 
   Passwords: Node's built-in scrypt (salted, constant-time compare).
   Sessions: stateless signed JWT (jose) in an httpOnly cookie, so reading the
-  current user is a fast verify with no DB round-trip.
+  current session is a fast verify; their details are then read once per request.
 
   Set AUTH_SECRET in production. The dev fallback keeps local work frictionless.
 */
@@ -71,8 +73,25 @@ export async function endSession(): Promise<void> {
   store.delete(COOKIE);
 }
 
-/** Read + verify the current user from the session cookie, or null. */
-export async function getCurrentUser(): Promise<SessionUser | null> {
+/**
+ * The signed-in user, or null. The cookie says who; their details come from the
+ * database, because the app can change the name and number after the cookie was made
+ * (lib/account.ts). Asked once per request. Without a database, the cookie's word stands.
+ */
+export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
+  const session = await readSession();
+  const db = session && getDb();
+  if (!session || !db) return session;
+  try {
+    const user = await db.user.findUnique({ where: { id: session.id }, select: { phone: true, name: true, role: true } });
+    return user && { id: session.id, phone: user.phone, name: user.name, role: user.role === "admin" ? "admin" : "user" };
+  } catch (err) {
+    console.error("current user:", err);
+    return session;
+  }
+});
+
+async function readSession(): Promise<SessionUser | null> {
   const store = await cookies();
   const token = store.get(COOKIE)?.value;
   if (!token) return null;

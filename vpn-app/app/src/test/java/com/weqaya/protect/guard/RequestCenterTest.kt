@@ -7,6 +7,7 @@ import com.weqaya.protect.data.local.SecureStore
 import com.weqaya.protect.data.local.WeqayaStore
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Account
+import com.weqaya.protect.domain.model.AccountEdit
 import com.weqaya.protect.domain.model.Profile
 import com.weqaya.protect.domain.model.ProtectionState
 import com.weqaya.protect.domain.model.QuestionnaireResult
@@ -58,6 +59,7 @@ class RequestCenterTest {
         override val account = MutableStateFlow<Account?>(null)
         override suspend fun login(phone: String, password: String) = Outcome.Failure.Unknown
         override suspend fun register(name: String, phone: String, password: String, answers: QuestionnaireResult) = Outcome.Failure.Unknown
+        override suspend fun update(edit: AccountEdit) = Outcome.Failure.Unknown
         override suspend fun signOut() { isSignedIn.value = false }
     }
 

@@ -1,4 +1,5 @@
 import { getMobileUser, UNAUTHORIZED, NO_DB, apiError, readJson } from "@/lib/mobile-auth";
+import { otherPhone } from "@/lib/phone";
 import { getDb } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { saveVolunteer } from "@/lib/volunteers";
@@ -6,7 +7,7 @@ import { saveVolunteer } from "@/lib/volunteers";
 /*
   «تطوّع معنا» in the app. See lib/volunteers.ts.
 
-  POST { ways, note } → { ok }
+  POST { ways, note, phone } → { ok }  phone: where to reach them
 */
 export async function POST(req: Request) {
   const session = await getMobileUser(req);
@@ -21,7 +22,11 @@ export async function POST(req: Request) {
     // A deleted account's token still verifies.
     const user = await db.user.findUnique({ where: { id: session.id }, select: { id: true, name: true, phone: true } });
     if (!user) return UNAUTHORIZED();
-    const result = await saveVolunteer(db, { name: user.name, phone: user.phone, userId: user.id }, body);
+    const result = await saveVolunteer(
+      db,
+      { name: user.name, phone: user.phone, userId: user.id, otherPhone: otherPhone(body.phone, user.phone) },
+      body,
+    );
     return result === "ok" ? Response.json({ ok: true }) : apiError("invalid_request", "اختر كيف تحب أن تساعد.", 400);
   } catch (err) {
     console.error("mobile volunteer failed:", err);

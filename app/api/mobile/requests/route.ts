@@ -1,4 +1,5 @@
 import { getMobileUser, UNAUTHORIZED, NO_DB, apiError, readJson } from "@/lib/mobile-auth";
+import { otherPhone } from "@/lib/phone";
 import { getDb } from "@/lib/prisma";
 import { validDeviceId } from "@/lib/devices";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -45,7 +46,8 @@ export async function POST(req: Request) {
       if (!checkRateLimit(`review:${user.id}`, 10, 60 * 60_000).ok) {
         return apiError("rate_limited", "أرسلت طلبات كثيرة. حاول بعد ساعة.", 429);
       }
-      const result = await createReview(db, user.id, body);
+      const account = await db.user.findUnique({ where: { id: user.id }, select: { phone: true } });
+      const result = await createReview(db, user.id, body, account && otherPhone(body.phone, account.phone));
       if (!result.ok) {
         return result.reason === "details"
           ? apiError("details_required", "اكتب السبب من فضلك.", 400)

@@ -62,6 +62,8 @@ import com.weqaya.protect.ui.components.ScreenHeader
 import com.weqaya.protect.ui.components.SectionTitle
 import com.weqaya.protect.ui.components.fieldColors
 import com.weqaya.protect.ui.components.softShadow
+import com.weqaya.protect.ui.login.PhoneAnswer
+import com.weqaya.protect.ui.login.PhoneCheck
 import com.weqaya.protect.ui.theme.Alert700
 import com.weqaya.protect.ui.theme.Brand50
 import com.weqaya.protect.ui.theme.Brand500
@@ -90,7 +92,7 @@ val WAYS = listOf(
 @Composable
 fun VolunteerScreen(onBack: () -> Unit, viewModel: VolunteerViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    VolunteerContent(state, onBack, viewModel::onWay, viewModel::onNote, viewModel::send)
+    VolunteerContent(state, onBack, viewModel::onWay, viewModel::onNote, viewModel::send, viewModel::onPhone)
 }
 
 @Composable
@@ -100,6 +102,7 @@ fun VolunteerContent(
     onWay: (String) -> Unit,
     onNote: (String) -> Unit,
     onSend: () -> Unit,
+    onPhone: (PhoneAnswer) -> Unit = {},
 ) {
     if (state.sent) return Thanks(onBack)
     // «بطريقة أخرى» is told in words, so the box at the end comes into sight and asks for them.
@@ -133,6 +136,7 @@ fun VolunteerContent(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(10.dp))
+            PhoneCheck(state.phone, !state.sending, onPhone)
             Text(stringResource(R.string.volunteer_reach), style = MaterialTheme.typography.bodyMedium, color = Ink600)
         }
         Column(Modifier.fillMaxWidth().background(Surface).padding(horizontal = Gutter, vertical = 12.dp)) {

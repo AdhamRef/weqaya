@@ -592,11 +592,12 @@ fun PasswordField(
     modifier: Modifier = Modifier,
     isError: Boolean = false,
     hint: String? = null,
+    label: Int = R.string.login_password_label,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(stringResource(R.string.login_password_label)) },
+        label = { Text(stringResource(label)) },
         singleLine = true,
         enabled = enabled,
         isError = isError,

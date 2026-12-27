@@ -70,6 +70,11 @@
     <string name="login_phone_label">رقم الموبايل</string>
     <string name="login_phone_placeholder">100 123 4567</string>
     <string name="login_select_country">اختر الدولة</string>
+    <string name="login_search_country">ابحث عن دولتك</string>
+    <string name="login_no_country">لم نجدها. جرّب اسمًا آخر أو رمز الدولة.</string>
+    <!-- Asked wherever someone writes to us, ticked already. %1$s: their number. -->
+    <string name="phone_check">%1$s هو رقمي للتواصل</string>
+    <string name="phone_other">اكتب رقمك لنتواصل معك</string>
     <string name="login_password_label">كلمة المرور</string>
     <string name="login_submit">تسجيل الدخول</string>
     <string name="login_show_password">إظهار كلمة المرور</string>
@@ -145,6 +150,20 @@
     <string name="settings_protection">الحماية</string>
     <string name="settings_reconnect">إعادة الاتصال</string>
     <string name="settings_account">الحساب</string>
+    <string name="account_edit">تعديل بياناتي</string>
+    <string name="account_edit_title">بياناتك</string>
+    <string name="account_edit_body">لو غيّرت رقمك، تدخل بعدها بالرقم الجديد، ونتواصل معك عليه.</string>
+    <string name="account_change_password">أريد تغيير كلمة المرور</string>
+    <string name="account_new_password">كلمة المرور الجديدة</string>
+    <string name="account_new_password_hint">٨ أحرف على الأقل</string>
+    <string name="account_current_password">كلمة المرور الحالية</string>
+    <string name="account_current_password_hint">لنتأكد أنك صاحب الحساب</string>
+    <string name="account_forgot">نسيتها؟ تواصل معنا</string>
+    <string name="account_save">حفظ</string>
+    <string name="account_saved">حُفظت بياناتك.</string>
+    <string name="account_wrong_password">كلمة المرور الحالية غير صحيحة. راجعها، ولنحاول مرة أخرى.</string>
+    <string name="account_phone_taken">هذا الرقم مسجّل بحساب آخر.</string>
+    <string name="account_failed">لم تُحفظ بياناتك هذه المرة. لنحاول مرة أخرى.</string>
     <string name="settings_sign_out">تسجيل الخروج</string>
     <string name="settings_sign_out_confirm_title">تسجيل الخروج؟</string>
     <string name="settings_sign_out_confirm_body">ستتوقف الحماية على هذا الجهاز.</string>
@@ -332,7 +351,7 @@
     <string name="volunteer_note_hint">خبرتك، أو الوقت المناسب لك</string>
     <string name="volunteer_note_other">كيف تحب أن تساعد؟</string>
     <string name="volunteer_note_other_hint">اكتب فكرتك، ولو كانت بسيطة</string>
-    <string name="volunteer_reach">نتواصل معك على رقم حسابك، بخصوص التطوع فقط.</string>
+    <string name="volunteer_reach">نتواصل معك على هذا الرقم بخصوص التطوع فقط.</string>
     <string name="volunteer_failed">لم يصلنا طلبك بعد. لنحاول مرة أخرى.</string>
     <string name="volunteer_too_many">أرسلت طلبات كثيرة. حاول بعد ساعة.</string>
     <string name="volunteer_done_title">جزاك الله خيرًا</string>
@@ -594,7 +613,7 @@
     <string name="request_details">احكِ لنا أكثر (اختياري)</string>
     <string name="request_details_required">اكتب السبب</string>
     <string name="request_uninstall">أريد حذف التطبيق أيضًا</string>
-    <string name="request_help">تواصلوا معي على رقمي لمساعدتي</string>
+    <string name="request_help">تواصلوا معي لمساعدتي</string>
     <string name="request_send">أرسل الطلب</string>
     <string name="request_failed">لم يصلنا طلبك بعد. لنحاول مرة أخرى.</string>
     <string name="pending_stop_title">وصلنا طلبك</string>
@@ -624,7 +643,7 @@
 
     <!-- Apps that are blocked for everyone -->
     <string name="apps_always_title">محجوبة دائمًا</string>
-    <string name="apps_choose_title">اختر ما تحجبه أيضًا</string>
+    <string name="apps_choose_title">اختر ما تحجبه</string>
     <string name="app_held">مقفول</string>
     <string name="apps_always_body">تعرض محتوى إباحيًا، فهي مقفولة للجميع، ومعها مواقع مشابهة.</string>
 

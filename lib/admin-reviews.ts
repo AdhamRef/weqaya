@@ -17,6 +17,8 @@ export interface AdminReview {
   details: string;
   wantsUninstall: boolean;
   wantsHelp: boolean;
+  /** Where to reach them, when it isn't their account's number. */
+  phone: string | null;
   reply: string;
   allowUninstall: boolean;
   delivered: boolean;
@@ -83,6 +85,7 @@ export async function listReviews(
       details: r.details,
       wantsUninstall: r.wantsUninstall,
       wantsHelp: r.wantsHelp,
+      phone: r.phone,
       reply: r.reply,
       allowUninstall: r.allowUninstall,
       delivered: r.delivered,

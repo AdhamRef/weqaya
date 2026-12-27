@@ -9,7 +9,7 @@ import { MAX_NOTE, WAYS } from "@/lib/volunteer-ways";
  */
 export async function saveVolunteer(
   db: PrismaClient,
-  person: { name: unknown; phone: unknown; userId?: string },
+  person: { name: unknown; phone: unknown; userId?: string; otherPhone?: string | null },
   input: { ways?: unknown; note?: unknown },
 ): Promise<"ok" | "name" | "phone" | "empty"> {
   const name = typeof person.name === "string" ? person.name.trim().slice(0, 80) : "";
@@ -23,7 +23,7 @@ export async function saveVolunteer(
 
   const before = await db.volunteer.findFirst({ where: { phone }, orderBy: { askedAt: "desc" } });
   if (!before) {
-    await db.volunteer.create({ data: { name, phone, ways, note: note || null, userId: person.userId ?? null } });
+    await db.volunteer.create({ data: { name, phone, ways, note: note || null, userId: person.userId ?? null, otherPhone: person.otherPhone ?? null } });
     return "ok";
   }
   // Sent twice by a shaky connection: the same words aren't added again.
@@ -37,7 +37,7 @@ export async function saveVolunteer(
       // Someone already helping stays so.
       status: before.status === "active" ? "active" : "new",
       // Only an account proves whose number it is.
-      ...(person.userId ? { name, userId: person.userId } : {}),
+      ...(person.userId ? { name, userId: person.userId, otherPhone: person.otherPhone ?? null } : {}),
     },
   });
   return "ok";

@@ -2,6 +2,7 @@ package com.weqaya.protect.domain.repository
 
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Account
+import com.weqaya.protect.domain.model.AccountEdit
 import com.weqaya.protect.domain.model.BlockItem
 import com.weqaya.protect.domain.model.Message
 import com.weqaya.protect.domain.model.MessageTopic
@@ -45,6 +46,9 @@ interface AuthRepository {
         password: String,
         answers: QuestionnaireResult,
     ): Outcome<Account>
+
+    /** Change their own details. The session goes on, and protection isn't touched. */
+    suspend fun update(edit: AccountEdit): Outcome<Account>
 
     /**
      * Clear the token and every trace of the session. Local-only: the token is
@@ -113,14 +117,17 @@ interface MessageRepository {
     /** A reply is waiting to be read. */
     val unread: Flow<Boolean>
 
+    /** Where to reach them, as far as we know: what they last wrote, or their account's number. */
+    val phone: Flow<String?>
+
     /** The conversation, oldest first. Marks our replies as read. */
     suspend fun open(): Outcome<List<Message>>
 
-    /** Retrying with the same [id] never sends twice. */
-    suspend fun send(id: String, topic: MessageTopic?, text: String): Outcome<List<Message>>
+    /** Retrying with the same [id] never sends twice. [phone] is where to reach them. */
+    suspend fun send(id: String, topic: MessageTopic?, text: String, phone: String): Outcome<List<Message>>
 
     /** Offer to help. Sending again adds to the same offer. */
-    suspend fun volunteer(ways: List<String>, note: String): Outcome<Unit>
+    suspend fun volunteer(ways: List<String>, note: String, phone: String): Outcome<Unit>
 
     /** Ask whether a reply is waiting: the heartbeat only does while protection is on. */
     suspend fun check()

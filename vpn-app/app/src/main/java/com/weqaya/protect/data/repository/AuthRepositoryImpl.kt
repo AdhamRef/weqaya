@@ -1,6 +1,7 @@
 package com.weqaya.protect.data.repository
 
 import com.weqaya.protect.data.local.WeqayaStore
+import com.weqaya.protect.data.remote.AccountEditRequest
 import com.weqaya.protect.data.remote.LoginRequest
 import com.weqaya.protect.data.remote.QuestionnaireAnswers
 import com.weqaya.protect.data.remote.RegisterRequest
@@ -9,6 +10,7 @@ import com.weqaya.protect.data.remote.apiCall
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.map
 import com.weqaya.protect.domain.model.Account
+import com.weqaya.protect.domain.model.AccountEdit
 import com.weqaya.protect.domain.model.QuestionnaireResult
 import com.weqaya.protect.domain.repository.AuthRepository
 import kotlinx.coroutines.flow.Flow
@@ -77,6 +79,13 @@ class AuthRepositoryImpl @Inject constructor(
             }
             is Outcome.Failure -> result
         }
+    }
+
+    override suspend fun update(edit: AccountEdit): Outcome<Account> {
+        val body = AccountEditRequest(edit.name, edit.phone, edit.newPassword, edit.currentPassword)
+        val result = apiCall(json) { api.updateAccount(body) }
+        if (result is Outcome.Ok) store.saveSession(result.value.token, result.value.user.let { Account(it.id, it.name, it.phone) })
+        return result.map { r -> Account(r.user.id, r.user.name, r.user.phone) }
     }
 
     override suspend fun signOut() {

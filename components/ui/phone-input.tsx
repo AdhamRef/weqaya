@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Check } from "lucide-react";
+import { ChevronDown, Check, Search } from "lucide-react";
 import {
-  COUNTRIES,
+  findCountries,
   parsePhone,
   toE164,
   type Country,
@@ -57,7 +57,15 @@ export function PhoneInput({
   const [country, setCountry] = useState<Country>(init.country);
   const [national, setNational] = useState(init.national);
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const wrapRef = useRef<HTMLDivElement>(null);
+
+  const found = findCountries(query);
+
+  function toggle(next: boolean) {
+    setQuery("");
+    setOpen(next);
+  }
 
   const e164 = toE164(country.dial, national);
 
@@ -95,7 +103,7 @@ export function PhoneInput({
         {/* Country selector */}
         <button
           type="button"
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => toggle(!open)}
           aria-label="اختر رمز الدولة"
           aria-expanded={open}
           className="flex shrink-0 items-center gap-1.5 rounded-s-[0.6rem] pe-2.5 ps-3 text-brand-800 transition-colors hover:bg-black/[0.03]"
@@ -122,7 +130,7 @@ export function PhoneInput({
           }
           inputMode="tel"
           autoComplete="tel-national"
-          placeholder="1XX XXX XXXX"
+          placeholder={country.code === "EG" ? "1XX XXX XXXX" : "XXX XXX XXX"}
           className="min-w-0 flex-1 bg-transparent px-3 py-3 font-latin text-brand-800 outline-none placeholder:text-ink-300"
         />
 
@@ -130,11 +138,35 @@ export function PhoneInput({
 
         {/* Country dropdown */}
         {open && (
-          <ul
+          <div
             dir="rtl"
-            className="absolute end-0 top-full z-30 mt-2 max-h-64 w-64 overflow-auto rounded-2xl border border-border bg-white p-1 shadow-lift"
+            onKeyDown={(e) => e.key === "Escape" && toggle(false)}
+            className="absolute left-0 top-full z-30 mt-2 w-72 max-w-full overflow-hidden rounded-2xl border border-border bg-white shadow-lift"
           >
-            {COUNTRIES.map((c) => {
+          <label className="flex items-center gap-2 border-b border-border px-3.5 text-ink-500">
+            <Search className="size-4 shrink-0" />
+            <input
+              // On a phone the keyboard would cover the list: only when they tap it.
+              autoFocus={window.matchMedia("(pointer: fine)").matches}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              // Enter picks the first match, and never sends the form around it.
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                if (query && found[0]) {
+                  setCountry(found[0]);
+                  toggle(false);
+                }
+              }}
+              aria-label="ابحث عن دولتك"
+              placeholder="ابحث عن دولتك"
+              className="min-w-0 flex-1 bg-transparent py-3 text-brand-800 outline-none placeholder:text-ink-500"
+            />
+          </label>
+          <ul className="max-h-64 overflow-auto p-1">
+            {found.length === 0 && <li className="px-3 py-3 text-sm text-ink-600">لم نجدها. جرّب اسمًا آخر أو رمز الدولة.</li>}
+            {found.map((c) => {
               const active = c.code === country.code;
               return (
                 <li key={c.code}>
@@ -142,7 +174,7 @@ export function PhoneInput({
                     type="button"
                     onClick={() => {
                       setCountry(c);
-                      setOpen(false);
+                      toggle(false);
                     }}
                     className={cn(
                       "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-right transition-colors hover:bg-surface-muted",
@@ -153,7 +185,7 @@ export function PhoneInput({
                     <span className="flex-1 text-sm font-bold text-brand-800">
                       {c.name}
                     </span>
-                    <span className="font-latin text-sm text-ink-400">
+                    <span dir="ltr" className="font-latin text-sm text-ink-600">
                       {c.dial}
                     </span>
                     {active && (
@@ -164,6 +196,7 @@ export function PhoneInput({
               );
             })}
           </ul>
+          </div>
         )}
       </div>
     </div>

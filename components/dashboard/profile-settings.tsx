@@ -513,8 +513,10 @@ function Apps({
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
   const q = query.trim().toLowerCase();
-  // Blocked first, by what's saved, so a row doesn't jump away when it's touched.
-  const sorted = useMemo(() => [...APP_SERVICES].sort((a, b) => Number(saved.includes(b.id)) - Number(saved.includes(a.id))), [saved]);
+  // Blocked first, by what's saved, so a row doesn't jump away when it's touched. The locked
+  // ones come last: there is nothing to choose there.
+  const rank = (id: string) => (isLocked(id) ? 2 : saved.includes(id) ? 0 : 1);
+  const sorted = [...APP_SERVICES].sort((a, b) => rank(a.id) - rank(b.id));
   const shown = q
     ? sorted.filter((a) => a.label.toLowerCase().includes(q) || a.id.includes(q))
     : sorted.filter((a) => all || a.popular || selected.includes(a.id));

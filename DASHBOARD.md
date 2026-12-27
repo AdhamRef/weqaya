@@ -39,6 +39,7 @@ Nothing invented: every number on a page comes from the data.
 
 ## Messages
 `/admin/messages` answers what people write in the app's «تواصل معنا» (`lib/messages.ts`). One conversation per account.
+Whoever writes, asks for a stop or a deletion, or offers to help from the app (1.12.3 on) says which number to reach them on: their account's, ticked already, or another (`otherPhone` in `lib/phone.ts`). The dashboard's WhatsApp and call buttons use the one they last wrote. People can change their own name, number and password from the app's settings (`lib/account.ts`); a new number or password takes the current password, and the old number stays on the user's page.
 A message that arrives while a reply is being written keeps the conversation waiting. Test: `node --test scripts/messages.test.mjs`.
 
 ## Devices

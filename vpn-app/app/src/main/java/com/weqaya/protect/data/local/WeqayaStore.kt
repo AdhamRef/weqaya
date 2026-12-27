@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -17,6 +18,7 @@ import com.weqaya.protect.domain.model.milestoneReached
 import com.weqaya.protect.domain.model.ReviewRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
@@ -78,6 +80,7 @@ class WeqayaStore @Inject constructor(
         val GUARD_ARMED = booleanPreferencesKey("guard_armed")
         val GUARD_GREY = booleanPreferencesKey("guard_grey")
         val REPLY_HEARD = longPreferencesKey("reply_heard_at")
+        val CONTACT_PHONE = stringPreferencesKey("contact_phone")
         val REPLY_UNREAD = booleanPreferencesKey("reply_unread")
         val DAYS = stringPreferencesKey("protected_days")
         val WEEKLY_AT = longPreferencesKey("weekly_check_at")
@@ -104,12 +107,34 @@ class WeqayaStore @Inject constructor(
         }
     }
 
+    /**
+     * Where they asked us to reach them: the number they last wrote to us from here, or
+     * else their account's. A number of theirs we were told once isn't asked for again.
+     */
+    val contactPhone: Flow<String?> = combine(account, prefs) { a, p -> p[CONTACT_PHONE] ?: a?.phone }
+
+    suspend fun setContactPhone(phone: String) {
+        if (phone.isNotBlank()) context.dataStore.edit { p -> if (p[ACCOUNT] != null) p[CONTACT_PHONE] = phone }
+    }
+
     suspend fun saveSession(token: String, account: Account) {
         val enc = secure.encrypt(token)
         context.dataStore.edit { p ->
             p[TOKEN] = enc
-            p[ACCOUNT] = json.encodeToString(StoredAccount(account.id, account.name, account.phone))
+            putAccount(p, account)
         }
+    }
+
+    /** Their details as the server has them: they may have changed them on another phone. */
+    suspend fun saveAccount(account: Account) {
+        context.dataStore.edit { p -> if (p[TOKEN] != null) putAccount(p, account) }
+    }
+
+    private fun putAccount(p: MutablePreferences, account: Account) {
+        val old = p[ACCOUNT]?.let { runCatching { json.decodeFromString<StoredAccount>(it) }.getOrNull() }
+        // A new number of their own is newer than any they gave us for contact.
+        if (old != null && old.phone != account.phone) p.remove(CONTACT_PHONE)
+        p[ACCOUNT] = json.encodeToString(StoredAccount(account.id, account.name, account.phone))
     }
 
     /** A renewed token for the same session. */
@@ -130,6 +155,7 @@ class WeqayaStore @Inject constructor(
         context.dataStore.edit { p ->
             p.remove(TOKEN)
             p.remove(ACCOUNT)
+            p.remove(CONTACT_PHONE)
             p.remove(PROFILES)
             p.remove(SELECTED)
             p.remove(LAST_SYNC)

@@ -3,6 +3,7 @@ package com.weqaya.protect.ui.login
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -155,12 +158,34 @@ private fun CountryPickerSheet(
             color = Brand800,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
         )
+        var query by rememberSaveable { mutableStateOf("") }
+        val found = remember(query) { findCountries(query) }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.login_search_country), color = Ink600) },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = Ink600) },
+            shape = ControlShape,
+            colors = fieldColors(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 8.dp),
+        )
+        if (found.isEmpty()) {
+            Text(
+                stringResource(R.string.login_no_country),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Ink600,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+            )
+        }
         LazyColumn(
+            // Full height while searching, so the sheet doesn't jump with every letter.
             modifier = Modifier
                 .fillMaxWidth()
+                .fillMaxHeight()
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
-            items(COUNTRIES, key = { it.code }) { c ->
+            items(found, key = { it.code }) { c ->
                 val active = c.code == selected.code
                 Row(
                     modifier = Modifier
@@ -180,7 +205,8 @@ private fun CountryPickerSheet(
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = c.dial,
+                        // Isolated, or the plus sign jumps to the other end in Arabic.
+                        text = "\u2066${c.dial}\u2069",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Ink600,
                         textAlign = TextAlign.End,

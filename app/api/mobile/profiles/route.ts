@@ -32,6 +32,8 @@ export async function GET(req: Request) {
   if (!db) return NO_DB();
 
   try {
+    // Their details may have changed on another phone since this token was made.
+    const account = await db.user.findUnique({ where: { id: user.id }, select: { name: true, phone: true } });
     const rows = await db.assessment.findMany({
       where: { userId: user.id, nextDnsId: { not: null } },
       select: {
@@ -61,7 +63,7 @@ export async function GET(req: Request) {
     });
 
     return Response.json({
-      user: { id: user.id, name: user.name, phone: user.phone },
+      user: { id: user.id, name: account?.name ?? user.name, phone: account?.phone ?? user.phone },
       profiles,
     });
   } catch (err) {

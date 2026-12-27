@@ -81,6 +81,8 @@ export async function createReview(
   db: PrismaClient,
   userId: string,
   input: Record<string, unknown>,
+  /** Where to reach them, when it isn't their account's number (otherPhone). */
+  phone: string | null = null,
 ): Promise<CreateResult> {
   const { kind } = input;
   if (!isReviewKind(kind)) return { ok: false, reason: "invalid" };
@@ -111,6 +113,7 @@ export async function createReview(
         details,
         wantsUninstall: input.wantsUninstall === true,
         wantsHelp: input.wantsHelp === true,
+        phone,
         eraseAt,
       },
     });
@@ -198,6 +201,7 @@ async function erase(db: PrismaClient, row: Pick<ReviewRequest, "id" | "userId" 
       reason: row.reason === TEAM ? TEAM : "",
       details: "",
       reply: "",
+      phone: null,
     },
   });
   return true;

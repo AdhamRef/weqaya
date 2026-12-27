@@ -27,13 +27,17 @@ class MessageRepositoryImpl @Inject constructor(
 
     override val unread: Flow<Boolean> = store.replyUnread
 
+    override val phone: Flow<String?> = store.contactPhone
+
     override suspend fun open(): Outcome<List<Message>> = read(apiCall(json) { api.messages() })
 
-    override suspend fun send(id: String, topic: MessageTopic?, text: String): Outcome<List<Message>> =
-        read(apiCall(json) { api.sendMessage(SendMessageRequest(id, topic?.wire.orEmpty(), text, store.deviceId())) })
+    override suspend fun send(id: String, topic: MessageTopic?, text: String, phone: String): Outcome<List<Message>> =
+        read(apiCall(json) { api.sendMessage(SendMessageRequest(id, topic?.wire.orEmpty(), text, store.deviceId(), phone)) })
+            .also { if (it is Outcome.Ok) store.setContactPhone(phone) }
 
-    override suspend fun volunteer(ways: List<String>, note: String): Outcome<Unit> =
-        apiCall(json) { api.volunteer(VolunteerRequest(ways, note)) }
+    override suspend fun volunteer(ways: List<String>, note: String, phone: String): Outcome<Unit> =
+        apiCall(json) { api.volunteer(VolunteerRequest(ways, note, phone)) }
+            .also { if (it is Outcome.Ok) store.setContactPhone(phone) }
 
     override suspend fun check() {
         val result = apiCall(json) { api.peekReply() }

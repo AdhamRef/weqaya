@@ -327,11 +327,11 @@ private fun ContentPage(state: RecustomizeUiState, settings: ProfileSettings, ac
 private fun AppsPage(state: RecustomizeUiState, settings: ProfileSettings, actions: BlockingActions) {
     val showAll = state.showAllApps
     LockCard(Kind.App, state, actions)
-    AlwaysBlockedApps()
-    Spacer(Modifier.height(26.dp))
     SectionTitle(stringResource(R.string.apps_choose_title), desc = stringResource(R.string.recustomize_apps_desc))
     val choosable = APP_SERVICES.filter { it.id !in ALWAYS_BLOCKED_APPS }
     val visible = choosable.filterIndexed { i, app -> showAll || i < FIRST_APPS || app.id in settings.services }
+        // What is locked for good comes last: there is nothing left to choose.
+        .sortedBy { BlockItem(Kind.App, it.id) in state.locks }
     val covered = appsCoveredBy(settings.categories)
     if (covered.isNotEmpty()) {
         Notice(stringResource(R.string.recustomize_apps_covered), Icons.Rounded.Info)
@@ -361,6 +361,8 @@ private fun AppsPage(state: RecustomizeUiState, settings: ProfileSettings, actio
             Modifier.fillMaxWidth().padding(top = 6.dp),
         )
     }
+    Spacer(Modifier.height(26.dp))
+    AlwaysBlockedApps()
 }
 
 @Composable

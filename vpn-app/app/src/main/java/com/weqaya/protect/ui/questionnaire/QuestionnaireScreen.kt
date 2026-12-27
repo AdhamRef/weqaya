@@ -368,8 +368,6 @@ private fun BlockGroup(title: Int, options: List<QOption>, state: QuestionnaireU
 
 @Composable
 private fun AppsStep(state: QuestionnaireUiState, actions: QuestionnaireActions) {
-    AlwaysBlockedApps()
-    Spacer(Modifier.height(24.dp))
     SectionTitle(stringResource(R.string.apps_choose_title))
     // Anything already selected stays visible, so a choice never disappears.
     val visible = CHOOSABLE_APPS.filterIndexed { i, app ->
@@ -416,6 +414,10 @@ private fun AppsStep(state: QuestionnaireUiState, actions: QuestionnaireActions)
     Spacer(Modifier.height(26.dp))
     SectionTitle(stringResource(R.string.q_denylist_title), desc = stringResource(R.string.q_denylist_desc))
     DomainEditor(state.denylist, actions.onAddDomain, actions.onRemoveDomain)
+
+    // Last: there is nothing to decide here.
+    Spacer(Modifier.height(26.dp))
+    AlwaysBlockedApps()
 }
 
 @Composable

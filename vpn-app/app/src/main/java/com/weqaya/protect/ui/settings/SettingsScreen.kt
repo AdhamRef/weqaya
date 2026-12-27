@@ -64,6 +64,7 @@ import com.weqaya.protect.ui.components.NoticeTone
 import com.weqaya.protect.ui.components.ProfilePickerSheet
 import com.weqaya.protect.ui.components.QuietButton
 import com.weqaya.protect.ui.components.ScreenHeader
+import com.weqaya.protect.ui.components.SecondaryButton
 import com.weqaya.protect.ui.components.SectionTitle
 import com.weqaya.protect.ui.components.SheetTitle
 import com.weqaya.protect.ui.components.StatusPill
@@ -76,6 +77,7 @@ import com.weqaya.protect.ui.theme.Ink600
 import com.weqaya.protect.ui.theme.Ink700
 
 data class SettingsActions(
+    val onEditAccount: () -> Unit = {},
     val onReconnect: () -> Unit = {},
     val onSwitchProfile: () -> Unit = {},
     val onAsk: (RequestType) -> Unit = {},
@@ -109,6 +111,7 @@ fun SettingsScreen(
     SettingsContent(
         state,
         SettingsActions(
+            onEditAccount = { viewModel.edit(true) },
             onReconnect = viewModel::reconnect,
             onSwitchProfile = { viewModel.showProfilePicker(true) },
             onAsk = viewModel::ask,
@@ -160,6 +163,22 @@ fun SettingsScreen(
         )
     }
 
+    state.account?.takeIf { state.editing }?.let { account ->
+        AppSheet(onDismiss = { viewModel.edit(false) }) {
+            EditAccountForm(
+                account = account,
+                busy = state.editBusy,
+                error = state.editError,
+                onSave = viewModel::saveAccount,
+                onForgot = {
+                    viewModel.edit(false)
+                    onOpenContact()
+                },
+                onCancel = { viewModel.edit(false) },
+            )
+        }
+    }
+
     state.asking?.let { type ->
         AppSheet(onDismiss = { viewModel.ask(null) }) {
             RequestForm(
@@ -168,6 +187,7 @@ fun SettingsScreen(
                 error = state.requestError,
                 onSend = viewModel::send,
                 onCancel = { viewModel.ask(null) },
+                knownPhone = state.contactPhone,
             )
         }
     }
@@ -204,7 +224,7 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
                 .padding(horizontal = Gutter)
                 .padding(top = 6.dp, bottom = 28.dp),
         ) {
-            AccountCard(state)
+            AccountCard(state, actions.onEditAccount)
 
             Section(R.string.settings_protection)
             state.stopRequest?.let { request ->
@@ -321,7 +341,7 @@ private fun ErrorNote(res: Int) {
 
 /** Who's signed in, and whether this phone is protected. */
 @Composable
-private fun AccountCard(state: SettingsUiState) {
+private fun AccountCard(state: SettingsUiState, onEdit: () -> Unit) {
     WeqayaCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Mascot(if (state.isOn) Mood.Wink else Mood.Sleep, Modifier.height(60.dp))
@@ -343,6 +363,14 @@ private fun AccountCard(state: SettingsUiState) {
                     StatusPill(stringResource(R.string.home_status_off), Icons.Rounded.PauseCircle, fg = Ink700, bg = Ink100)
                 }
             }
+        }
+        if (state.account != null) {
+            Spacer(Modifier.height(14.dp))
+            if (state.edited) {
+                Notice(stringResource(R.string.account_saved), Icons.Rounded.CheckCircle, tone = NoticeTone.Good)
+                Spacer(Modifier.height(10.dp))
+            }
+            SecondaryButton(stringResource(R.string.account_edit), onEdit)
         }
     }
 }

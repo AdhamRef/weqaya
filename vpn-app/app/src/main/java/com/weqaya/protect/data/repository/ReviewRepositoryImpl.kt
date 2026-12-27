@@ -40,9 +40,10 @@ class ReviewRepositoryImpl @Inject constructor(
             details = draft.details,
             wantsUninstall = draft.wantsUninstall,
             wantsHelp = draft.wantsHelp,
+            phone = draft.phone,
             auto = true,
         ),
-    )
+    ).also { if (it is Outcome.Ok) store.setContactPhone(draft.phone) }
 
     override suspend fun cancel(kind: ReviewKind): Outcome<Reviews> =
         act(ReviewActionRequest("cancel", store.deviceId(), kind = kind.wire))
