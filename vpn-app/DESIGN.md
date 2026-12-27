@@ -69,10 +69,10 @@ picture is `store/play-icon-512.png`). Calm and grown-up, never cartoonish.
 | Home, on | **Activation.** Celebrate, then ask for notifications |
 | Next step card | One task at a time that keeps protection alive |
 | Devices | Protect the rest of the house |
-| Share | Only once protected; one button, «شارك وقاية», under a few warm words and one verse |
+| Share | Only once protected; one button, «شارك وقاية الآن»: someone needs it and doesn't know it exists, and the hadith on the reward for telling them. The Play build's message never says it blocks ads |
 | «وقفة» | A calm minute after a block, then put the phone down |
 | Contact us | Write to us, and read the answer in the same place |
-| Volunteer | Choose how to help, or write their own way; it arrives in `/admin/volunteers` |
+| Volunteer | Three short pages: how to help (or their own way), about them (age range, studies or work), then hours a week and skills. Only what we need to place them is required; the rest says «اختياري». It arrives in `/admin/volunteers` |
 
 **The questionnaire** is for the person or their home only: self, child, teen, family.
 The shield asks on navy; the white sheet below is the answer. The header scrolls away

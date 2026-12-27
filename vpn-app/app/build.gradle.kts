@@ -31,8 +31,8 @@ android {
         // 36: required by Google Play for new apps and updates since 31 Aug 2026.
         // compileSdk stays 35 until the AGP upgrade; Play checks only the target.
         targetSdk = 36
-        versionCode = 21
-        versionName = "1.12.4"
+        versionCode = 22
+        versionName = "1.12.5"
 
         // Arabic is the product's first language, not a translation, so the
         // default (unqualified) resources are Arabic and there is no fallback
@@ -166,6 +166,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     implementation(libs.androidx.datastore.preferences)
+    // Which of our links someone came from. Only Google Play can tell.
+    "playImplementation"(libs.android.installreferrer)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

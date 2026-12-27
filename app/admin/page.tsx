@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BellRing, ChevronLeft, CircleAlert, Users } from "lucide-react";
+import { Suspense } from "react";
+import { Dangers } from "@/components/admin/dangers";
 import { DbNotice } from "@/components/admin/db-notice";
 import { fmtDate } from "@/components/admin/types";
 import { UserLink } from "@/components/admin/users-table";
@@ -175,6 +177,10 @@ export default async function AdminTodayPage() {
             href="/admin/users?show=none"
           />
         </section>
+
+        <Suspense fallback={<Panel title="أخطار أوقفناها"><p role="status" className="py-10 text-center text-ink-600">نعدّها الآن…</p></Panel>}>
+          <Dangers />
+        </Suspense>
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <Panel

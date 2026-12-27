@@ -8,7 +8,7 @@ import { Avatar, ContactButtons, Empty, PageHeader, Panel, Pill, ReachOn, TabLin
 import { updateVolunteerStatus } from "@/lib/admin-actions";
 import { getDb } from "@/lib/prisma";
 import { nowMs, timeSince } from "@/lib/protection-status";
-import { VOLUNTEER_STATUS, wayLabel } from "@/lib/volunteer-ways";
+import { AGES, GENDERS, HOURS, OCCUPATIONS, optionLabel, SKILLS, VOLUNTEER_STATUS, wayLabel } from "@/lib/volunteer-ways";
 
 export const metadata: Metadata = { title: "المتطوعون" };
 
@@ -18,6 +18,19 @@ const EMPTY = {
   active: { title: "لا أحد يساعدنا بعد", text: "عندما يبدأ متطوع معك، انقله إلى «معنا الآن»." },
   closed: { title: "لا أحد هنا", text: "من لم يعد وقته يسمح يُحفظ هنا." },
 };
+
+/** «٢٥ إلى ٣٤ سنة · موظف، مدرس · القاهرة · ١ إلى ٣ ساعات في الأسبوع», only what they answered. */
+function about(v: { age: string | null; occupation: string | null; job: string | null; gender: string | null; city: string | null; hours: string | null }): string[] {
+  const age = optionLabel(AGES, v.age);
+  const hours = optionLabel(HOURS, v.hours);
+  return [
+    age && `${age} سنة`,
+    [optionLabel(OCCUPATIONS, v.occupation), v.job].filter(Boolean).join("، "),
+    optionLabel(GENDERS, v.gender),
+    v.city,
+    hours && `${hours} في الأسبوع`,
+  ].filter((x): x is string => Boolean(x));
+}
 
 export default async function VolunteersPage({
   searchParams,
@@ -76,6 +89,19 @@ export default async function VolunteersPage({
                         {timeSince(v.askedAt.toISOString(), now)}
                       </span>
                     </p>
+                    {about(v).length > 0 && (
+                      <p className="mt-2 flex flex-wrap gap-x-2 leading-7 text-ink-700">
+                        {about(v).map((fact, i, all) => (
+                          <span key={fact} className="break-words">
+                            {fact}
+                            {i < all.length - 1 && <span aria-hidden="true" className="ms-2 text-ink-400">·</span>}
+                          </span>
+                        ))}
+                      </p>
+                    )}
+                    {v.age === "under18" && (
+                      <p className="mt-1.5 text-sm font-bold text-amber-800">عمره أقل من ١٨: كلّفه بما يناسب سنه، وبعلم والديه.</p>
+                    )}
                     {v.ways.length > 0 && (
                       <p className="mt-2.5 flex flex-wrap gap-2">
                         {v.ways.map((w) => (
@@ -83,6 +109,12 @@ export default async function VolunteersPage({
                             {wayLabel(w) ?? w}
                           </Pill>
                         ))}
+                      </p>
+                    )}
+                    {(v.skills.length > 0 || v.skillsNote) && (
+                      <p className="mt-2.5 break-words leading-7 text-ink-700">
+                        <span className="font-bold text-brand-800">مهاراته: </span>
+                        {[...v.skills.map((s) => optionLabel(SKILLS, s)), v.skillsNote].filter(Boolean).join("، ")}
                       </p>
                     )}
                     {v.note && <p className="mt-2.5 whitespace-pre-wrap break-words leading-7 text-ink-700">«{v.note}»</p>}

@@ -18,6 +18,7 @@ import com.weqaya.protect.domain.model.Reviews
 import com.weqaya.protect.domain.model.SavedSettings
 import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.model.StopReason
+import com.weqaya.protect.domain.model.VolunteerOffer
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -127,7 +128,7 @@ interface MessageRepository {
     suspend fun send(id: String, topic: MessageTopic?, text: String, phone: String): Outcome<List<Message>>
 
     /** Offer to help. Sending again adds to the same offer. */
-    suspend fun volunteer(ways: List<String>, note: String, phone: String): Outcome<Unit>
+    suspend fun volunteer(offer: VolunteerOffer, phone: String): Outcome<Unit>
 
     /** Ask whether a reply is waiting: the heartbeat only does while protection is on. */
     suspend fun check()

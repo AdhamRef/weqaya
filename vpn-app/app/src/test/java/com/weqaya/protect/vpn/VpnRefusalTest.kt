@@ -40,6 +40,7 @@ import com.weqaya.protect.domain.model.ReviewKind
 import com.weqaya.protect.domain.model.ReviewRequest
 import com.weqaya.protect.domain.model.Reviews
 import com.weqaya.protect.domain.model.StopReason
+import com.weqaya.protect.domain.model.VolunteerOffer
 import com.weqaya.protect.domain.repository.AuthRepository
 import com.weqaya.protect.domain.repository.Beat
 import com.weqaya.protect.domain.repository.DeviceRepository
@@ -135,7 +136,7 @@ class VpnRefusalTest {
         override val phone = MutableStateFlow<String?>(null)
         override suspend fun open() = Outcome.Failure.Unknown
         override suspend fun send(id: String, topic: MessageTopic?, text: String, phone: String) = Outcome.Failure.Unknown
-        override suspend fun volunteer(ways: List<String>, note: String, phone: String) = Outcome.Failure.Unknown
+        override suspend fun volunteer(offer: VolunteerOffer, phone: String) = Outcome.Failure.Unknown
         override suspend fun check() = Unit
         override suspend fun heard(replyAt: Long?) = Unit
     }
@@ -301,7 +302,7 @@ class VpnRefusalTest {
 
         privateDns("abc123.dns.nextdns.io")
         comeBack()
-        see("موبايلك محمي")
+        see("الحماية تعمل الآن")
         assertTrue((controller.state.value as ProtectionState.On).native)
         // Never a service: without the permission Android would kill the app for it.
         assertNull(shadowOf(app).nextStartedService)

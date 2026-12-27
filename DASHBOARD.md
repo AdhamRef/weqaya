@@ -47,6 +47,17 @@ A message that arrives while a reply is being written keeps the conversation wai
 The words, the kinds and the rules are in `lib/journey.ts`; `lib/journey-log.ts` writes. The server notices starts, stops, refusals, finished steps and wrong passwords by itself; app 1.12.4 also sends the setup steps opened, left unfinished or impossible to open. Only our own steps: never a site, never another app's name. The same thing within a day counts up. Erased with the account.
 Test: `node --test scripts/journey.test.mjs`.
 
+## Dangers we stopped
+«أخطار أوقفناها» on `/admin`: porn, gambling and scam sites stopped, for everyone together. The rules are in `lib/dangers.ts`. NextDNS's own "blocked" figure is mostly ads, trackers and apps people closed, so never call it dangers. One site opened once is one visit, however many lookups it makes.
+Only a number for each day is stored (`DangerDay`): never a person, a protection or a site, and never show how many were one person's. Counted when the page opens (at most every ten minutes) and once a day by `/api/cron/dangers`.
+Test: `node --test scripts/dangers.test.mjs`.
+
+## Marketing
+`/admin/marketing` («التسويق») shows which links bring people who turn protection on (`lib/marketing.ts`, read by `lib/admin-marketing.ts`). One link for each influencer, post or ad: `weekaya.com/r/<code>`, with a QR code. Its clicks are counted by day, the site remembers it for 90 days, and on Android it opens Google Play once `PLAY_STORE_LIVE=1`, which hands the code to the app (`InstallSource.kt`, Play build only). `app` and `site` are the share buttons' own links.
+Judge a link by protected people, not clicks. «بقوا محميين ٧ أيام» counts those who joined at least 7 days ago and whose protection ran 7 days after joining or later. Totals only: never show who came from where.
+No ad network pixels and no session recording: a visit to Weqaya is private in itself. Public page views may go to Umami (`components/site-analytics.tsx`, on with `NEXT_PUBLIC_UMAMI_WEBSITE_ID`), without cookies or the address's other values.
+Test: `node --test scripts/marketing.test.mjs`.
+
 ## One protection for each account
 Someone and their protection are one thing: one row in «المستخدمون وحماياتهم», one page. Answering the questions again adds blocks and devices to the protection they have and never makes a second one (`provisionAndLink` in `lib/assessments.ts`). It covers as many devices as they like; a child who needs different blocks gets an account of their own. Pages still show several for the few accounts that got them earlier.
 Test: `node --test scripts/one-protection.test.mjs`.
@@ -66,4 +77,4 @@ On a person's page (`/admin/users/[id]`) the team can act without a request from
 The phone hears it from its heartbeat, on opening the app, or (from 1.12.1) from the watchdog when protection is down. A phone whose own Private DNS setting points at us keeps filtering until its owner changes that setting; the app tells them. Test: `node --test scripts/reviews.test.mjs`.
 
 ## Volunteers
-`/admin/volunteers` lists who offered to help, from `/volunteer` on the site or «تطوّع معنا» in the app (`lib/volunteers.ts`, ways in `lib/volunteer-ways.ts`). One row per phone: offering again adds to it and brings it back to «جديد», unless they already help. Test: `node --test scripts/volunteers.test.mjs`.
+`/admin/volunteers` lists who offered to help, from `/volunteer` on the site or «تطوّع معنا» in the app (`lib/volunteers.ts`, ways in `lib/volunteer-ways.ts`). One row per phone: offering again adds to it and brings it back to «جديد», unless they already help. The app also asks a few quick things (age range, studies or work, hours a week, and optionally gender, city and skills) so we know where each person fits; the website doesn't. The ids are in `lib/volunteer-ways.ts` and the app's `VolunteerQuestions.kt`. Answers are kept only for someone with an account, and a new answer replaces the old one. Someone under 18 is marked, so they get suitable work with their parents' knowledge. Test: `node --test scripts/volunteers.test.mjs`.

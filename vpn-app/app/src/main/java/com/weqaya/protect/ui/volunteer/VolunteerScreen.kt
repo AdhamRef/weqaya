@@ -1,7 +1,9 @@
 package com.weqaya.protect.ui.volunteer
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.VolunteerActivism
@@ -36,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,15 +55,19 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weqaya.protect.R
+import com.weqaya.protect.domain.model.VolunteerOffer
 import com.weqaya.protect.ui.components.CardShape
+import com.weqaya.protect.ui.components.Chips
 import com.weqaya.protect.ui.components.ControlShape
 import com.weqaya.protect.ui.components.GradientButton
 import com.weqaya.protect.ui.components.Gutter
 import com.weqaya.protect.ui.components.IconTile
 import com.weqaya.protect.ui.components.Mascot
 import com.weqaya.protect.ui.components.Mood
+import com.weqaya.protect.ui.components.Notice
 import com.weqaya.protect.ui.components.ScreenHeader
 import com.weqaya.protect.ui.components.SectionTitle
+import com.weqaya.protect.ui.components.SegmentedProgress
 import com.weqaya.protect.ui.components.fieldColors
 import com.weqaya.protect.ui.components.softShadow
 import com.weqaya.protect.ui.login.PhoneAnswer
@@ -88,56 +96,48 @@ val WAYS = listOf(
     Way("other", Icons.Rounded.Lightbulb, R.string.volunteer_other, R.string.volunteer_other_sub),
 )
 
-/** «تطوّع معنا»: how they'd like to help. It arrives in the website's dashboard. */
+/** «تطوّع معنا»: how they'd like to help, and enough about them to know where they fit. It arrives in the website's dashboard. */
 @Composable
 fun VolunteerScreen(onBack: () -> Unit, viewModel: VolunteerViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    VolunteerContent(state, onBack, viewModel::onWay, viewModel::onNote, viewModel::send, viewModel::onPhone)
+    val back = { if (!viewModel.back()) onBack() }
+    BackHandler(onBack = back)
+    VolunteerContent(state, back, viewModel::onOffer, viewModel::next, viewModel::onPhone)
 }
 
 @Composable
 fun VolunteerContent(
     state: VolunteerUiState,
-    onBack: () -> Unit,
-    onWay: (String) -> Unit,
-    onNote: (String) -> Unit,
-    onSend: () -> Unit,
+    onBack: () -> Unit = {},
+    onOffer: (VolunteerOffer) -> Unit = {},
+    onNext: () -> Unit = {},
     onPhone: (PhoneAnswer) -> Unit = {},
 ) {
     if (state.sent) return Thanks(onBack)
-    // «بطريقة أخرى» is told in words, so the box at the end comes into sight and asks for them.
-    val other = "other" in state.ways
-    val scroll = rememberScrollState()
-    LaunchedEffect(other) {
-        if (other) scroll.animateScrollTo(snapshotFlow { scroll.maxValue }.first { it in 1 until Int.MAX_VALUE })
-    }
     Column(Modifier.fillMaxSize().background(Canvas).navigationBarsPadding().imePadding()) {
         ScreenHeader(stringResource(R.string.volunteer_title), onBack, stringResource(R.string.volunteer_subtitle))
-        Column(
-            Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = Gutter).padding(top = 8.dp, bottom = 24.dp),
-        ) {
-            SectionTitle(stringResource(R.string.volunteer_ways), desc = stringResource(R.string.volunteer_ways_desc))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                WAYS.forEach { WayRow(it, it.value in state.ways) { onWay(it.value) } }
-            }
-            Spacer(Modifier.height(18.dp))
-            OutlinedTextField(
-                value = state.note,
-                onValueChange = onNote,
-                readOnly = state.sending,
-                label = { Text(stringResource(if (other) R.string.volunteer_note_other else R.string.volunteer_note)) },
-                placeholder = {
-                    Text(stringResource(if (other) R.string.volunteer_note_other_hint else R.string.volunteer_note_hint), color = Ink600)
-                },
-                minLines = 2,
-                maxLines = 5,
-                shape = ControlShape,
-                colors = fieldColors(),
-                modifier = Modifier.fillMaxWidth(),
+        val steps = VolunteerStep.entries.size
+        Row(Modifier.padding(horizontal = Gutter).padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SegmentedProgress(state.step.ordinal, steps, Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
+            Text(
+                stringResource(R.string.strength_count, state.step.ordinal + 1, steps),
+                style = MaterialTheme.typography.labelMedium,
+                color = Ink600,
             )
-            Spacer(Modifier.height(10.dp))
-            PhoneCheck(state.phone, !state.sending, onPhone)
-            Text(stringResource(R.string.volunteer_reach), style = MaterialTheme.typography.bodyMedium, color = Ink600)
+        }
+        // Each page keeps its own scroll, so a new one starts at its top.
+        key(state.step) {
+            val scroll = rememberScrollState()
+            Column(
+                Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = Gutter).padding(top = 12.dp, bottom = 24.dp),
+            ) {
+                when (state.step) {
+                    VolunteerStep.Ways -> WaysStep(state.offer, onOffer, scroll)
+                    VolunteerStep.About -> AboutStep(state.offer, onOffer)
+                    VolunteerStep.Skills -> SkillsStep(state, onOffer, onPhone)
+                }
+            }
         }
         Column(Modifier.fillMaxWidth().background(Surface).padding(horizontal = Gutter, vertical = 12.dp)) {
             state.errorRes?.let {
@@ -145,13 +145,108 @@ fun VolunteerContent(
                 Spacer(Modifier.height(8.dp))
             }
             GradientButton(
-                stringResource(R.string.volunteer_action),
-                onSend,
-                enabled = state.canSend,
+                stringResource(if (state.step == VolunteerStep.Skills) R.string.volunteer_action else R.string.q_next),
+                onNext,
+                enabled = state.canProceed,
                 loading = state.sending,
             )
         }
     }
+}
+
+@Composable
+private fun WaysStep(offer: VolunteerOffer, onOffer: (VolunteerOffer) -> Unit, scroll: ScrollState) {
+    // «بطريقة أخرى» is told in words, so the box for them comes into sight.
+    val other = "other" in offer.ways
+    LaunchedEffect(other) {
+        if (other) scroll.animateScrollTo(snapshotFlow { scroll.maxValue }.first { it in 1 until Int.MAX_VALUE })
+    }
+    SectionTitle(stringResource(R.string.volunteer_ways), desc = stringResource(R.string.volunteer_ways_desc))
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        WAYS.forEach { w -> WayRow(w, w.value in offer.ways) { onOffer(offer.copy(ways = offer.ways.toggle(w.value))) } }
+    }
+    if (other) {
+        Spacer(Modifier.height(18.dp))
+        Answer(offer.note, R.string.volunteer_note_other, R.string.volunteer_note_other_hint, lines = 2) { onOffer(offer.copy(note = it)) }
+    }
+}
+
+@Composable
+private fun AboutStep(offer: VolunteerOffer, onOffer: (VolunteerOffer) -> Unit) {
+    SectionTitle(stringResource(R.string.volunteer_about), desc = stringResource(R.string.volunteer_about_desc))
+    Spacer(Modifier.height(6.dp))
+    Question(R.string.volunteer_age)
+    Chips(AGES, setOf(offer.age), { onOffer(offer.copy(age = it)) })
+    if (offer.age == "under18") {
+        Spacer(Modifier.height(12.dp))
+        Notice(stringResource(R.string.volunteer_young), Icons.Rounded.FavoriteBorder)
+    }
+    Spacer(Modifier.height(24.dp))
+    Question(R.string.volunteer_occupation)
+    Chips(OCCUPATIONS, setOf(offer.occupation), { id ->
+        // What a student studies isn't their work, so it isn't carried over.
+        val same = id == offer.occupation || (id in WORKING && offer.occupation in WORKING)
+        onOffer(offer.copy(occupation = id, job = if (same) offer.job else ""))
+    })
+    if (offer.occupation in WORKING) {
+        Spacer(Modifier.height(12.dp))
+        Answer(offer.job, R.string.volunteer_job, R.string.volunteer_job_hint) { onOffer(offer.copy(job = it)) }
+    } else if (offer.occupation == "student") {
+        Spacer(Modifier.height(12.dp))
+        Answer(offer.job, R.string.volunteer_study, R.string.volunteer_study_hint) { onOffer(offer.copy(job = it)) }
+    }
+    Spacer(Modifier.height(24.dp))
+    Question(R.string.volunteer_gender, R.string.volunteer_gender_desc)
+    // Optional, so a second tap takes it back.
+    Chips(GENDERS, setOf(offer.gender), { onOffer(offer.copy(gender = if (it == offer.gender) "" else it)) })
+    Spacer(Modifier.height(24.dp))
+    Answer(offer.city, R.string.volunteer_city) { onOffer(offer.copy(city = it)) }
+}
+
+@Composable
+private fun SkillsStep(state: VolunteerUiState, onOffer: (VolunteerOffer) -> Unit, onPhone: (PhoneAnswer) -> Unit) {
+    val offer = state.offer
+    Question(R.string.volunteer_hours, R.string.volunteer_hours_desc)
+    Chips(HOURS, setOf(offer.hours), { onOffer(offer.copy(hours = it)) })
+    Spacer(Modifier.height(24.dp))
+    Question(R.string.volunteer_skills, R.string.volunteer_skills_desc)
+    Chips(SKILLS, offer.skills.toSet(), { onOffer(offer.copy(skills = offer.skills.toggle(it))) }, many = true)
+    Spacer(Modifier.height(16.dp))
+    Answer(offer.skillsNote, R.string.volunteer_skills_note, readOnly = state.sending) { onOffer(offer.copy(skillsNote = it)) }
+    Spacer(Modifier.height(10.dp))
+    PhoneCheck(state.phone, !state.sending, onPhone)
+    Text(stringResource(R.string.volunteer_reach), style = MaterialTheme.typography.bodyMedium, color = Ink600)
+}
+
+private fun List<String>.toggle(id: String) = if (id in this) this - id else this + id
+
+@Composable
+private fun Question(title: Int, desc: Int? = null) {
+    Text(
+        stringResource(title),
+        style = MaterialTheme.typography.titleMedium,
+        color = Brand800,
+        modifier = Modifier.semantics { heading() },
+    )
+    if (desc != null) Text(stringResource(desc), style = MaterialTheme.typography.bodyMedium, color = Ink600)
+    Spacer(Modifier.height(10.dp))
+}
+
+@Composable
+private fun Answer(value: String, label: Int, hint: Int? = null, lines: Int = 1, readOnly: Boolean = false, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        readOnly = readOnly,
+        label = { Text(stringResource(label)) },
+        placeholder = hint?.let { { Text(stringResource(it), color = Ink600) } },
+        singleLine = lines == 1,
+        minLines = lines,
+        maxLines = if (lines == 1) 1 else 5,
+        shape = ControlShape,
+        colors = fieldColors(),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

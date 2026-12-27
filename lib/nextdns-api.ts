@@ -2,6 +2,7 @@ import type { BlockCategory } from "./types";
 import { ALWAYS_BLOCKED_APPS, ALWAYS_BLOCKED_SITES, normalizeApps } from "./nextdns";
 import { cleanDomain } from "./nextdns-settings";
 import type { ProfileHealth } from "./protection-status";
+import type { BlockedLookup, DangerSource } from "./dangers";
 import {
   RANGES,
   type RangeKey,
@@ -235,6 +236,40 @@ export async function getProfilesHealth(
   );
   return Object.fromEntries(entries);
 }
+
+/** A busy protection blocks about a thousand lookups a day, ads mostly. */
+const LOG_PAGE = 1000;
+const MAX_LOG_PAGES = 400;
+
+/** Why things were blocked, for lib/dangers.ts. Server memory only: never store or show the names. */
+export const dangerSource: DangerSource = {
+  async reasons(id, from) {
+    const path = `/profiles/${id}/analytics/reasons?limit=100&from=${from}`;
+    const first = await nextdns("GET", path);
+    const res = first.ok ? first : await nextdns("GET", path);
+    return res.ok ? arr(res.data).map((r) => str((r as { id?: unknown })?.id)) : null;
+  },
+  async lookups(id, from) {
+    const out: BlockedLookup[] = [];
+    let cursor = "";
+    for (let page = 0; page < MAX_LOG_PAGES; page++) {
+      const path = `/profiles/${id}/logs?status=blocked&limit=${LOG_PAGE}&from=${from}${cursor && `&cursor=${encodeURIComponent(cursor)}`}`;
+      const first = await rawRequest("GET", path);
+      const res = first.ok ? first : await rawRequest("GET", path);
+      if (!res.ok) return null;
+      const json = (res.json ?? {}) as { data?: unknown; meta?: { pagination?: { cursor?: unknown } } };
+      for (const row of arr(json.data)) {
+        const o = (row ?? {}) as { root?: unknown; domain?: unknown; timestamp?: unknown; reasons?: unknown };
+        const at = Date.parse(str(o.timestamp));
+        const site = str(o.root) || str(o.domain);
+        if (site && !Number.isNaN(at)) out.push({ site, at, reasons: arr(o.reasons).map((r) => str((r as { id?: unknown })?.id)) });
+      }
+      cursor = str(json.meta?.pagination?.cursor);
+      if (!cursor) return out;
+    }
+    return out;
+  },
+};
 
 /** Sum the "blocked" status counts from an analytics/status `data` array. */
 function sumBlocked(data: unknown): number {

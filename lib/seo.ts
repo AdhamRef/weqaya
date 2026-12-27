@@ -45,6 +45,13 @@ export const SITE = {
   ],
 } as const;
 
+/**
+ * Weqaya on Google Play, once it's there: set PLAY_STORE_LIVE=1. Until then our links
+ * open the website, never a store page that doesn't exist.
+ */
+export const playStoreUrl = () =>
+  process.env.PLAY_STORE_LIVE === "1" ? "https://play.google.com/store/apps/details?id=com.weqaya.protect" : null;
+
 /** Absolute URL for a site-relative path (used in JSON-LD, which needs full URLs). */
 export function absUrl(path = "/"): string {
   if (!path || path === "/") return SITE.url;

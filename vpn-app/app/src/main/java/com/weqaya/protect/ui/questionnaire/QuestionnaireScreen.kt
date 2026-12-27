@@ -67,6 +67,7 @@ import com.weqaya.protect.ui.components.AlwaysBlockedApps
 import com.weqaya.protect.ui.components.AppTile
 import com.weqaya.protect.ui.components.BackButton
 import com.weqaya.protect.ui.components.CardShape
+import com.weqaya.protect.ui.components.Chips
 import com.weqaya.protect.ui.components.ControlShape
 import com.weqaya.protect.ui.components.DomainEditor
 import com.weqaya.protect.ui.components.GradientButton
@@ -116,6 +117,7 @@ data class QuestionnaireActions(
     val onNational: (String) -> Unit = {},
     val onPassword: (String) -> Unit = {},
     val onTogglePassword: () -> Unit = {},
+    val onHeardFrom: (String) -> Unit = {},
     val onNext: () -> Unit = {},
     val onBack: () -> Unit = {},
     val onSignIn: () -> Unit = {},
@@ -166,6 +168,7 @@ fun QuestionnaireScreen(
             onNational = viewModel::onNational,
             onPassword = viewModel::onPassword,
             onTogglePassword = viewModel::togglePasswordVisibility,
+            onHeardFrom = viewModel::onHeardFrom,
             onNext = viewModel::next,
             onBack = back,
             onSignIn = onSignIn,
@@ -476,10 +479,20 @@ private fun SignupStep(state: QuestionnaireUiState, actions: QuestionnaireAction
             hint = stringResource(R.string.q_password_hint),
         )
     }
+    Spacer(Modifier.height(20.dp))
+    HeardFrom(state.heardFrom, actions.onHeardFrom)
     Spacer(Modifier.height(8.dp))
     // Someone who already has an account and only realises it here shouldn't
     // have to walk all the way back out.
     QuietButton(stringResource(R.string.q_have_account), actions.onSignIn, Modifier.fillMaxWidth())
+}
+
+/** Optional, and it holds nothing up: which people and places bring others to Weqaya. */
+@Composable
+private fun HeardFrom(selected: String?, onPick: (String) -> Unit) {
+    Text(stringResource(R.string.q_heard_title), style = MaterialTheme.typography.titleMedium, color = Brand800)
+    Spacer(Modifier.height(8.dp))
+    Chips(HEARD_FROM, setOfNotNull(selected), onPick)
 }
 
 /* ── Provisioning ──────────────────────────────────────────────────── */

@@ -3,6 +3,7 @@ package com.weqaya.protect.ui.contact
 import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.model.Message
 import com.weqaya.protect.domain.model.MessageTopic
+import com.weqaya.protect.domain.model.VolunteerOffer
 import com.weqaya.protect.domain.repository.MessageRepository
 import com.weqaya.protect.ui.login.COUNTRIES
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +38,7 @@ class ContactViewModelTest {
             stored += Message(id, false, text, topic, 1L)
             return Outcome.Ok(stored.toList())
         }
-        override suspend fun volunteer(ways: List<String>, note: String, phone: String): Outcome<Unit> = Outcome.Ok(Unit)
+        override suspend fun volunteer(offer: VolunteerOffer, phone: String): Outcome<Unit> = Outcome.Ok(Unit)
         override suspend fun check() = Unit
         override suspend fun heard(replyAt: Long?) = Unit
     }

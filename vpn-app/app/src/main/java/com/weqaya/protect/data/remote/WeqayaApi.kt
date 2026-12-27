@@ -63,6 +63,9 @@ data class RegisterRequest(
     val phone: String,
     val password: String,
     val answers: QuestionnaireAnswers,
+    /** Our own link they came from, and what they said brought them. Both may be unknown. */
+    val source: String? = null,
+    val heardFrom: String? = null,
 )
 
 @Serializable
@@ -232,7 +235,19 @@ data class SendMessageRequest(val id: String, val topic: String, val text: Strin
 
 /** Who is offering comes from the token. */
 @Serializable
-data class VolunteerRequest(val ways: List<String>, val note: String, val phone: String)
+data class VolunteerRequest(
+    val ways: List<String>,
+    val note: String,
+    val phone: String,
+    val age: String,
+    val occupation: String,
+    val job: String,
+    val gender: String,
+    val city: String,
+    val hours: String,
+    val skills: List<String>,
+    val skillsNote: String,
+)
 
 @Serializable
 data class ApiErrorBody(val error: ApiErrorDetail? = null)

@@ -15,6 +15,7 @@ import { LogoMark } from "@/components/ui/logo";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { registerUser, loginUser } from "@/lib/auth-actions";
 import { decodeAnswers } from "@/lib/answers";
+import { HEARD_FROM } from "@/lib/marketing";
 import { beneficiaryKindFor, isGuardianAudience } from "@/lib/beneficiary";
 import {
   BeneficiarySection,
@@ -217,6 +218,27 @@ export function AuthForm({
               placeholder="••••••••"
               required
             />
+
+            {isRegister && (
+              <div>
+                <label htmlFor="heardFrom" className="mb-1.5 block text-sm font-bold text-brand-700">
+                  كيف عرفت وقاية؟ (اختياري)
+                </label>
+                <select
+                  id="heardFrom"
+                  name="heardFrom"
+                  defaultValue=""
+                  className="min-h-13 w-full rounded-xl border-2 border-border bg-surface-muted px-4 text-brand-800 outline-none transition-colors focus:border-teal-400 focus:bg-white"
+                >
+                  <option value="">اختر إجابة</option>
+                  {Object.entries(HEARD_FROM).map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {fromQuiz && beneKind && (
               <BeneficiarySection kind={beneKind} value={bene} onChange={setBene} />

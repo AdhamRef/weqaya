@@ -1,5 +1,6 @@
 package com.weqaya.protect.ui.questionnaire
 
+import com.weqaya.protect.R
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.BugReport
@@ -232,3 +233,15 @@ fun appsCoveredBy(categories: Collection<String>): Set<String> = buildSet {
     if ("streaming" in categories || "video-streaming" in categories) addAll(STREAMING_APPS)
     removeAll(ALWAYS_BLOCKED_APPS)
 }
+
+/** «كيف عرفت وقاية؟»: the same ids as the website's (lib/marketing.ts). */
+val HEARD_FROM: List<Pair<String, Int>> = listOf(
+    "friend" to R.string.q_heard_friend,
+    "influencer" to R.string.q_heard_influencer,
+    "facebook" to R.string.q_heard_facebook,
+    "tiktok" to R.string.q_heard_tiktok,
+    "youtube" to R.string.q_heard_youtube,
+    "search" to R.string.q_heard_search,
+    "community" to R.string.q_heard_community,
+    "other" to R.string.q_heard_other,
+)

@@ -22,6 +22,10 @@ model User {
   /// Numbers this account had before, oldest first, and when it last changed (lib/account.ts).
   oldPhones      String[]
   phoneChangedAt DateTime?
+  /// Which of our links they came from (Campaign.code), and what they said brought them
+  /// (HEARD_FROM in lib/marketing.ts). Read as totals only.
+  source    String?
+  heardFrom String?
   /// Legacy: deletion requests from before they were reviewed by an admin.
   /// Turned into a ReviewRequest and cleared (adoptOldDeletions in lib/reviews.ts).
   deletionRequestedAt DateTime?
@@ -102,6 +106,44 @@ model JourneyEvent {
 
   @@index([userId])
   @@map("journey_events")
+}
+
+/// A marketing link, weekaya.com/r/<code>, for one influencer, post or ad (lib/marketing.ts).
+model Campaign {
+  code      String   @id @map("_id")
+  name      String
+  kind      String
+  /// What it cost us, in Egyptian pounds.
+  cost      Int      @default(0)
+  /// Out of the way on the dashboard. The link itself keeps working.
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("campaigns")
+}
+
+/// How many opened a link in one day. A number only: nothing about who.
+model CampaignDay {
+  /// <code>:<day in Egypt>
+  id     String @id @map("_id")
+  code   String
+  day    String
+  clicks Int
+
+  @@map("campaign_days")
+}
+
+/// Dangers stopped in one day, for everyone together (lib/dangers.ts). Numbers only:
+/// no person, protection or site.
+model DangerDay {
+  /// The day in Egypt, as 2026-12-24.
+  day       String   @id @map("_id")
+  adult     Int      @default(0)
+  gambling  Int      @default(0)
+  scam      Int      @default(0)
+  countedAt DateTime
+
+  @@map("danger_days")
 }
 
 /// How many days a protection has run, for its owner (lib/protected-days.ts).
@@ -327,6 +369,16 @@ model Volunteer {
   /// Keys of WAYS in lib/volunteer-ways.ts.
   ways    String[]
   note    String?
+  /// What the app asks about them. Keys are in lib/volunteer-ways.ts; missing when not asked or not answered.
+  age        String?
+  occupation String?
+  /// Their work, or what a student studies.
+  job        String?
+  gender     String?
+  city       String?
+  hours      String?
+  skills     String[]
+  skillsNote String?
   status  String   @default("new") // new | contacted | active | closed
   /// Their account, when they were signed in.
   userId  String?  @db.ObjectId

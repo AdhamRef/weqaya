@@ -34,6 +34,7 @@ import {
 import { VolunteerSection } from "@/components/volunteer/volunteer-section";
 import { ButtonLink } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { SITE } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 export interface CelebrationData {
@@ -269,8 +270,7 @@ export function ActivatedCelebration({ data }: { data: CelebrationData }) {
 
   // Spread-the-good: native share sheet when available, clipboard fallback.
   const shareApp = useCallback(async () => {
-    const url =
-      typeof window !== "undefined" ? window.location.origin : "https://weqaya";
+    const url = `${SITE.url}/r/site`;
     const payload = {
       title: "وقاية   حماية بيتك من المحتوى الضار",
       text: "فعّلت حماية وقاية على أجهزتي   حماية بسيطة ومجانية من الإباحية والمحتوى الضار. جرّبها لبيتك:",

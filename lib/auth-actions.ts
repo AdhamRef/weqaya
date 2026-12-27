@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { getDb } from "@/lib/prisma";
@@ -13,6 +14,7 @@ import {
 import { decodeAnswers } from "@/lib/answers";
 import { provisionAndLink } from "@/lib/assessments";
 import { logEvents } from "@/lib/journey-log";
+import { cameFrom, SOURCE_COOKIE } from "@/lib/marketing";
 import { validateBeneficiary, beneficiaryKindFor } from "@/lib/beneficiary";
 import { normalizePhone, isValidPhone } from "@/lib/phone";
 
@@ -95,8 +97,9 @@ export async function registerUser(formData: FormData): Promise<AuthResult> {
     const count = await db.user.count();
     const role = count === 0 ? "admin" : "user";
 
+    const from = await cameFrom(db, (await cookies()).get(SOURCE_COOKIE)?.value, formData.get("heardFrom"));
     const user = await db.user.create({
-      data: { name, phone, passwordHash: hashPassword(password), role },
+      data: { name, phone, passwordHash: hashPassword(password), role, ...from },
     });
 
     const sessionUser: SessionUser = { id: user.id, phone, name, role };

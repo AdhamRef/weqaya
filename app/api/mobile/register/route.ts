@@ -2,6 +2,7 @@ import { getDb } from "@/lib/prisma";
 import { hashPassword, type SessionUser } from "@/lib/auth";
 import { normalizePhone, isValidPhone } from "@/lib/phone";
 import { provisionAndLink } from "@/lib/assessments";
+import { cameFrom } from "@/lib/marketing";
 import { normalizeApps } from "@/lib/nextdns";
 import { signMobileToken, apiError, NO_DB, readJson } from "@/lib/mobile-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -168,8 +169,9 @@ export async function POST(req: Request) {
     }
 
     // Never admin from here, whatever the row count.
+    const from = await cameFrom(db, body.source, body.heardFrom);
     const user = await db.user.create({
-      data: { name, phone, passwordHash: hashPassword(password), role: "user" },
+      data: { name, phone, passwordHash: hashPassword(password), role: "user", ...from },
     });
 
     const sessionUser: SessionUser = { id: user.id, phone, name, role: "user" };

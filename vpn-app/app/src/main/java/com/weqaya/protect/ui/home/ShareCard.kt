@@ -38,7 +38,7 @@ import com.weqaya.protect.ui.theme.Brand900
 import com.weqaya.protect.ui.theme.Mint200
 import com.weqaya.protect.ui.theme.Teal700
 
-/** The invitation to pass protection on: a word from the heart, the verse the app is named after, one button. */
+/** The invitation to pass protection on: who needs it, the reward for telling them, one button. */
 @Composable
 fun ShareCard() {
     val context = LocalContext.current
@@ -75,12 +75,12 @@ fun ShareCard() {
         )
         HorizontalDivider(Modifier.padding(vertical = 18.dp), color = Color.White.copy(alpha = 0.14f))
         Text(
-            stringResource(R.string.share_ayah),
+            stringResource(R.string.share_quote),
             style = MaterialTheme.typography.titleLarge,
             color = Color.White,
             textAlign = TextAlign.Center,
         )
-        Text(stringResource(R.string.share_ayah_ref), style = MaterialTheme.typography.labelMedium, color = Mint200)
+        Text(stringResource(R.string.share_quote_ref), style = MaterialTheme.typography.labelMedium, color = Mint200)
         Spacer(Modifier.height(20.dp))
         GradientButton(
             stringResource(R.string.share_action),

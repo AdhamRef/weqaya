@@ -45,6 +45,8 @@ data class QuestionnaireResult(
     val blockBypass: Boolean = true,
     /** Specific sites the person typed in to always block. */
     val denylist: List<String> = emptyList(),
+    /** How they heard about Weqaya, if they said (an id of `HEARD_FROM`). */
+    val heardFrom: String? = null,
 )
 
 /**
@@ -139,6 +141,22 @@ data class ReviewDraft(
     val wantsHelp: Boolean,
     /** Where to reach them. Blank for their account's number. */
     val phone: String,
+)
+
+/** An offer to help. Ids are in ui/volunteer/VolunteerQuestions.kt; blank means not answered. */
+data class VolunteerOffer(
+    val ways: List<String> = emptyList(),
+    /** Their own way to help, when none of ours fits. */
+    val note: String = "",
+    val age: String = "",
+    val occupation: String = "",
+    /** Their work, or what a student studies. */
+    val job: String = "",
+    val gender: String = "",
+    val city: String = "",
+    val hours: String = "",
+    val skills: List<String> = emptyList(),
+    val skillsNote: String = "",
 )
 
 /** One message in «تواصل معنا». */

@@ -1,5 +1,6 @@
 package com.weqaya.protect.data.repository
 
+import com.weqaya.protect.data.local.InstallSource
 import com.weqaya.protect.data.local.WeqayaStore
 import com.weqaya.protect.data.remote.AccountEditRequest
 import com.weqaya.protect.data.remote.LoginRequest
@@ -24,6 +25,7 @@ class AuthRepositoryImpl @Inject constructor(
     private val api: WeqayaApi,
     private val store: WeqayaStore,
     private val json: Json,
+    private val installSource: InstallSource,
 ) : AuthRepository {
 
     override val isSignedIn: Flow<Boolean> = store.token.map { it != null }
@@ -53,6 +55,7 @@ class AuthRepositoryImpl @Inject constructor(
         password: String,
         answers: QuestionnaireResult,
     ): Outcome<Account> {
+        val source = installSource.link()
         val result = apiCall(json) {
             api.register(
                 RegisterRequest(
@@ -68,6 +71,8 @@ class AuthRepositoryImpl @Inject constructor(
                         blockBypass = answers.blockBypass,
                         denylist = answers.denylist,
                     ),
+                    source = source,
+                    heardFrom = answers.heardFrom,
                 ),
             )
         }

@@ -31,4 +31,11 @@ class PlayBuildTest {
         assertFalse(BuildConfig.HARD_LOCK)
         assertFalse(HomeUiState().steps().any { it.first == StepId.Admin || it.first == StepId.Guard })
     }
+
+    /** Play forbids VPN apps that block ads, and here the app can always be removed. */
+    @Test fun `the message people send promises neither`() {
+        val message = ApplicationProvider.getApplicationContext<Application>().getString(R.string.share_message)
+        assertFalse(message, message.contains("الإعلانات الضارة"))
+        assertFalse(message, message.contains("طفلك إيقافها"))
+    }
 }

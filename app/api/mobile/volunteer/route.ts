@@ -7,7 +7,8 @@ import { saveVolunteer } from "@/lib/volunteers";
 /*
   «تطوّع معنا» in the app. See lib/volunteers.ts.
 
-  POST { ways, note, phone } → { ok }  phone: where to reach them
+  POST { ways, note, phone, age, occupation, job, gender, city, hours, skills, skillsNote } → { ok }
+  phone: where to reach them. Everything after it is new in 1.12.5; older apps don't send it.
 */
 export async function POST(req: Request) {
   const session = await getMobileUser(req);

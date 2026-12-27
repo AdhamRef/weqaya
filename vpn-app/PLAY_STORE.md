@@ -93,6 +93,12 @@ Collected (all encrypted in transit, none sold, none used for ads):
 - **Web browsing → Web browsing history** — *domain names only*, processed and
   kept 90 days by our service provider NextDNS so it can block. Never shown in the app or
   the dashboard, to a parent or anyone else. App functionality. (Provider = service provider, not "shared".)
+  Our server also adds up how many visits to harmful sites were blocked each day, for everyone
+  together (`lib/dangers.ts`; also Analytics): daily totals only, no person and no site name.
+- **Personal info → Other info** — two things. How they heard about us, if they answer, and the name of our own
+  link they installed from (Play install referrer; permission `BIND_GET_INSTALL_REFERRER_SERVICE` comes with
+  its library). And for people who volunteer: age range, studies or work, hours a week, and if they answer,
+  gender, city and skills. App functionality, Analytics. Optional: the app works fully without them.
 - **Messages → Other in-app messages** — what people write to us in «تواصل معنا» and «تطوّع معنا», kept
   with their account so we can answer. App functionality. Optional.
 - **App info and performance → Crash logs** — only if the user chooses to send one

@@ -10,6 +10,7 @@ import com.weqaya.protect.domain.Outcome
 import com.weqaya.protect.domain.map
 import com.weqaya.protect.domain.model.Message
 import com.weqaya.protect.domain.model.MessageTopic
+import com.weqaya.protect.domain.model.VolunteerOffer
 import com.weqaya.protect.domain.repository.MessageRepository
 import com.weqaya.protect.vpn.Notifications
 import kotlinx.coroutines.flow.Flow
@@ -35,8 +36,10 @@ class MessageRepositoryImpl @Inject constructor(
         read(apiCall(json) { api.sendMessage(SendMessageRequest(id, topic?.wire.orEmpty(), text, store.deviceId(), phone)) })
             .also { if (it is Outcome.Ok) store.setContactPhone(phone) }
 
-    override suspend fun volunteer(ways: List<String>, note: String, phone: String): Outcome<Unit> =
-        apiCall(json) { api.volunteer(VolunteerRequest(ways, note, phone)) }
+    override suspend fun volunteer(offer: VolunteerOffer, phone: String): Outcome<Unit> =
+        apiCall(json) {
+            with(offer) { api.volunteer(VolunteerRequest(ways, note, phone, age, occupation, job, gender, city, hours, skills, skillsNote)) }
+        }
             .also { if (it is Outcome.Ok) store.setContactPhone(phone) }
 
     override suspend fun check() {

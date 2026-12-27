@@ -88,7 +88,7 @@
 
     <!-- ── Home: the one screen that matters ── -->
     <string name="home_greeting">%1$s، %2$s</string>
-    <string name="home_status_on">موبايلك محمي</string>
+    <string name="home_status_on">الحماية تعمل الآن</string>
     <string name="home_status_off">الحماية متوقفة</string>
     <string name="home_status_connecting">لحظات ونبدأ…</string>
     <string name="home_status_failed">توقفت الحماية فجأة</string>
@@ -97,7 +97,7 @@
     <string name="home_retry">أعد تشغيل الحماية</string>
 
     <string name="home_hint_off">اضغط الزر، ثم وافق على رسالة الموبايل.</string>
-    <string name="home_hint_on">نحجب المواقع الضارة على هذا الموبايل الآن.</string>
+    <string name="home_hint_on">ما يؤذي قلبك محجوب عنك، ليلًا ونهارًا.</string>
     <string name="home_hint_connecting">نشغّل الحماية على موبايلك.</string>
     <string name="home_hint_failed">اضغط الزر لتعود فورًا.</string>
     <string name="home_since">محمي منذ %1$s</string>
@@ -358,10 +358,57 @@
     <string name="volunteer_tech_sub">التطبيق، أو الموقع، أو تجربتهما</string>
     <string name="volunteer_other">بطريقة أخرى</string>
     <string name="volunteer_other_sub">عندك فكرة؟ نسمعها منك</string>
-    <string name="volunteer_note">حدّثنا عن نفسك (اختياري)</string>
-    <string name="volunteer_note_hint">خبرتك، أو الوقت المناسب لك</string>
     <string name="volunteer_note_other">كيف تحب أن تساعد؟</string>
     <string name="volunteer_note_other_hint">اكتب فكرتك، ولو كانت بسيطة</string>
+    <string name="volunteer_about">عرّفنا بنفسك</string>
+    <string name="volunteer_about_desc">أسئلة سريعة، لنختار لك ما يناسبك.</string>
+    <string name="volunteer_age">كم عمرك؟</string>
+    <string name="volunteer_age_under18">أقل من ١٨</string>
+    <string name="volunteer_age_18">١٨ إلى ٢٤</string>
+    <string name="volunteer_age_25">٢٥ إلى ٣٤</string>
+    <string name="volunteer_age_35">٣٥ إلى ٤٤</string>
+    <string name="volunteer_age_45">٤٥ أو أكثر</string>
+    <string name="volunteer_young">جميل أن تبدأ مبكرًا. أخبر والديك أنك تتطوع معنا.</string>
+    <string name="volunteer_occupation">ماذا تفعل الآن؟</string>
+    <string name="volunteer_student">طالب</string>
+    <string name="volunteer_employee">موظف</string>
+    <string name="volunteer_freelance">عمل حر</string>
+    <string name="volunteer_home">ربة منزل</string>
+    <string name="volunteer_occupation_other">غير ذلك</string>
+    <string name="volunteer_job">ما عملك؟</string>
+    <string name="volunteer_job_hint">مثال: مدرس، مهندس، محاسب</string>
+    <string name="volunteer_study">ماذا تدرس؟ (اختياري)</string>
+    <string name="volunteer_study_hint">مثال: ثانوي، طب، هندسة</string>
+    <string name="volunteer_gender">أنت (اختياري)</string>
+    <string name="volunteer_gender_desc">لتساعد الأخت أختها، والأخ أخاه.</string>
+    <string name="volunteer_man">رجل</string>
+    <string name="volunteer_woman">امرأة</string>
+    <string name="volunteer_city">مدينتك (اختياري)</string>
+    <string name="volunteer_hours">كم ساعة تستطيع في الأسبوع؟</string>
+    <string name="volunteer_hours_desc">القليل الدائم يكفي.</string>
+    <string name="volunteer_hours_lt1">أقل من ساعة</string>
+    <string name="volunteer_hours_1">١ إلى ٣ ساعات</string>
+    <string name="volunteer_hours_4">٤ إلى ٧ ساعات</string>
+    <string name="volunteer_hours_8">٨ ساعات أو أكثر</string>
+    <string name="volunteer_skills">ما الذي تجيده؟ (اختياري)</string>
+    <string name="volunteer_skills_desc">اختر كل ما ينطبق عليك.</string>
+    <string name="volunteer_skill_design">تصميم</string>
+    <string name="volunteer_skill_video">مونتاج فيديو</string>
+    <string name="volunteer_skill_photo">تصوير</string>
+    <string name="volunteer_skill_voice">تعليق صوتي</string>
+    <string name="volunteer_skill_writing">كتابة</string>
+    <string name="volunteer_skill_social">إدارة صفحات</string>
+    <string name="volunteer_skill_audience">عندي متابعون</string>
+    <string name="volunteer_skill_marketing">تسويق وإعلانات</string>
+    <string name="volunteer_skill_speaking">إلقاء وتقديم</string>
+    <string name="volunteer_skill_dawah">دعوة وعلوم شرعية</string>
+    <string name="volunteer_skill_counseling">إرشاد نفسي أو أسري</string>
+    <string name="volunteer_skill_teaching">تدريس</string>
+    <string name="volunteer_skill_coding">برمجة</string>
+    <string name="volunteer_skill_testing">تجربة التطبيقات</string>
+    <string name="volunteer_skill_languages">ترجمة ولغات</string>
+    <string name="volunteer_skill_organizing">تنظيم وإدارة</string>
+    <string name="volunteer_skills_note">مهارة أخرى، أو خبرة تفيدنا (اختياري)</string>
     <string name="volunteer_reach">نتواصل معك على هذا الرقم بخصوص التطوع فقط.</string>
     <string name="volunteer_failed">لم يصلنا طلبك بعد. لنحاول مرة أخرى.</string>
     <string name="volunteer_too_many">أرسلت طلبات كثيرة. حاول بعد ساعة.</string>
@@ -369,13 +416,14 @@
     <string name="volunteer_done_body">وصلنا طلبك، وسيتواصل معك فريق وقاية لنبدأ معًا. نسأل الله أن يجعله في ميزان حسناتك.</string>
     <string name="volunteer_done_action">ارجع</string>
 
-    <string name="share_badge">صدقة جارية</string>
-    <string name="share_title">من تحبه، خذ\u00A0بيده إلى الجنة</string>
-    <string name="share_body">تخاف عليه من المرض والحوادث، فكيف بما يطفئ نور قلبه؟ لا تسأله ولا تحرجه. أرسل له وقاية، وادعُ له في سجودك.</string>
-    <string name="share_ayah">﴿قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا﴾</string>
-    <string name="share_ayah_ref">سورة التحريم: ٦</string>
-    <string name="share_action">شارك وقاية</string>
-    <string name="share_message">«مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ» ﷺ\n\nأنصحك بتطبيق «وقاية» 🛡️\nيحجب الإباحية والمحتوى الضار على موبايلك وأجهزة بيتك، مجاني بالكامل، ولا يبيع بياناتك.\n\n﴿قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا﴾\nاحمِ نفسك وأولادك من هنا 👇\nhttps://weekaya.com</string>
+    <string name="share_badge">أجر يصلك مع كل بيت</string>
+    <string name="share_title">هناك من يحتاجها بشدة، ولا\u00A0يعرف أنها\u00A0موجودة</string>
+    <string name="share_body">شاب يحاول أن يحفظ نفسه، وأم تخاف على أولادها. قد تكون رسالتك هي السبب، ولك مثل أجرهم بإذن الله.</string>
+    <string name="share_quote">«مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ»</string>
+    <string name="share_quote_ref">رواه مسلم</string>
+    <string name="share_action">شارك وقاية الآن</string>
+    <!-- Play has its own (src/play): change both. -->
+    <string name="share_message">كم مرة ظهر لك مشهد لا يليق، وأنت لم تبحث عنه؟\nماذا لو كان الموبايل في يد طفلك؟\n\nليس ذنبك ولا ذنبه. والحل أسهل مما تظن.\n\n🛡️ «وقاية» تحجبه قبل أن يظهر:\n✅ تحجب المحتوى الإباحي والضار، والإعلانات الضارة\n✅ لا تتوقف بضغطة في لحظة ضعف، ولا يسهل على طفلك إيقافها\n✅ مجانية، خالية من الإعلانات، ولا تبيع بياناتك\n\n﴿قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا﴾\n\nاحمِ نفسك وأهلك الليلة:\nhttps://weekaya.com/r/app\n\nوأرسلها لغيرك، فمن دلّ على خير فله مثل أجر فاعله.</string>
 
     <!-- ── Leaving: the waiting period ── -->
     <string name="settings_stop">إيقاف الحماية</string>
@@ -398,6 +446,15 @@
     <string name="q_extra_title">حماية إضافية</string>
     <string name="q_summary">سنحجب لك %1$s</string>
     <string name="q_summary_apps">و%1$s</string>
+    <string name="q_heard_title">كيف عرفت وقاية؟ (اختياري)</string>
+    <string name="q_heard_friend">صديق أو قريب</string>
+    <string name="q_heard_influencer">شخص أتابعه</string>
+    <string name="q_heard_facebook">فيسبوك أو إنستجرام</string>
+    <string name="q_heard_tiktok">تيك توك</string>
+    <string name="q_heard_youtube">يوتيوب</string>
+    <string name="q_heard_search">بحثت بنفسي</string>
+    <string name="q_heard_community">مسجد أو مدرسة</string>
+    <string name="q_heard_other">غير ذلك</string>
     <string name="q_password_hint">٨ أحرف أو أرقام على الأقل</string>
     <string name="login_no_account">أول مرة معنا؟</string>
     <string name="login_forgot">نسيت كلمة المرور؟ اطلب المساعدة</string>

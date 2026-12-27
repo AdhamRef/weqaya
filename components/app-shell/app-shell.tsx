@@ -11,6 +11,7 @@ import {
   House,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   MessagesSquare,
   Plus,
@@ -42,6 +43,7 @@ const ICONS = {
   account: CircleUserRound,
   followup: BellRing,
   journeys: Route,
+  marketing: Megaphone,
   person: UserRound,
   add: Plus,
 } as const;

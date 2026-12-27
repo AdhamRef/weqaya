@@ -42,6 +42,8 @@ data class QuestionnaireUiState(
     val national: String = "",
     val password: String = "",
     val showPassword: Boolean = false,
+    /** Optional: an id of [HEARD_FROM]. */
+    val heardFrom: String? = null,
     val loading: Boolean = false,
     val errorRes: Int? = null,
     val signedIn: Boolean = false,
@@ -145,6 +147,8 @@ class QuestionnaireViewModel @Inject constructor(
         it.copy(national = digitsOnly(value).trimStart('0'), errorRes = null)
     }
     fun onPassword(value: String) = _state.update { it.copy(password = value, errorRes = null) }
+    /** Tapping the same answer again takes it back. */
+    fun onHeardFrom(id: String) = _state.update { it.copy(heardFrom = id.takeIf { new -> new != it.heardFrom }) }
     fun togglePasswordVisibility() = _state.update { it.copy(showPassword = !it.showPassword) }
 
     /** True when [back] should leave the questionnaire entirely (step 0). */
@@ -188,6 +192,7 @@ class QuestionnaireViewModel @Inject constructor(
                     safeSearch = s.safeSearch,
                     blockBypass = s.blockBypass,
                     denylist = s.denylist,
+                    heardFrom = s.heardFrom,
                 ),
             )
             when (result) {

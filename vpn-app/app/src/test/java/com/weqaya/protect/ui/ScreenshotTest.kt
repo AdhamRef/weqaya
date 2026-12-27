@@ -50,6 +50,7 @@ import com.weqaya.protect.domain.model.Reviews
 import com.weqaya.protect.domain.model.SetupGuide
 import com.weqaya.protect.domain.model.SetupStep
 import com.weqaya.protect.domain.model.StopReason
+import com.weqaya.protect.domain.model.VolunteerOffer
 import com.weqaya.protect.ui.components.AppLogos
 import com.weqaya.protect.ui.components.BottomNav
 import com.weqaya.protect.ui.components.ConfirmContent
@@ -109,6 +110,7 @@ import com.weqaya.protect.ui.theme.Canvas
 import com.weqaya.protect.ui.theme.Surface
 import com.weqaya.protect.ui.theme.WeqayaTheme
 import com.weqaya.protect.ui.volunteer.VolunteerContent
+import com.weqaya.protect.ui.volunteer.VolunteerStep
 import com.weqaya.protect.ui.volunteer.VolunteerUiState
 import com.weqaya.protect.vpn.OemPowerManager
 import com.weqaya.protect.vpn.VpnRefusal
@@ -290,6 +292,9 @@ class ScreenshotTest {
 
     @Test fun signup() = shot("06-signup") { QuestionnaireContent(quiz(3), QuestionnaireActions()) }
 
+    @Test @Config(qualifiers = "+h1050dp")
+    fun signupHeard() = shot("06-signup-heard") { QuestionnaireContent(quiz(3).copy(heardFrom = "influencer"), QuestionnaireActions()) }
+
     @Test fun computing() = shot("07-computing") { QuestionnaireContent(quiz(3).copy(loading = true), QuestionnaireActions()) }
 
     @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h568dp")
@@ -306,16 +311,29 @@ class ScreenshotTest {
         ContactContent(ContactUiState(messages = emptyList(), topic = MessageTopic.Idea), ContactActions())
     }
 
-    @Test fun volunteer() = shot("35-volunteer") { VolunteerContent(VolunteerUiState(ways = setOf("setup")), {}, {}, {}, {}) }
+    private val helper = VolunteerOffer(
+        listOf("setup"), age = "25-34", occupation = "employee", job = "مدرس", gender = "woman", city = "القاهرة",
+        hours = "1-3", skills = listOf("design", "teaching"),
+    )
+
+    @Test @Config(qualifiers = "+h1000dp")
+    fun volunteerAbout() = shot("35-volunteer-about") { VolunteerContent(VolunteerUiState(VolunteerStep.About, helper)) }
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h1250dp")
+    fun volunteerAboutYoung() = shot("35-volunteer-about-young") {
+        VolunteerContent(VolunteerUiState(VolunteerStep.About, VolunteerOffer(listOf("setup"), age = "under18", occupation = "student")))
+    }
+
+    @Test fun volunteer() = shot("35-volunteer") { VolunteerContent(VolunteerUiState(offer = VolunteerOffer(ways = listOf("setup")))) }
 
     @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h568dp")
     fun volunteerFailed() = shot("35-volunteer-failed") {
-        VolunteerContent(VolunteerUiState(ways = setOf("spread"), errorRes = R.string.volunteer_failed), {}, {}, {}, {})
+        VolunteerContent(VolunteerUiState(VolunteerStep.Skills, helper, errorRes = R.string.volunteer_failed))
     }
 
-    @Test fun volunteerDone() = shot("35-volunteer-done") { VolunteerContent(VolunteerUiState(sent = true), {}, {}, {}, {}) }
+    @Test fun volunteerDone() = shot("35-volunteer-done") { VolunteerContent(VolunteerUiState(sent = true)) }
 
-    @Test fun volunteerOther() = shot("35-volunteer-other") { VolunteerContent(VolunteerUiState(ways = setOf("other")), {}, {}, {}, {}) }
+    @Test fun volunteerOther() = shot("35-volunteer-other") { VolunteerContent(VolunteerUiState(offer = VolunteerOffer(ways = listOf("other")))) }
 
     @Test fun shareCard() = shot("37-share-card") { ShareCard() }
 
@@ -346,7 +364,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "+h1250dp")
     fun volunteerPhone() = shot("35-volunteer-phone") {
-        VolunteerContent(VolunteerUiState(ways = setOf("setup"), phone = mine), {}, {}, {}, {})
+        VolunteerContent(VolunteerUiState(VolunteerStep.Skills, helper, phone = mine))
     }
 
     @Test fun contactChat() = shot("34-contact-chat") { ContactContent(ContactUiState(messages = chat), ContactActions()) }

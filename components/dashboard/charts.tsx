@@ -24,8 +24,10 @@ function niceMax(n: number): number {
  * Requests per day: allowed, with the stopped ones at the base. Time runs the way
  * Arabic reads, so the newest day is on the left. Point, drag or use the arrows to
  * read a day; the same numbers are in the table below.
+ *
+ * [stoppedOnly]: every request here was stopped, so there is nothing to compare it with.
  */
-export function ActivityChart({ days, summary }: { days: ActivityDay[]; summary: string }) {
+export function ActivityChart({ days, summary, stoppedOnly = false }: { days: ActivityDay[]; summary: string; stoppedOnly?: boolean }) {
   const [picked, setPicked] = useState<number | null>(null);
   const n = days.length;
   const max = niceMax(Math.max(...days.map((d) => d.total)));
@@ -51,7 +53,7 @@ export function ActivityChart({ days, summary }: { days: ActivityDay[]; summary:
 
       <div aria-live="polite" className="mt-4 flex min-h-7 flex-wrap items-center gap-x-5 gap-y-1 text-sm text-ink-600">
         {day && <span className="font-extrabold text-brand-800">{day.label}</span>}
-        <Key color={ALLOWED} label="مسموحة" value={day && day.total - day.blocked} />
+        {!stoppedOnly && <Key color={ALLOWED} label="مسموحة" value={day && day.total - day.blocked} />}
         <Key color={BLOCKED} label="أوقفناها" value={day && day.blocked} />
       </div>
 
@@ -66,7 +68,7 @@ export function ActivityChart({ days, summary }: { days: ActivityDay[]; summary:
         <div className="min-w-0 flex-1">
           <div
             role="group"
-            aria-label="الطلبات في كل يوم. استخدم السهمين يمينًا ويسارًا لقراءة الأيام"
+            aria-label={`${stoppedOnly ? "ما أوقفناه" : "الطلبات"} في كل يوم. استخدم السهمين يمينًا ويسارًا لقراءة الأيام`}
             tabIndex={0}
             onKeyDown={onKey}
             onPointerDown={pick}
@@ -88,7 +90,7 @@ export function ActivityChart({ days, summary }: { days: ActivityDay[]; summary:
                     style={{ height: `${((d.total - d.blocked) / max) * 100}%` }}
                   />
                   {d.blocked > 0 && (
-                    <span className={cn("mt-0.5 w-full max-w-5", BLOCKED)} style={{ height: `${(d.blocked / max) * 100}%` }} />
+                    <span className={cn("w-full max-w-5", stoppedOnly ? "rounded-t-[3px]" : "mt-0.5", BLOCKED)} style={{ height: `${(d.blocked / max) * 100}%` }} />
                   )}
                 </div>
               ))}
@@ -110,7 +112,7 @@ export function ActivityChart({ days, summary }: { days: ActivityDay[]; summary:
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-surface-muted text-ink-600">
               <tr>
-                {["اليوم", "كل الطلبات", "أوقفناها"].map((h) => (
+                {(stoppedOnly ? ["اليوم", "أوقفناها"] : ["اليوم", "كل الطلبات", "أوقفناها"]).map((h) => (
                   <th key={h} scope="col" className="px-3.5 py-2.5 text-start font-bold">
                     {h}
                   </th>
@@ -123,7 +125,7 @@ export function ActivityChart({ days, summary }: { days: ActivityDay[]; summary:
                   <th scope="row" className="px-3.5 py-2.5 text-start font-bold">
                     {d.label}
                   </th>
-                  <td className="px-3.5 py-2.5">{num(d.total)}</td>
+                  {!stoppedOnly && <td className="px-3.5 py-2.5">{num(d.total)}</td>}
                   <td className="px-3.5 py-2.5">{num(d.blocked)}</td>
                 </tr>
               ))}
