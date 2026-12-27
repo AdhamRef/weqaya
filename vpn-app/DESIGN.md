@@ -45,6 +45,8 @@ protection is on, sleeps when off, and worries when something broke.
 small smile (`public/weqaya_logo.png`). It comes alive only by moving: it floats,
 breathes, blinks, looks around, opens the winking eye for a moment, and laughs when
 tapped. `Mascot.kt` and the site's `components/ui/shield-face.tsx` draw the same shapes.
+On «هذه الصفحة مقفلة» (`ui/guard/GuardCard.kt`, website build only) both eyes follow the finger
+and its halo breathes with «خذ نفسًا عميقًا», under the icon's own night sky. «رجوع» never scrolls away.
 The launcher icon is that logo in a quiet night sky (`ic_launcher_*.xml`; the store
 picture is `store/play-icon-512.png`). Calm and grown-up, never cartoonish.
 
@@ -124,6 +126,9 @@ Images land in `app/build/screens`.
   always on) have no "skip" until they were tried once: some phones can't do one, and nobody
   may be stuck. The app opens on them again on later visits (`remind`), and a notification
   comes at most once a day. The hero says "locked" only once they're done.
+- The button always leads somewhere: the maker's page, else the battery list, else the app's own
+  page, else Settings (`openFirst`, `OemPowerManager.autoStartScreens`). If nothing opens at all,
+  the page says so with help and "later". A step no app can read always has a way past it too.
 - The other steps can be skipped; the closing page says honestly what is still open.
 - What the guard sees, and that stopping it needs our approval, stays above the button on the pages that grant it.
 - The "another DNS" alert needs evidence (`FilterEvidence`), not just an odd setting.

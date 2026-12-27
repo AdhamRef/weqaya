@@ -62,6 +62,7 @@ import com.weqaya.protect.ui.settings.RequestNotice
 import com.weqaya.protect.ui.theme.Brand800
 import com.weqaya.protect.ui.theme.Canvas
 import com.weqaya.protect.ui.theme.Ink600
+import com.weqaya.protect.util.openFirst
 import com.weqaya.protect.util.rememberOnResume
 import kotlinx.coroutines.delay
 
@@ -211,12 +212,12 @@ fun HomeScreen(
             onRefresh = viewModel::refresh,
             onRelock = viewModel::relock,
             onStep = viewModel::startFlow,
-            onFixDns = { runCatching { context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) } },
+            onFixDns = { context.openFirst(Intent(Settings.ACTION_WIRELESS_SETTINGS), Intent(Settings.ACTION_SETTINGS)) },
             onFixVpn = {
                 // Not running, so the guard isn't either — but open the
                 // allowance anyway in case it comes up meanwhile.
                 viewModel.guard.allowSetupScreens(Guard.SetupScreen.Vpn)
-                runCatching { context.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
+                context.openFirst(*vpnPages())
             },
             onContact = { onOpenContact(null) },
             onVolunteer = onOpenVolunteer,

@@ -132,8 +132,11 @@ object IpPacket {
         packet.put(8, 64) // TTL — this is a local hop; anything > 1 is fine.
         packet.put(9, PROTO_UDP.toByte())
         packet.putShort(10, 0) // checksum placeholder, filled below
-        packet.put(12, query.destIp.address)   // from the resolver...
-        packet.put(16, query.sourceIp.address) // ...back to the asker
+        // Positioned first: `put(index, bytes)` in one call only exists from Android 15, and
+        // would crash every older phone on its first answer.
+        packet.position(12)
+        packet.put(query.destIp.address)   // from the resolver...
+        packet.put(query.sourceIp.address) // ...back to the asker
 
         val header = ByteArray(MIN_IPV4_HEADER)
         packet.position(0)

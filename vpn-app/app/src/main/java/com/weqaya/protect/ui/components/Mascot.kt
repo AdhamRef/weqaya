@@ -5,10 +5,13 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.StartOffsetType
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -72,9 +75,12 @@ enum class Mood {
  * Drawn in the same 728×820 coordinates as the website's (components/ui/shield-face.tsx).
  * Decorative: whatever hosts it must say the state in words. Tapping it is only play
  * ([onTap] may add to it), so it isn't announced as a button.
+ *
+ * [gaze]: something to look at, from -1 to 1 across and down. It opens both eyes and follows
+ * it; null, and it looks around by itself.
  */
 @Composable
-fun Mascot(mood: Mood, modifier: Modifier = Modifier, onTap: () -> Unit = {}) {
+fun Mascot(mood: Mood, modifier: Modifier = Modifier, onTap: () -> Unit = {}, gaze: Offset? = null) {
     val loop = rememberInfiniteTransition(label = "mascot")
     // Two on one screen never blink together.
     val offset = remember { StartOffset((0..4_000).random(), StartOffsetType.FastForward) }
@@ -138,6 +144,8 @@ fun Mascot(mood: Mood, modifier: Modifier = Modifier, onTap: () -> Unit = {}) {
         label = "peek",
     )
 
+    val follow by animateOffsetAsState(gaze ?: Offset.Zero, spring(stiffness = Spring.StiffnessLow), label = "gaze")
+
     val view = LocalView.current
     val tapped by rememberUpdatedState(onTap)
     val hop = remember { Animatable(0f) }
@@ -177,12 +185,15 @@ fun Mascot(mood: Mood, modifier: Modifier = Modifier, onTap: () -> Unit = {}) {
                     1f - 0.012f * (1f - breath) - 0.07f * squash,
                     pivot = Offset(364f, 816f),
                 )
-            }) { creature(shown, open, glance, peek > 0.5f) }
+            }) {
+                if (gaze != null) creature(shown, open, follow, peek = true)
+                else creature(shown, open, Offset(glance, follow.y), peek > 0.5f)
+            }
         }
     }
 }
 
-private fun DrawScope.creature(mood: Mood, open: Float, glance: Float, peek: Boolean) {
+private fun DrawScope.creature(mood: Mood, open: Float, glance: Offset, peek: Boolean) {
     drawPath(
         OUTER,
         Brush.linearGradient(
@@ -225,8 +236,8 @@ private fun DrawScope.creature(mood: Mood, open: Float, glance: Float, peek: Boo
             curve(322f, 492f, 364f, 506f, 406f, 492f)
         }
         Mood.Worried -> {
-            eye(LEFT_EYE, open, 0f, y = 353f)
-            eye(RIGHT_EYE, open, 0f, y = 353f)
+            eye(LEFT_EYE, open, Offset(0f, glance.y), y = 353f)
+            eye(RIGHT_EYE, open, Offset(0f, glance.y), y = 353f)
             curve(180f, 256f, 225f, 230f, 276f, 220f)
             curve(548f, 256f, 503f, 230f, 452f, 220f)
             curve(296f, 524f, 364f, 464f, 432f, 524f)
@@ -257,10 +268,10 @@ private val INNER = Path().apply {
     close()
 }
 
-/** [open]: 1 is wide, 0 shut. [glance]: -1 looks to one side, 1 to the other. */
-private fun DrawScope.eye(x: Float, open: Float, glance: Float, y: Float = 335f) =
+/** [open]: 1 is wide, 0 shut. [glance]: where it looks, from -1 to 1 each way. */
+private fun DrawScope.eye(x: Float, open: Float, glance: Offset, y: Float = 335f) =
     withTransform({
-        translate(left = glance * 18f)
+        translate(left = glance.x * 18f, top = glance.y * 16f)
         scale(1f, open, Offset(x, y))
     }) {
         drawOval(Brand500, Offset(x - 67f, y - 76f), Size(134f, 152f))

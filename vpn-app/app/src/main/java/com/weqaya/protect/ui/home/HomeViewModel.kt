@@ -20,6 +20,7 @@ import com.weqaya.protect.domain.model.ReviewRequest
 import com.weqaya.protect.guard.Guard
 import com.weqaya.protect.guard.RequestCenter
 import com.weqaya.protect.ui.settings.toShow
+import com.weqaya.protect.util.openFirst
 import com.weqaya.protect.vpn.OemPowerManager
 import com.weqaya.protect.vpn.PrivateDnsDetector
 import com.weqaya.protect.vpn.ProtectionController
@@ -277,7 +278,7 @@ class HomeViewModel @Inject constructor(
         val part = state.value.guardStep
         left = step to part
         local.update { it.copy(flow = SetupFlow(step, opened = true)) }
-        when (step) {
+        val opened = when (step) {
             // Some makers have no page of their own for these, and open App info.
             StepId.Battery -> {
                 guard.allowSetupScreens(Guard.SetupScreen.AppInfo)
@@ -289,23 +290,27 @@ class HomeViewModel @Inject constructor(
             }
             StepId.Admin -> {
                 guard.allowSetupScreens(Guard.SetupScreen.Admin)
-                runCatching { activity.startActivity(guard.adminIntent()) }
+                activity.openFirst(guard.adminIntent())
             }
             StepId.AlwaysOn -> {
                 guard.allowSetupScreens(Guard.SetupScreen.Vpn)
-                runCatching { activity.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
+                activity.openFirst(*vpnPages())
             }
             StepId.Guard -> openGuardStep(activity, part)
+        }
+        if (!opened) {
+            // Nothing opened, so nothing will be come back from: offer help and a way on now.
+            left = null
+            local.update { it.copy(flow = SetupFlow(step, opened = true, missed = true)) }
+            return
         }
         bringBackWhenDone(activity.applicationContext, step, part)
     }
 
-    private fun openGuardStep(activity: Context, step: GuardStep) {
-        when (step) {
-            GuardStep.UsageAccess -> launchGuard(activity, guard.usageAccessIntent())
-            GuardStep.Overlay -> launchGuard(activity, guard.overlayIntent())
-            GuardStep.Done -> Unit
-        }
+    private fun openGuardStep(activity: Context, step: GuardStep): Boolean = when (step) {
+        GuardStep.UsageAccess -> launchGuard(activity, guard.usageAccessIntent())
+        GuardStep.Overlay -> launchGuard(activity, guard.overlayIntent())
+        GuardStep.Done -> true
     }
 
     /**
@@ -337,11 +342,11 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun launchGuard(activity: Context, intent: Intent) {
+    private fun launchGuard(activity: Context, intent: Intent): Boolean {
         guard.allowSetupScreens(Guard.SetupScreen.Guard)
         guard.allowSetupScreens(Guard.SetupScreen.AppInfo)
-        runCatching { activity.startActivity(intent) }
-            .onFailure { runCatching { activity.startActivity(guard.appInfoIntent()) } }
+        // Some phones only have the page that lists every app.
+        return activity.openFirst(intent, Intent(intent.action), guard.appInfoIntent())
     }
 
     /** No phone lets us read these back, so the user's word is what counts. */
@@ -358,3 +363,10 @@ class HomeViewModel @Inject constructor(
     /** Before API 29 Always-on can't be read back, so we ask. */
     val alwaysOnReadable: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 }
+
+/** The VPN page, or the nearest page above it on phones that hide it. */
+internal fun vpnPages() = arrayOf(
+    Intent(Settings.ACTION_VPN_SETTINGS),
+    Intent(Settings.ACTION_WIRELESS_SETTINGS),
+    Intent(Settings.ACTION_SETTINGS),
+)

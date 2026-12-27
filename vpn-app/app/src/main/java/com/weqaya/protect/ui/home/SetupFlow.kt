@@ -13,6 +13,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -152,6 +154,7 @@ fun SetupFlowScreen(state: HomeUiState, flow: SetupFlow, actions: SetupActions, 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StepPage(
     state: HomeUiState,
@@ -234,9 +237,16 @@ private fun StepPage(
             }
             if (ask) {
                 GradientButton(stringResource(R.string.flow_confirm), actions.onConfirm)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    QuietButton(stringResource(R.string.flow_reopen), actions.onOpen, Modifier.weight(1f))
-                    QuietButton(stringResource(R.string.flow_help), { actions.onHelp(step) }, Modifier.weight(1f))
+                // Wraps to a second line rather than breaking a word on a small phone.
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    QuietButton(stringResource(R.string.flow_reopen), actions.onOpen)
+                    QuietButton(stringResource(R.string.flow_help), { actions.onHelp(step) })
+                    // Some phones have no such switch: nobody should have to say yes to move on.
+                    QuietButton(
+                        stringResource(if (step.essential) R.string.flow_later else R.string.flow_skip),
+                        actions.onNext,
+                        color = Ink600,
+                    )
                 }
             } else {
                 GradientButton(stringResource(guide.button), actions.onOpen)

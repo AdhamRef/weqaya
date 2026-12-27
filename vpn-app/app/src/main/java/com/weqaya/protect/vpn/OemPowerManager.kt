@@ -1,6 +1,5 @@
 package com.weqaya.protect.vpn
 
-import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -8,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import com.weqaya.protect.util.openFirst
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,7 +34,7 @@ import javax.inject.Singleton
  *     non-standard, invisible to the platform APIs, and the actual reason a
  *     Huawei phone kills a running VPN.
  *
- * Component names are tried in order and launched inside a try/catch rather than
+ * Screens are tried in order, a miss caught ([openFirst]), rather than
  * probed with `resolveActivity`: on Android 11+ package visibility hides other
  * apps' components unless we declare QUERY_ALL_PACKAGES, and this app will not
  * ask for that permission — an app that wants a parent's trust shouldn't be able
@@ -60,30 +60,7 @@ class OemPowerManager @Inject constructor(
         OTHER(""),
     }
 
-    val vendor: Vendor by lazy {
-        val make = Build.MANUFACTURER.lowercase()
-        val brand = Build.BRAND.lowercase()
-        when {
-            // Honor shipped EMUI for years and still uses Huawei's manager on
-            // most builds in this market.
-            make.contains("huawei") || brand.contains("huawei") || brand.contains("honor") ->
-                Vendor.HUAWEI
-            make.contains("xiaomi") || brand.contains("redmi") || brand.contains("poco") ->
-                Vendor.XIAOMI
-            // Realme and OnePlus both run ColorOS now, but OnePlus kept its own
-            // chain-launch Activity on older builds, so it stays separate.
-            make.contains("oppo") || brand.contains("realme") -> Vendor.OPPO
-            make.contains("vivo") || brand.contains("iqoo") -> Vendor.VIVO
-            make.contains("samsung") -> Vendor.SAMSUNG
-            // Transsion: the Infinix/Tecno/itel family this app was written for.
-            make.contains("infinix") || make.contains("tecno") || make.contains("itel") ||
-                brand.contains("infinix") || brand.contains("tecno") -> Vendor.TRANSSION
-            make.contains("oneplus") -> Vendor.ONEPLUS
-            make.contains("meizu") -> Vendor.MEIZU
-            make.contains("asus") -> Vendor.ASUS
-            else -> Vendor.OTHER
-        }
-    }
+    val vendor: Vendor by lazy { vendorOf(Build.MANUFACTURER, Build.BRAND) }
 
     /** Whether this phone has a vendor killer worth walking the user to. */
     val needsAutoStartHelp: Boolean get() = vendor != Vendor.OTHER
@@ -115,7 +92,9 @@ class OemPowerManager @Inject constructor(
             Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
             Uri.parse("package:${context.packageName}"),
         )
-        return launch(activity, intent) || openAppDetails(activity)
+        // The list of all apps, where the dialog is missing.
+        return activity.openFirst(intent, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) ||
+            openAppDetails(activity)
     }
 
     /**
@@ -124,107 +103,110 @@ class OemPowerManager @Inject constructor(
      * every ROM's battery controls are at most one tap away.
      */
     fun openAutoStartSettings(activity: Context): Boolean {
-        for (component in autoStartComponents()) {
-            val intent = Intent().setComponent(component)
-            if (launch(activity, intent)) {
-                VpnLog.i("opened vendor autostart screen: $component")
-                return true
-            }
-        }
+        if (activity.openFirst(*autoStartScreens(vendor).toTypedArray())) return true
         VpnLog.w("no vendor autostart screen matched for ${Build.MANUFACTURER}")
         return openAppDetails(activity)
     }
 
     /**
-     * Candidate Activities per vendor, most-current build first.
+     * Candidate screens per vendor, most-current build first.
      *
      * These are the screens the ROM's own battery UI links to. They are renamed
      * between OS versions with no notice and no compatibility guarantee, which is
      * why every vendor gets a list rather than one name, and why the generic
      * fallback below always exists.
      */
-    private fun autoStartComponents(): List<ComponentName> = when (vendor) {
+    internal fun autoStartScreens(vendor: Vendor): List<Intent> = when (vendor) {
         Vendor.HUAWEI -> listOf(
             // EMUI 9+ / HarmonyOS — "App launch" (manual launch management).
-            component("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+            screen("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+            // Honor on its own since 2021: the same page under its own name.
+            screen("com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
             // EMUI 8 — "Protected apps".
-            component("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"),
+            screen("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"),
             // EMUI 5/6 — "Startup manager".
-            component("com.huawei.systemmanager", "com.huawei.systemmanager.appcontrol.activity.StartupAppControlActivity"),
-            component("com.huawei.systemmanager", "com.huawei.systemmanager.power.ui.HwPowerManagerActivity"),
+            screen("com.huawei.systemmanager", "com.huawei.systemmanager.appcontrol.activity.StartupAppControlActivity"),
+            screen("com.huawei.systemmanager", "com.huawei.systemmanager.power.ui.HwPowerManagerActivity"),
         )
         Vendor.XIAOMI -> listOf(
-            // MIUI — "Autostart".
-            component("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+            // MIUI and HyperOS — "Autostart".
+            screen("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
             // MIUI — per-app battery saver ("No restrictions").
-            component("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"),
+            screen("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"),
         )
-        Vendor.OPPO -> listOf(
-            component("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
-            component("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"),
-            component("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"),
-            component("com.coloros.oppoguardelf", "com.coloros.powermanager.fuelgaue.PowerUsageModelActivity"),
-        )
+        Vendor.OPPO -> colorOs
         Vendor.VIVO -> listOf(
-            component("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
-            component("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"),
-            component("com.iqoo.secure", "com.iqoo.secure.safeguard.PurviewTabActivity"),
+            screen("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
+            screen("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"),
+            screen("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"),
+            screen("com.iqoo.secure", "com.iqoo.secure.safeguard.PurviewTabActivity"),
         )
         Vendor.SAMSUNG -> listOf(
             // One UI — Device care → Battery, where "Sleeping apps" lives.
-            component("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
-            component("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"),
-            component("com.samsung.android.sm", "com.samsung.android.sm.ui.battery.BatteryActivity"),
+            screen("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
+            screen("com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"),
+            screen("com.samsung.android.sm", "com.samsung.android.sm.ui.battery.BatteryActivity"),
         )
         Vendor.TRANSSION -> listOf(
             // Transsion's manager is renamed per generation; both spellings ship.
-            component("com.transsion.phonemaster", "com.cyin.himgr.autostart.AutoStartActivity"),
-            component("com.transsion.phonemanager", "com.itel.autobootmanager.activity.AutoBootMgrActivity"),
+            screen("com.transsion.phonemaster", "com.cyin.himgr.autostart.AutoStartActivity"),
+            screen("com.transsion.phonemanager", "com.itel.autobootmanager.activity.AutoBootMgrActivity"),
         )
+        // OxygenOS 12+ is ColorOS underneath; before that OnePlus had a page of its own.
         Vendor.ONEPLUS -> listOf(
-            component("com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"),
-        )
+            screen("com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"),
+        ) + colorOs
         Vendor.MEIZU -> listOf(
-            component("com.meizu.safe", "com.meizu.safe.security.SHOW_APPSEC"),
+            // An action, not an Activity's name.
+            Intent("com.meizu.safe.security.SHOW_APPSEC")
+                .addCategory(Intent.CATEGORY_DEFAULT)
+                .putExtra("packageName", context.packageName),
         )
         Vendor.ASUS -> listOf(
-            component("com.asus.mobilemanager", "com.asus.mobilemanager.entry.FunctionActivity"),
-            component("com.asus.mobilemanager", "com.asus.mobilemanager.MainActivity"),
+            screen("com.asus.mobilemanager", "com.asus.mobilemanager.entry.FunctionActivity"),
+            screen("com.asus.mobilemanager", "com.asus.mobilemanager.MainActivity"),
         )
         Vendor.OTHER -> emptyList()
     }
 
-    private fun component(pkg: String, cls: String) = ComponentName(pkg, cls)
-
-    /** The always-present fallback: our own entry in the system app list. */
-    private fun openAppDetails(activity: Context): Boolean = launch(
-        activity,
-        Intent(
-            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            Uri.parse("package:${context.packageName}"),
-        ),
+    /** Oppo and Realme, and OnePlus since OxygenOS 12. */
+    private val colorOs get() = listOf(
+        // ColorOS 12+ renamed its packages. Where these are closed to apps, App info opens instead.
+        screen("com.oplus.battery", "com.oplus.startupapp.view.StartupAppListActivity"),
+        screen("com.oplus.safecenter", "com.oplus.safecenter.startupapp.view.StartupAppListActivity"),
+        screen("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+        screen("com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"),
+        screen("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"),
+        screen("com.coloros.oppoguardelf", "com.coloros.powermanager.fuelgaue.PowerUsageModelActivity"),
     )
 
-    /**
-     * Start an Activity we do not own, treating "doesn't exist" as an expected
-     * outcome rather than an error. `SecurityException` is caught too: several
-     * ROMs export these screens to the system only, and on those an attempt
-     * throws rather than resolving to nothing.
-     */
-    private fun launch(activity: Context, intent: Intent): Boolean = try {
-        // Only add NEW_TASK when we weren't handed an Activity — from an Activity
-        // the screen should open inside our task so Back returns to us.
-        if (activity !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        activity.startActivity(intent)
-        true
-    } catch (e: ActivityNotFoundException) {
-        VpnLog.d("no activity for ${intent.component ?: intent.action}")
-        false
-    } catch (e: SecurityException) {
-        VpnLog.w("not permitted to open ${intent.component ?: intent.action}", e)
-        false
-    } catch (e: Exception) {
-        VpnLog.w("failed to open ${intent.component ?: intent.action}", e)
-        false
+    private fun screen(pkg: String, cls: String) = Intent().setComponent(ComponentName(pkg, cls))
+
+    /** The always-present fallback: our own entry in the system app list. */
+    private fun openAppDetails(activity: Context): Boolean = activity.openFirst(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
+        Intent(Settings.ACTION_SETTINGS),
+    )
+
+    companion object {
+        /** From what the phone says it is. The brand matters: Redmi, Poco and Realme are brands, not makers. */
+        fun vendorOf(manufacturer: String, brand: String): Vendor {
+            val names = listOf(manufacturer.lowercase(), brand.lowercase())
+            fun any(vararg known: String) = known.any { k -> names.any { k in it } }
+            return when {
+                // Honor shipped EMUI for years, and its own system kept the same page.
+                any("huawei", "honor") -> Vendor.HUAWEI
+                any("xiaomi", "redmi", "poco", "blackshark") -> Vendor.XIAOMI
+                any("oneplus") -> Vendor.ONEPLUS
+                any("oppo", "realme") -> Vendor.OPPO
+                any("vivo", "iqoo") -> Vendor.VIVO
+                any("samsung") -> Vendor.SAMSUNG
+                // Transsion: the Infinix/Tecno/itel family this app was written for.
+                any("infinix", "tecno", "itel", "transsion") -> Vendor.TRANSSION
+                any("meizu") -> Vendor.MEIZU
+                any("asus") -> Vendor.ASUS
+                else -> Vendor.OTHER
+            }
+        }
     }
 }

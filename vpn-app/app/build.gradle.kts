@@ -31,8 +31,8 @@ android {
         // 36: required by Google Play for new apps and updates since 31 Aug 2026.
         // compileSdk stays 35 until the AGP upgrade; Play checks only the target.
         targetSdk = 36
-        versionCode = 18
-        versionName = "1.12.1"
+        versionCode = 19
+        versionName = "1.12.2"
 
         // Arabic is the product's first language, not a translation, so the
         // default (unqualified) resources are Arabic and there is no fallback
@@ -114,6 +114,11 @@ android {
         }
     }
 
+    lint {
+        // A call older phones don't have crashes them, and no unit test can see it: tests run
+        // on the PC's Java. Fatal, so a release can't be built with one.
+        fatal += "NewApi"
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
         // Lets ScreenshotTest read real pixels back from the rendered screens.

@@ -1,27 +1,35 @@
 package com.weqaya.protect.guard
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.util.TypedValue
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
-import androidx.core.content.res.ResourcesCompat
+import android.widget.FrameLayout
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.weqaya.protect.MainActivity
 import com.weqaya.protect.R
+import com.weqaya.protect.ui.components.Mood
+import com.weqaya.protect.ui.guard.GuardCard
+import com.weqaya.protect.ui.guard.GuardCardText
+import com.weqaya.protect.ui.theme.WeqayaTheme
 import com.weqaya.protect.vpn.VpnLog
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -35,7 +43,8 @@ import javax.inject.Singleton
  * while Settings or a system dialog is in front, so it is never the barrier itself:
  * [goHome] is, and the card is what the person then sees.
  *
- * Plain views, not Compose: an overlay has no Activity lifecycle to host it.
+ * Compose in a bare window: there is no Activity behind it to give it a lifecycle, so it
+ * brings its own ([CardOwner]).
  */
 @Singleton
 class GuardOverlay @Inject constructor(
@@ -43,6 +52,7 @@ class GuardOverlay @Inject constructor(
 ) {
     private val main = Handler(Looper.getMainLooper())
     private var view: View? = null
+    private var owner: CardOwner? = null
 
     /** Leave whatever is in front. Allowed from the background by "display over apps". */
     fun goHome() {
@@ -54,42 +64,22 @@ class GuardOverlay @Inject constructor(
     }
 
     /** One of the guard's own switches was turned off: open the app to restore it. */
-    fun showGuardOff() = show(
-        title = R.string.guard_off_title,
-        body = R.string.guard_off_body,
-        extra = null,
-        button = R.string.guard_off_action,
-    ) {
+    fun showGuardOff() = show(GuardCardText(R.string.guard_off_title, R.string.guard_off_body, R.string.guard_off_action), Mood.Focus) {
         launch(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
     }
 
     /** A guarded screen was opened: cover it, and offer the way home. */
-    fun showBlock() = show(
-        title = R.string.block_title,
-        body = R.string.block_body,
-        extra = R.string.block_encourage,
-        button = R.string.block_ok,
-    ) {
+    fun showBlock() = show(LOCKED, Mood.Wink) {
         launch(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
     }
 
     /** An app built to get around filtering was opened: cover it, send them home. */
-    fun showBypassApp() = show(
-        title = R.string.bypass_title,
-        body = R.string.bypass_body,
-        extra = R.string.block_encourage,
-        button = R.string.block_ok,
-    ) {
+    fun showBypassApp() = show(BYPASS, Mood.Wink) {
         launch(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
     }
 
     /** Protection was switched off while committed: one tap brings it back. */
-    fun showReenable() = show(
-        title = R.string.reenable_title,
-        body = R.string.reenable_body,
-        extra = null,
-        button = R.string.reenable_action,
-    ) {
+    fun showReenable() = show(REENABLE, Mood.Worried) {
         launch(
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -108,15 +98,19 @@ class GuardOverlay @Inject constructor(
     }
 
     private fun removeNow() {
-        val v = view ?: return
+        val card = view ?: return
         view = null
-        runCatching { context.getSystemService(WindowManager::class.java)?.removeView(v) }
+        runCatching { context.getSystemService(WindowManager::class.java)?.removeView(card) }
+        owner?.end()
+        owner = null
     }
 
-    private fun show(title: Int, body: Int, extra: Int?, button: Int, onButton: () -> Unit) {
+    private fun show(text: GuardCardText, mood: Mood, onButton: () -> Unit) {
         main.post {
             if (view != null || !Settings.canDrawOverlays(context)) return@post
-            val v = build(title, body, extra, button, onButton)
+            val windows = context.getSystemService(WindowManager::class.java) ?: return@post
+            val life = CardOwner()
+            val card = build(windows, life, text, mood, onButton)
             val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             } else {
@@ -127,33 +121,33 @@ class GuardOverlay @Inject constructor(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,
                 type,
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                // Accelerated by hand: only an Activity's own window gets it by itself.
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 PixelFormat.OPAQUE,
-            )
+            ).apply {
+                // The sky runs behind the phone's bars and camera cut-out, with no strips of
+                // wallpaper left above and below. The words keep clear of them ([barsOf]).
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    fitInsetsTypes = 0
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
             runCatching {
-                context.getSystemService(WindowManager::class.java)?.addView(v, params)
-                view = v
-            }.onFailure { VpnLog.w("could not show the guard overlay", it) }
+                windows.addView(card, params)
+                view = card
+                owner = life
+            }.onFailure {
+                life.end()
+                VpnLog.w("could not show the guard overlay", it)
+            }
         }
     }
 
-    private fun dp(value: Int): Int = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), context.resources.displayMetrics,
-    ).toInt()
-
-    @SuppressLint("SetTextI18n")
-    private fun build(title: Int, body: Int, extra: Int?, button: Int, onButton: () -> Unit): View {
-        // The home screen's navy, so the card is recognisably ours and not the
-        // system's. Hex because these are plain views, outside the Compose theme.
-        val soft = Color.parseColor("#DCE6F1")
-        val mint = Color.parseColor("#A7EAD5")
-        val night = Color.parseColor("#142232")
-        fun font(res: Int): Typeface? = runCatching { ResourcesCompat.getFont(context, res) }.getOrNull()
-        val regular = font(R.font.almarai_regular)
-        val extraBold = font(R.font.almarai_extrabold)
-
+    private fun build(windows: WindowManager, life: CardOwner, text: GuardCardText, mood: Mood, onButton: () -> Unit): View {
         // Back acts like the button: never back into the covered screen.
-        val root = object : LinearLayout(context) {
+        val root = object : FrameLayout(context) {
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                 if (event.keyCode == KeyEvent.KEYCODE_BACK) {
                     if (event.action == KeyEvent.ACTION_UP) onButton()
@@ -161,62 +155,56 @@ class GuardOverlay @Inject constructor(
                 }
                 return super.dispatchKeyEvent(event)
             }
-        }.apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(night, Color.parseColor("#28595F")),
-            )
-            setPadding(dp(32), dp(32), dp(32), dp(32))
-            isFocusable = true
-            isFocusableInTouchMode = true
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-
-        fun text(res: Int, size: Float, color: Int, bold: Boolean, top: Int) = TextView(context).apply {
-            setText(res)
-            textSize = size
-            setTextColor(color)
-            gravity = Gravity.CENTER
-            typeface = if (bold) extraBold else regular
-            setLineSpacing(0f, 1.25f)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(top) }
-        }
-
+        root.setViewTreeLifecycleOwner(life)
+        root.setViewTreeSavedStateRegistryOwner(life)
+        root.isFocusableInTouchMode = true
         root.addView(
-            ImageView(context).apply {
-                setImageResource(R.drawable.weqaya_logo)
-                adjustViewBounds = true
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(120))
+            ComposeView(context).apply {
+                setContent {
+                    // Read again when the phone is turned.
+                    val bars = remember(LocalConfiguration.current) { barsOf(windows, resources.displayMetrics.density) }
+                    WeqayaTheme { GuardCard(text, mood, onButton, bars) }
+                }
             },
         )
-        root.addView(text(title, 27f, Color.WHITE, true, 24))
-        root.addView(text(body, 17f, soft, false, 10))
-        if (extra != null) root.addView(text(extra, 19f, mint, true, 24))
-
-        val action = TextView(context).apply {
-            setText(button)
-            textSize = 17f
-            setTextColor(night)
-            typeface = extraBold
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                cornerRadius = dp(18).toFloat()
-                setColor(Color.parseColor("#76D1BB"))
-            }
-            setPadding(dp(24), dp(16), dp(24), dp(16))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(36) }
-            setOnClickListener { onButton() }
-        }
-        root.addView(action)
         root.post { root.requestFocus() }
         return root
+    }
+
+    /**
+     * Room for the status bar, the navigation bar and the camera, asked of the phone itself:
+     * makers don't all report them to a window like this one.
+     */
+    private fun barsOf(windows: WindowManager, density: Float): PaddingValues {
+        // Before Android 11 the window already ends above the navigation bar.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return PaddingValues(top = 24.dp)
+        val bars = windows.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(
+            WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+        )
+        return PaddingValues.Absolute((bars.left / density).dp, (bars.top / density).dp, (bars.right / density).dp, (bars.bottom / density).dp)
+    }
+
+    /** A lifecycle for a window that has no Activity: running from showing to removal. */
+    private class CardOwner : SavedStateRegistryOwner {
+        private val registry = LifecycleRegistry(this)
+        private val saved = SavedStateRegistryController.create(this)
+        override val lifecycle: Lifecycle get() = registry
+        override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
+
+        init {
+            saved.performRestore(null)
+            registry.currentState = Lifecycle.State.RESUMED
+        }
+
+        fun end() {
+            registry.currentState = Lifecycle.State.DESTROYED
+        }
+    }
+
+    companion object {
+        val LOCKED = GuardCardText(R.string.block_title, R.string.block_body, R.string.block_ok, R.string.block_encourage)
+        val BYPASS = GuardCardText(R.string.bypass_title, R.string.bypass_body, R.string.block_ok, R.string.block_encourage)
+        val REENABLE = GuardCardText(R.string.reenable_title, R.string.reenable_body, R.string.reenable_action)
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -60,6 +61,8 @@ import com.weqaya.protect.ui.components.Tab
 import com.weqaya.protect.ui.contact.ContactActions
 import com.weqaya.protect.ui.contact.ContactContent
 import com.weqaya.protect.ui.contact.ContactUiState
+import com.weqaya.protect.guard.GuardOverlay
+import com.weqaya.protect.ui.guard.GuardCard
 import com.weqaya.protect.ui.home.ConsentContent
 import com.weqaya.protect.ui.home.GuardStep
 import com.weqaya.protect.ui.home.HomeActions
@@ -599,6 +602,29 @@ class ScreenshotTest {
         val answer = request(ReviewKind.Stop, ReviewStatus.Declined, "خذ يومًا، ولو ما زلت تحتاج الإيقاف أرسل طلبًا جديدًا.")
         WithNav(Tab.Home) { HomeContent(on.copy(answer = answer), HomeActions()) }
     }
+
+    private fun card(name: String, tap: Offset? = null) =
+        shot(name, tap = tap, after = 3_400) { GuardCard(GuardOverlay.LOCKED, Mood.Wink, {}, PaddingValues(top = 28.dp, bottom = 24.dp)) }
+
+    @Test fun locked() = card("50-locked")
+
+    /** Tapped, it laughs. */
+    @Test fun lockedTapped() = card("50-locked-tapped", tap = Offset(180f, 210f))
+
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h480dp")
+    fun lockedSmall() = card("50-locked-small")
+
+    @Test @Config(qualifiers = "+w760dp-h360dp-land")
+    fun lockedSideways() = card("50-locked-land")
+
+    @Test @Config(qualifiers = "+w800dp-h1280dp")
+    fun lockedTablet() = card("50-locked-tablet")
+
+    /** A switch no app can read, on a phone that may not have it: three answers must fit. */
+    @Test @Config(fontScale = 1.4f, qualifiers = "+w320dp-h1100dp")
+    fun flowVendorAskLargeFont() = flow(
+        "15-flow-vendor-ask-large-font", StepId.Vendor, on.copy(vendor = OemPowerManager.Vendor.OPPO), SetupFlow(StepId.Vendor, opened = true),
+    )
 
     @Test fun confirm() = shot("25-confirm") {
         Sheet { ConfirmContent("تسجيل الخروج؟", "ستتوقف الحماية على هذا الجهاز.", "تسجيل الخروج", "رجوع", {}, {}, danger = true) }
