@@ -6,7 +6,7 @@ import type { BlogPost } from "@/lib/blog";
 import { post as quit } from "@/content/en/how-to-quit-porn-muslim";
 import { post as blockers } from "@/content/en/best-porn-blockers-for-muslims";
 
-export interface EnglishPost extends Omit<BlogPost, "english" | "accent"> {
+export interface EnglishPost extends Omit<BlogPost, "accent"> {
   /** The Arabic version's address, when there is one. */
   arabic?: string;
 }

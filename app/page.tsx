@@ -14,7 +14,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { FAQS } from "@/lib/faq-data";
 import { SITE, graph, faqSchema, pageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({ path: "/", title: SITE.title, description: SITE.description, twin: "/en" });
+export const metadata = pageMeta({ path: "/", title: SITE.title, description: SITE.description });
 
 /** One night, from the dark street at the top to the same street at dawn. */
 export default function Home() {

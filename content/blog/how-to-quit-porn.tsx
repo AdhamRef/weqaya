@@ -15,7 +15,6 @@ export const post: BlogPost = {
   publishedAt: "2026-12-31",
   readingMinutes: 7,
   accent: "teal",
-  english: "/en/how-to-quit-porn-muslim",
   faq: [
     {
       q: "كم يومًا أحتاج لأترك الإباحية؟",

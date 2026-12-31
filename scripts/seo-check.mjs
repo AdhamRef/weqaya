@@ -41,7 +41,7 @@ await each(pages, async (url) => {
     try { JSON.parse(json); } catch { bad(url, "broken structured data"); }
   }
   for (const [, href] of html.matchAll(/<a [^>]*href="(\/[^"#?]*)/g)) if (!/\.apk$/.test(href)) links.set(href, url);
-  for (const [, href] of html.matchAll(/hrefLang="[^"]+" href="([^"]+)"/gi)) if (/^https?:/.test(href) && !pages.some((p) => p.replace(/\/$/, "") === href.replace(/\/$/, ""))) bad(url, `hreflang to ${href}`);
+  if (/<link rel="alternate" hrefLang=/i.test(html)) bad(url, "pairs languages, so Google may swap the Arabic page for the English one");
 });
 await each(links, async ([href, from]) => {
   const { status } = await get(LIVE + href);

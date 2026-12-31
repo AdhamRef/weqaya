@@ -15,7 +15,6 @@ export const post: BlogPost = {
   publishedAt: "2026-12-31",
   readingMinutes: 6,
   accent: "brand",
-  english: "/en/best-porn-blockers-for-muslims",
   faq: [
     {
       q: "ما أفضل تطبيق مجاني لحجب المواقع الإباحية بالعربية؟",

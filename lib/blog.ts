@@ -45,8 +45,6 @@ export interface BlogPost {
   faq?: { q: string; a: string }[];
   /** Studies and official pages the article leans on, shown at its end. */
   sources?: { title: string; url: string }[];
-  /** The English version's address, when there is one. */
-  english?: string;
   /** Rich article body (wrapped in <Prose/> by the page). */
   body: ReactNode;
 }

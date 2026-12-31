@@ -23,7 +23,7 @@ export const SITE = {
   /** Other ways people write it. */
   altNames: ["Weekaya", "Weqaya", "تطبيق وقاية"],
   url,
-  title: "وقاية: تطبيق مجاني لحجب المواقع الإباحية وحماية أولادك",
+  title: "وقاية Weekaya: تطبيق مجاني لحجب المواقع الإباحية وحماية أولادك",
   description:
     "وقاية (Weekaya) تطبيق عربي مجاني يحجب المواقع الإباحية والمحتوى الضار على موبايلك وأجهزة أولادك. لمن يريد ترك الإباحية ولمن يحمي بيته، بلا إعلانات ولا اشتراك.",
   /**
@@ -66,8 +66,6 @@ export interface PageMeta {
   title: string;
   description: string;
   lang?: "ar" | "en";
-  /** The same page in the other language, when there is one. */
-  twin?: string;
   keywords?: string[];
   /** Set for articles. */
   article?: { publishedAt: string; updatedAt?: string; tags?: string[] };
@@ -79,19 +77,17 @@ export interface PageMeta {
  * What a public page says about itself. Next replaces the parent's `openGraph` whole, so a
  * page that sets only some of it loses the picture or keeps the home page's address: always
  * build it here.
+ *
+ * No hreflang on purpose: pairing the languages made Google swap the Arabic home page for the
+ * English one for anyone whose Google is in English, as many Arab phones are.
  */
-export function pageMeta({ path, title, description, lang = "ar", twin, keywords, article, image }: PageMeta): Metadata {
-  const ar = lang === "ar" ? path : twin;
-  const en = lang === "en" ? path : twin;
+export function pageMeta({ path, title, description, lang = "ar", keywords, article, image }: PageMeta): Metadata {
   const picture = image ?? SITE.shareImage;
   return {
     title: lang === "en" || path === "/" ? { absolute: title } : title,
     description,
     keywords,
-    alternates: {
-      canonical: path,
-      ...(ar && en ? { languages: { ar, en, "x-default": en } } : {}),
-    },
+    alternates: { canonical: path },
     openGraph: {
       siteName: lang === "en" ? SITE.latinName : SITE.name,
       locale: lang === "en" ? "en_US" : SITE.locale,

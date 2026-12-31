@@ -20,7 +20,6 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return pageMeta({
     path: `/en/${post.slug}`,
     lang: "en",
-    twin: post.arabic,
     title: post.title,
     description: post.description,
     keywords: post.keywords,

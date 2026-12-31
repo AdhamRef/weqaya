@@ -42,7 +42,6 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: post.title,
     description: post.description,
     keywords: post.keywords,
-    twin: post.english,
     image: `/share/${slug}.jpg`,
     article: { publishedAt: post.publishedAt, updatedAt: post.updatedAt, tags: post.tags },
   });

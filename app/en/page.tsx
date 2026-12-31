@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { EnglishFaq, EnglishShell, GetAppEnglish } from "@/components/en/shell";
 import { PageHero } from "@/components/scene/page-hero";
@@ -5,13 +6,17 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { englishPosts } from "@/lib/english";
 import { faqSchema, graph, pageMeta } from "@/lib/seo";
 
-export const metadata = pageMeta({
-  path: "/en",
-  lang: "en",
-  twin: "/",
-  title: "Weekaya: free Arabic porn blocker for Muslims and families",
-  description: "Weekaya (وقاية) is a free Arabic app that blocks porn on your phone and your children's. For Muslims who want to quit, and for parents. No ads, no subscription.",
-});
+// Not for search results: whoever searches our name must land on the Arabic home page.
+// The English articles stay findable, and lead here.
+export const metadata: Metadata = {
+  ...pageMeta({
+    path: "/en",
+    lang: "en",
+    title: "Weekaya: free Arabic porn blocker for Muslims and families",
+    description: "Weekaya (وقاية) is a free Arabic app that blocks porn on your phone and your children's. For Muslims who want to quit, and for parents. No ads, no subscription.",
+  }),
+  robots: { index: false, follow: true },
+};
 
 const FAQ = [
   {
