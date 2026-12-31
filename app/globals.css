@@ -485,6 +485,42 @@ body {
 .article-prose blockquote p {
   margin: 0;
 }
+.article-prose .table-scroll {
+  margin: 1.75rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+}
+.article-prose table {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.8;
+}
+.article-prose th,
+.article-prose td {
+  padding: 0.85rem 1rem;
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border);
+}
+.article-prose tr:last-child > * {
+  border-bottom: 0;
+}
+.article-prose th {
+  color: var(--color-brand-800);
+  font-weight: 800;
+}
+.article-prose thead th {
+  background: var(--color-surface-muted);
+}
+.article-prose .verse {
+  font-family: var(--font-quran);
+  font-size: 1.5rem;
+  line-height: 2.2;
+  color: var(--color-brand-800);
+}
 .article-prose hr {
   margin: 2.5rem 0;
   border: 0;

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, LogIn, ShieldPlus } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
@@ -8,12 +7,13 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { PageHero } from "@/components/scene/page-hero";
 import { buttonClasses } from "@/components/ui/button";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/ios" },
-  title: "وقاية للآيفون والآيباد",
-  description: "ثبّت حماية وقاية على الآيفون والآيباد في دقائق. يعمل على الواي فاي وبيانات الموبايل.",
-};
+export const metadata = pageMeta({
+  path: "/ios",
+  title: "حجب المواقع الإباحية على الآيفون والآيباد مجانًا",
+  description: "ثبّت وقاية على الآيفون والآيباد في دقائق، ويحجب المواقع الإباحية في كل التطبيقات، على الواي فاي وبيانات الموبايل. مجانًا وبلا إعلانات.",
+});
 
 const STEPS = [
   "اضغط «تثبيت على الآيفون» ثم «سماح».",

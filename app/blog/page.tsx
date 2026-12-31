@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { PageHero } from "@/components/scene/page-hero";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -11,31 +10,14 @@ import {
   graph,
   breadcrumbSchema,
   blogPostingSchema,
+  pageMeta,
 } from "@/lib/seo";
 
-const TITLE = "مدوّنة وقاية: أدلّة الحماية الرقمية للأسرة";
+const TITLE = "مدوّنة وقاية: حجب الإباحية وتركها وحماية الأولاد";
 const DESCRIPTION =
   "مقالات وأدلّة عملية عن حجب الإباحية والمحتوى الضار، وحماية الأطفال على الإنترنت، والوعي بأضرار الإباحية وطرق الوقاية والتعافي، بلغة بسيطة ومجانًا.";
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  keywords: [
-    "مدونة حماية الأسرة",
-    "حجب الإباحية",
-    "حماية الأطفال على الإنترنت",
-    "أضرار الإباحية",
-    "الرقابة الأبوية",
-  ],
-  alternates: { canonical: "/blog" },
-  openGraph: {
-    type: "website",
-    url: absUrl("/blog"),
-    title: TITLE,
-    description: DESCRIPTION,
-  },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
-};
+export const metadata = pageMeta({ path: "/blog", title: TITLE, description: DESCRIPTION });
 
 export default function BlogIndexPage() {
   const [featured, ...rest] = posts;
@@ -49,7 +31,8 @@ export default function BlogIndexPage() {
     inLanguage: SITE.lang,
     blogPost: posts.map((p) =>
       blogPostingSchema({
-        slug: p.slug,
+        path: `/blog/${p.slug}`,
+        image: `/share/${p.slug}.jpg`,
         title: p.title,
         description: p.description,
         publishedAt: p.publishedAt,
@@ -71,7 +54,7 @@ export default function BlogIndexPage() {
           ]),
         )}
       />
-      <SiteHeader />
+      <SiteHeader guest />
       <main>
         <PageHero title="اقرأ، ثم احمِ بيتك" lead="أدلة عملية وكلام هادئ عن حجب الإباحية، وحماية الأطفال، والتعافي منها. بلغة بسيطة." />
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { BlogPost } from "@/lib/blog";
 import { Prose, KeyTakeaways, Callout } from "@/components/blog/prose";
 
@@ -18,6 +19,7 @@ export const post: BlogPost = {
   category: "توعية",
   tags: ["إدمان الإباحية", "التعافي", "الصحة النفسية", "المراهقون"],
   publishedAt: "2026-06-15",
+  updatedAt: "2026-12-31",
   readingMinutes: 8,
   accent: "teal",
   faq: [
@@ -94,7 +96,7 @@ export const post: BlogPost = {
         أصعب ما في التعافي أن يبقى المحتوى على بُعد نقرة في لحظة ضعف. حجب الوصول
         يقلّل الانتكاسات كثيرًا ويمنح فرصة لإعادة ضبط العادة. تعرّف كيف تفعل ذلك
         عمليًا في دليل{" "}
-        <a href="/blog/how-to-block-porn-sites">حجب المواقع الإباحية</a>.
+        <Link href="/blog/how-to-block-porn-sites">حجب المواقع الإباحية</Link>.
       </p>
 
       <h3>٢) استبدل، لا تكبت فقط</h3>
@@ -118,9 +120,9 @@ export const post: BlogPost = {
       <Callout tone="brand" title="لمن يساعد شخصًا يحب">
         <p>
           إن كنت تساعد ابنك أو قريبًا، اقرأ أيضًا{" "}
-          <a href="/blog/protect-children-from-pornography">
+          <Link href="/blog/protect-children-from-pornography">
             دليل حماية الأطفال من الإباحية
-          </a>{" "}
+          </Link>{" "}
           لتبني حدودًا داعمة تحفظ الثقة.
         </p>
       </Callout>
@@ -132,7 +134,8 @@ export const post: BlogPost = {
         لتفعيلها خطوة بخطوة — <strong>مجانًا بالكامل</strong>.
       </p>
       <p>
-        <a href="/start">ابدأ حمايتك الآن ←</a>
+        <Link href="/start">ابدأ حمايتك الآن ←</Link> وللطريق كله، اقرأ{" "}
+        <Link href="/blog/how-to-quit-porn">كيف أترك الإباحية؟ خطة عملية</Link>.
       </p>
     </Prose>
   ),

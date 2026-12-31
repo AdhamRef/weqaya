@@ -9,6 +9,10 @@ const ART: Record<string, () => React.ReactNode> = {
   "how-to-block-porn-sites": SleepingHouse,
   "protect-children-from-pornography": StudyRoom,
   "harms-of-pornography": NightRoom,
+  "block-porn-on-android": NightRoom,
+  "block-porn-on-iphone": StudyRoom,
+  "block-porn-on-router": SleepingHouse,
+  "my-child-saw-porn": StudyRoom,
 };
 
 /** A blog post preview card used on the index and in "related posts". */

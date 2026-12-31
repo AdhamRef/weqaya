@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Hero } from "@/components/landing/hero";
@@ -13,17 +12,16 @@ import { Reveal } from "@/components/reveal";
 import { ButtonLink } from "@/components/ui/button";
 import { JsonLd } from "@/components/seo/json-ld";
 import { FAQS } from "@/lib/faq-data";
-import { graph, faqSchema } from "@/lib/seo";
+import { SITE, graph, faqSchema, pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-};
+export const metadata = pageMeta({ path: "/", title: SITE.title, description: SITE.description, twin: "/en" });
 
 /** One night, from the dark street at the top to the same street at dawn. */
 export default function Home() {
   return (
     <>
-      <SiteHeader />
+      {/* Signed-in people never see this page (proxy.ts), so it can be ready before anyone asks. */}
+      <SiteHeader guest />
       <JsonLd data={graph(faqSchema(FAQS))} />
       <main>
         <Hero />

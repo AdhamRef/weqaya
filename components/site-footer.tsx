@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LogoMark } from "@/components/ui/logo";
 import { SITE } from "@/lib/seo";
 
@@ -17,6 +18,7 @@ const COLUMNS = [
       { href: "/help", label: "تواصل معنا" },
       { href: "/volunteer", label: "تطوّع معنا" },
       { href: "/blog", label: "المدوّنة" },
+      { href: "/blog/how-to-quit-porn", label: "كيف أترك الإباحية؟" },
       { href: "/about", label: "من نحن" },
     ],
   },
@@ -58,7 +60,12 @@ export function SiteFooter() {
             </nav>
           ))}
         </div>
-        <p className="mt-10 border-t border-white/10 pt-6 text-sm text-brand-200">© ٢٠٢٦ وقاية. جميع الحقوق محفوظة.</p>
+        <p className="mt-10 border-t border-white/10 pt-6 text-sm text-brand-200">
+          © ٢٠٢٦ وقاية (Weekaya). جميع الحقوق محفوظة.
+          <Link href="/en" hrefLang="en" lang="en" className="ms-4 inline-flex min-h-11 items-center underline underline-offset-4 hover:text-mint-200">
+            English
+          </Link>
+        </p>
       </div>
     </footer>
   );

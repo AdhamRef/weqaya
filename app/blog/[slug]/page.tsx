@@ -19,11 +19,11 @@ import {
   formatDate,
 } from "@/lib/blog";
 import {
-  absUrl,
   graph,
   blogPostingSchema,
   breadcrumbSchema,
   faqSchema,
+  pageMeta,
 } from "@/lib/seo";
 
 type Params = { params: Promise<{ slug: string }> };
@@ -37,28 +37,15 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const post = getPost(slug);
   if (!post) return {};
 
-  const url = absUrl(`/blog/${slug}`);
-  return {
+  return pageMeta({
+    path: `/blog/${slug}`,
     title: post.title,
     description: post.description,
     keywords: post.keywords,
-    alternates: { canonical: `/blog/${slug}` },
-    openGraph: {
-      type: "article",
-      url,
-      title: post.title,
-      description: post.description,
-      publishedTime: post.publishedAt,
-      modifiedTime: post.updatedAt || post.publishedAt,
-      authors: ["وقاية"],
-      tags: post.tags,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: post.title,
-      description: post.description,
-    },
-  };
+    twin: post.english,
+    image: `/share/${slug}.jpg`,
+    article: { publishedAt: post.publishedAt, updatedAt: post.updatedAt, tags: post.tags },
+  });
 }
 
 export default async function BlogPostPage({ params }: Params) {
@@ -70,13 +57,15 @@ export default async function BlogPostPage({ params }: Params) {
 
   const schemas: object[] = [
     blogPostingSchema({
-      slug: post.slug,
+      path: `/blog/${post.slug}`,
       title: post.title,
       description: post.description,
       publishedAt: post.publishedAt,
       updatedAt: post.updatedAt,
       keywords: post.keywords,
       section: post.category,
+      sources: post.sources,
+      image: `/share/${post.slug}.jpg`,
     }),
     breadcrumbSchema([
       { name: "الرئيسية", path: "/" },
@@ -89,12 +78,18 @@ export default async function BlogPostPage({ params }: Params) {
   return (
     <>
       <JsonLd data={graph(...schemas)} />
-      <SiteHeader />
+      <SiteHeader guest />
       <main>
         <article>
           <PageHero title={<span className="text-[2.125rem] sm:text-5xl sm:leading-snug">{post.title}</span>} lead={post.excerpt} className="max-w-3xl">
             <p className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 font-bold text-mint-200">
-              <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+              <span>
+                {post.updatedAt ? "حُدّث في " : ""}
+                <time dateTime={post.updatedAt ?? post.publishedAt}>{formatDate(post.updatedAt ?? post.publishedAt)}</time>
+              </span>
+              <Link href="/about" className="hover:text-white">
+                كتبه فريق وقاية
+              </Link>
               <span>قراءة {post.readingMinutes.toLocaleString("ar-EG")} دقائق</span>
             </p>
             <nav aria-label="مسار التنقّل" className="mt-3 flex items-center gap-1 text-[0.9375rem] font-bold text-brand-200">
@@ -150,6 +145,21 @@ export default async function BlogPostPage({ params }: Params) {
                     </details>
                   ))}
                 </div>
+              </section>
+            ) : null}
+
+            {post.sources?.length ? (
+              <section className="mt-10 border-t border-border pt-6">
+                <h2 className="text-xl font-extrabold text-brand-800">المصادر</h2>
+                <ul className="mt-3 space-y-2 text-[0.9375rem] leading-7">
+                  {post.sources.map((s) => (
+                    <li key={s.url}>
+                      <a href={s.url} target="_blank" rel="noopener" className="font-bold text-teal-700 underline underline-offset-4 hover:text-teal-600">
+                        <bdi>{s.title}</bdi>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
               </section>
             ) : null}
           </div>

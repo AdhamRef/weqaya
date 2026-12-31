@@ -10,7 +10,8 @@ import {
   graph,
   organizationSchema,
   websiteSchema,
-  webApplicationSchema,
+  appSchema,
+  pageMeta,
 } from "@/lib/seo";
 
 const almarai = Almarai({
@@ -35,6 +36,8 @@ const poppins = Poppins({
   display: "swap",
 });
 
+const home = pageMeta({ path: "/", title: SITE.title, description: SITE.description });
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
@@ -43,30 +46,14 @@ export const metadata: Metadata = {
   },
   description: SITE.description,
   applicationName: SITE.name,
-  keywords: [...SITE.keywords],
   authors: [{ name: SITE.name, url: SITE.url }],
   creator: SITE.name,
   publisher: SITE.name,
   category: "technology",
-  alternates: {
-    canonical: "/",
-  },
+  // No canonical here: a page that forgot its own would claim to be the home page.
   formatDetection: { telephone: false, email: false, address: false },
-  openGraph: {
-    type: "website",
-    locale: SITE.locale,
-    url: SITE.url,
-    siteName: SITE.name,
-    title: SITE.title,
-    description: SITE.description,
-  },
-  twitter: {
-    card: "summary_large_image",
-    site: SITE.twitter,
-    creator: SITE.twitter,
-    title: SITE.title,
-    description: SITE.description,
-  },
+  openGraph: home.openGraph,
+  twitter: home.twitter,
   robots: {
     index: true,
     follow: true,
@@ -78,10 +65,11 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-  // Fill from Google Search Console once verified.
-  verification: process.env.GOOGLE_SITE_VERIFICATION
-    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
-    : undefined,
+  // The codes Google Search Console and Bing Webmaster Tools give us.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined,
+  },
 };
 
 export const viewport: Viewport = {
@@ -105,7 +93,7 @@ export default function RootLayout({
           data={graph(
             organizationSchema(),
             websiteSchema(),
-            webApplicationSchema(),
+            appSchema(),
           )}
         />
         {children}

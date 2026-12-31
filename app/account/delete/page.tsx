@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -10,6 +9,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/prisma";
 import { MAX_TEXT, REASONS } from "@/lib/review-reasons";
 import { cancelReviews, createReview, getReviews, type ReviewState } from "@/lib/reviews";
+import { pageMeta } from "@/lib/seo";
 
 /*
   Public account-deletion page — the "web link" Google Play asks for in the
@@ -17,11 +17,11 @@ import { cancelReviews, createReview, getReviews, type ReviewState } from "@/lib
   out, it explains the process and asks them to sign in first.
 */
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/account/delete" },
+export const metadata = pageMeta({
+  path: "/account/delete",
   title: "حذف الحساب",
   description: "كيف تحذف حسابك في وقاية وكل بياناتك.",
-};
+});
 
 const WHAT_IS_DELETED = [
   "حسابك: الاسم ورقم الهاتف وكلمة المرور.",

@@ -14,7 +14,7 @@ import Script from "next/script";
 
 /** Public: it is in every page Umami counts. */
 const ID = "5b215f57-5ca8-42d3-a69f-4dcd549549ce";
-const PUBLIC = /^\/($|start$|register$|about$|help$|ios$|volunteer$|blog($|\/)|privacy$|terms$)/;
+const PUBLIC = /^\/($|start$|register$|about$|help$|ios$|volunteer$|blog($|\/)|privacy$|terms$|en($|\/))/;
 
 declare global {
   interface Window {

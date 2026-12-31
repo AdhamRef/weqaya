@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { BlogPost } from "@/lib/blog";
 import { Prose, KeyTakeaways, Callout } from "@/components/blog/prose";
 
@@ -104,19 +105,19 @@ export const post: BlogPost = {
         <p>
           إن كنت تقرأ هذا لأجل بيتك، فالخطوة التالية عملية: احجب المحتوى الإباحي
           عن أجهزتك اليوم. تعرّف كيف في دليل{" "}
-          <a href="/blog/how-to-block-porn-sites">حجب المواقع الإباحية</a>، أو
+          <Link href="/blog/how-to-block-porn-sites">حجب المواقع الإباحية</Link>، أو
           ابدأ مباشرة.
         </p>
       </Callout>
 
       <p>
-        <a href="/start">ابنِ حصن حماية بيتك الآن — مجانًا ←</a>
+        <Link href="/start">ابنِ حصن حماية بيتك الآن — مجانًا ←</Link>
       </p>
       <p>
         وإن كنت أبًا أو أمًّا، فدليل{" "}
-        <a href="/blog/protect-children-from-pornography">
+        <Link href="/blog/protect-children-from-pornography">
           حماية الأطفال من الإباحية
-        </a>{" "}
+        </Link>{" "}
         يمنحك خطة متوازنة تبدأ بها اليوم.
       </p>
     </Prose>

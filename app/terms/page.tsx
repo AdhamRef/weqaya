@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/legal-page";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/terms" },
+export const metadata = pageMeta({
+  path: "/terms",
   title: "شروط الاستخدام",
-  description: "شروط استخدام منصة وقاية.",
-};
+  description: "شروط استخدام تطبيق وقاية (Weekaya) وموقعه: ما نقدّمه مجانًا، وما نتوقعه منك.",
+});
 
 export default function TermsPage() {
   return (

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { BlogPost } from "@/lib/blog";
 import { Prose, KeyTakeaways, Callout } from "@/components/blog/prose";
 
@@ -19,6 +20,7 @@ export const post: BlogPost = {
   category: "دليل عملي",
   tags: ["حجب الإباحية", "الأجهزة", "الراوتر", "خطوة بخطوة"],
   publishedAt: "2026-07-05",
+  updatedAt: "2026-12-31",
   readingMinutes: 9,
   accent: "brand",
   faq: [
@@ -102,17 +104,20 @@ export const post: BlogPost = {
 
       <h3>١) على الأندرويد</h3>
       <p>
-        يدعم الأندرويد الحديث خاصية «DNS الخاص» على مستوى النظام: من{" "}
+        الأبسط أن تثبّت <Link href="/">تطبيق وقاية</Link> المجاني وتضغط «شغّل الحماية».
+        ومن دون تطبيق، يدعم الأندرويد الحديث خاصية «DNS الخاص» على مستوى النظام: من{" "}
         <strong>الإعدادات ← الشبكة والإنترنت ← DNS الخاص</strong>، تُدخل عنوان
         خادم التصفية الذي نوفّره لك، فيُطبَّق الحجب على كل التطبيقات، حتى على
-        بيانات الهاتف خارج المنزل.
+        بيانات الهاتف خارج المنزل. التفاصيل في{" "}
+        <Link href="/blog/block-porn-on-android">دليل أندرويد</Link>.
       </p>
 
       <h3>٢) على الآيفون والآيباد</h3>
       <p>
         على أجهزة آبل، تُفعَّل الحماية عبر ملف تعريف (Configuration Profile) يضبط
         الـ DNS على مستوى الجهاز. تثبّته مرة واحدة فيعمل الحجب على كل الشبكات،
-        ويصعب على الطفل إزالته دون رمز الجهاز.
+        ولا يُزال دون رمز الجهاز. التفاصيل في{" "}
+        <Link href="/blog/block-porn-on-iphone">دليل الآيفون</Link>.
       </p>
 
       <h3>٣) على الويندوز والماك</h3>
@@ -125,7 +130,8 @@ export const post: BlogPost = {
       <p>
         ضبط الراوتر مرة واحدة يحمي كل جهاز يتصل بشبكة المنزل: الهواتف،
         والحواسيب، والتلفاز الذكي، وأجهزة الأطفال. هذه أفضل نقطة تبدأ منها لو
-        أردت تغطية البيت كله بأقل جهد.
+        أردت تغطية البيت كله بأقل جهد. الخطوات في{" "}
+        <Link href="/blog/block-porn-on-router">دليل الراوتر</Link>.
       </p>
 
       <Callout tone="amber" title="انتبه للهواتف خارج المنزل">
@@ -161,15 +167,16 @@ export const post: BlogPost = {
         <strong>مجانًا بالكامل</strong>.
       </p>
       <p>
-        <a href="/start">ابدأ الآن وجهّز حمايتك في أقل من ٣ دقائق ←</a>
+        <Link href="/start">ابدأ الآن وجهّز حمايتك في أقل من ٣ دقائق ←</Link> أو{" "}
+        <Link href="/blog/best-porn-blocking-apps">قارن وقاية بالتطبيقات الأخرى</Link> أولًا.
       </p>
       <p>
         وإن أردت أن تفهم لماذا يستحقّ هذا الجهد، اقرأ عن{" "}
-        <a href="/blog/harms-of-pornography">أضرار الإباحية على الفرد والأسرة</a>،
+        <Link href="/blog/harms-of-pornography">أضرار الإباحية على الفرد والأسرة</Link>،
         أو كيف{" "}
-        <a href="/blog/protect-children-from-pornography">
+        <Link href="/blog/protect-children-from-pornography">
           تحمي أطفالك من الإباحية
-        </a>{" "}
+        </Link>{" "}
         بخطوات عملية.
       </p>
     </Prose>

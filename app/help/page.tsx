@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { decodeAnswers } from "@/lib/answers";
 import { recommend } from "@/lib/recommend";
 import { getCurrentUser } from "@/lib/auth";
@@ -8,12 +7,13 @@ import { cairoDate } from "@/components/dashboard/safety";
 import { LastRequest, type RequestState } from "@/components/help/last-request";
 import { PageFrame } from "@/components/dashboard/frames";
 import { GuidedForm } from "@/components/help/guided-form";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/help" },
-  title: "اطلب المساعدة",
-  description: "اترك رقمك ويتواصل معك فريقنا ليكمل تركيب الحماية معك.",
-};
+export const metadata = pageMeta({
+  path: "/help",
+  title: "اطلب المساعدة في تركيب وقاية",
+  description: "اترك رقمك ويتواصل معك فريق وقاية ليكمل معك تركيب الحماية من المواقع الإباحية. إنسان يرد عليك، ومجانًا.",
+});
 
 export default async function HelpPage({
   searchParams,

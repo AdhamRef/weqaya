@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { BlogPost } from "@/lib/blog";
 import { Prose, KeyTakeaways, Callout } from "@/components/blog/prose";
 
@@ -18,6 +19,7 @@ export const post: BlogPost = {
   category: "للآباء",
   tags: ["الأطفال", "الرقابة الأبوية", "حجب الإباحية", "الأسرة"],
   publishedAt: "2026-06-29",
+  updatedAt: "2026-12-31",
   readingMinutes: 8,
   accent: "mint",
   faq: [
@@ -100,9 +102,9 @@ export const post: BlogPost = {
       </ul>
       <p>
         لتفاصيل الضبط على كل جهاز، راجع دليلنا:{" "}
-        <a href="/blog/how-to-block-porn-sites">
+        <Link href="/blog/how-to-block-porn-sites">
           كيف تحجب المواقع الإباحية على جميع الأجهزة
-        </a>
+        </Link>
         .
       </p>
 
@@ -131,9 +133,9 @@ export const post: BlogPost = {
         <p>
           تغيّر مفاجئ في الخصوصية حول الشاشة، أو سهر غير معتاد، أو انفعال عند
           الاقتراب من الجهاز. إن لاحظتها، اقرأ عن{" "}
-          <a href="/blog/signs-of-porn-addiction">
+          <Link href="/blog/signs-of-porn-addiction">
             علامات إدمان الإباحية وكيف تتعامل معه
-          </a>
+          </Link>
           .
         </p>
       </Callout>
@@ -145,7 +147,11 @@ export const post: BlogPost = {
         بخطوة — أو نتولّى الإعداد عنك. <strong>مجانًا بالكامل.</strong>
       </p>
       <p>
-        <a href="/start">جهّز حماية أبنائك الآن ←</a>
+        <Link href="/start">جهّز حماية أبنائك الآن ←</Link>
+      </p>
+      <p>
+        وإن كان قد شاهد شيئًا بالفعل، فابدأ من هنا:{" "}
+        <Link href="/blog/my-child-saw-porn">ابني شاهد مقطعًا إباحيًا، ماذا أفعل؟</Link>
       </p>
     </Prose>
   ),

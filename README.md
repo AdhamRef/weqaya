@@ -34,3 +34,13 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Being found: search engines and AI assistants
+
+- `lib/seo.ts` holds who we are, every page's metadata (`pageMeta`) and the structured data. The address is `https://www.weekaya.com`: the bare one redirects, so never use it in canonicals or the sitemap.
+- Our official accounts go in `SITE.social` there, full addresses. That puts them in the structured data (`sameAs`) and `/llms.txt`.
+- New article: add it in `content/blog/` and `lib/blog.ts`, then run `node scripts/share-cards.mjs` for its share picture. English pages: `content/en/` and `lib/english.ts`.
+- Check a running site: `node scripts/seo-check.mjs http://localhost:3000` (no address: the live site).
+- After a deploy that changes public pages: `node scripts/indexnow.mjs` tells Bing and the other IndexNow engines.
+- Codes for Search Console and Bing, if not verified by DNS: `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`.
+- Comparison articles state prices and features of other apps. Check them again every few months and change the date.

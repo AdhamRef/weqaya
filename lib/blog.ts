@@ -14,6 +14,12 @@ import { post as blockPornSites } from "@/content/blog/how-to-block-porn-sites";
 import { post as protectChildren } from "@/content/blog/protect-children-from-pornography";
 import { post as harmsOfPorn } from "@/content/blog/harms-of-pornography";
 import { post as signsOfAddiction } from "@/content/blog/signs-of-porn-addiction";
+import { post as quitPorn } from "@/content/blog/how-to-quit-porn";
+import { post as bestApps } from "@/content/blog/best-porn-blocking-apps";
+import { post as android } from "@/content/blog/block-porn-on-android";
+import { post as iphone } from "@/content/blog/block-porn-on-iphone";
+import { post as router } from "@/content/blog/block-porn-on-router";
+import { post as childSaw } from "@/content/blog/my-child-saw-porn";
 
 export type Accent = "brand" | "teal" | "mint" | "amber";
 
@@ -37,17 +43,27 @@ export interface BlogPost {
   accent: Accent;
   /** Optional Q&A → rendered on the page and emitted as FAQPage schema. */
   faq?: { q: string; a: string }[];
+  /** Studies and official pages the article leans on, shown at its end. */
+  sources?: { title: string; url: string }[];
+  /** The English version's address, when there is one. */
+  english?: string;
   /** Rich article body (wrapped in <Prose/> by the page). */
   body: ReactNode;
 }
 
-/** All posts, newest first. Add new imports above and include them here. */
+/** All posts, newest first; the same day keeps this order. Add new imports above and include them here. */
 export const posts: BlogPost[] = [
+  quitPorn,
+  bestApps,
+  android,
+  iphone,
+  childSaw,
+  router,
   blockPornSites,
   protectChildren,
   harmsOfPorn,
   signsOfAddiction,
-].sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : -1));
+].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 
 export function getPost(slug: string): BlogPost | undefined {
   return posts.find((p) => p.slug === slug);

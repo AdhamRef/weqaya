@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Reveal } from "@/components/reveal";
@@ -6,13 +5,13 @@ import { FinalCta } from "@/components/landing/final-cta";
 import { PageHero } from "@/components/scene/page-hero";
 import { NightRoom, SleepingHouse } from "@/components/scene/rooms";
 import { ButtonLink } from "@/components/ui/button";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/about" },
+export const metadata = pageMeta({
+  path: "/about",
   title: "من نحن ورسالتنا",
-  description:
-    "قصة وقاية ورسالته: حماية كل بيت من الإباحية والمحتوى الضار، ببساطة ومجانًا، ودعوة لأن تكون سببًا في حماية غيرك.",
-};
+  description: "قصة وقاية (Weekaya) ورسالته: حماية كل بيت من الإباحية والمحتوى الضار، ببساطة ومجانًا، ودعوة لأن تكون سببًا في حماية غيرك.",
+});
 
 const PROMISES = [
   { title: "بسيط لكل إنسان", text: "خطوات واضحة بالصور، بلا مصطلحات. ومن يتعثّر نكمل معه التركيب بأنفسنا." },

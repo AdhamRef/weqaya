@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
 import { PageFrame } from "@/components/dashboard/frames";
 import { VolunteerForm } from "@/components/volunteer/volunteer-form";
 import { getCurrentUser } from "@/lib/auth";
 import { wayLabel } from "@/lib/volunteer-ways";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/volunteer" },
+export const metadata = pageMeta({
+  path: "/volunteer",
   title: "تطوّع معنا",
   description: "ساعد بيوتًا أكثر على الحماية من الإباحية والمحتوى الضار. اختر ما تتقنه، ونتواصل معك.",
-};
+});
 
 export default async function VolunteerPage({
   searchParams,

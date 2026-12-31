@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/legal-page";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/privacy" },
+export const metadata = pageMeta({
+  path: "/privacy",
   title: "سياسة الخصوصية",
-  description: "كيف تجمع وقاية بياناتك وتحميها.",
-};
+  description: "ما الذي يجمعه وقاية (Weekaya)، ولماذا، وما الذي لا يراه أحد. لا نبيع بياناتك ولا نعرض أسماء المواقع لأحد.",
+});
 
 export default function PrivacyPage() {
   return (
