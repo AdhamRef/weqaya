@@ -12,7 +12,7 @@ export function EnglishShell({ arabic = "/", children }: { arabic?: string; chil
     <div lang="en" dir="ltr" className="font-latin">
       <HeaderShell>
         <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link href="/en" className="inline-flex min-h-11 items-center gap-2.5 text-2xl font-bold text-white">
+          <Link href="/" className="inline-flex min-h-11 items-center gap-2.5 text-2xl font-bold text-white">
             <LogoMark />
             Weekaya
           </Link>
@@ -27,7 +27,7 @@ export function EnglishShell({ arabic = "/", children }: { arabic?: string; chil
           <p className="max-w-xl leading-8">Weekaya (وقاية) is a free Arabic app that blocks porn and other harmful sites, for you and your children.</p>
           <nav aria-label="Footer" className="mt-4 flex flex-wrap gap-x-6">
             {[
-              ["/en", "About Weekaya"],
+              ["/", "Weekaya (Arabic)"],
               ["/en/how-to-quit-porn-muslim", "How to quit porn"],
               ["/en/best-porn-blockers-for-muslims", "Compare blockers"],
               ["/help", "Contact (Arabic)"],

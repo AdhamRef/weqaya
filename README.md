@@ -40,7 +40,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 - `lib/seo.ts` holds who we are, every page's metadata (`pageMeta`) and the structured data. The address is `https://www.weekaya.com`: the bare one redirects, so never use it in canonicals or the sitemap.
 - Our official accounts go in `SITE.social` there, full addresses. That puts them in the structured data (`sameAs`) and `/llms.txt`.
 - New article: add it in `content/blog/` and `lib/blog.ts`, then run `node scripts/share-cards.mjs` for its share picture. English pages: `content/en/` and `lib/english.ts`.
-- Our readers are Arab, often with phones set to English. So `/en` stays out of search results and no page uses hreflang: with it, Google showed the English page to people searching our name.
+- Our readers are Arab, often with phones set to English. So the home page is Arabic only (`/en` leads to it), and no page uses hreflang: with it, Google showed English to people searching our name.
 - Check a running site: `node scripts/seo-check.mjs http://localhost:3000` (no address: the live site).
 - After a deploy that changes public pages: `node scripts/indexnow.mjs` tells Bing and the other IndexNow engines.
 - Codes for Search Console and Bing, if not verified by DNS: `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`.

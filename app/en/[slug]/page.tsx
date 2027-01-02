@@ -38,7 +38,7 @@ export default async function EnglishArticle({ params }: Params) {
         data={graph(
           blogPostingSchema({ ...post, path, section: post.category, lang: "en", image: SITE.shareImage }),
           breadcrumbSchema([
-            { name: "Weekaya", path: "/en" },
+            { name: "Weekaya", path: "/" },
             { name: post.title, path },
           ]),
           ...(post.faq ? [faqSchema(post.faq)] : []),
@@ -49,7 +49,7 @@ export default async function EnglishArticle({ params }: Params) {
           <PageHero title={<span className="text-[2.125rem] sm:text-5xl sm:leading-snug">{post.title}</span>} lead={post.excerpt} className="max-w-3xl">
             <p className="mt-6 flex flex-wrap gap-x-5 font-bold text-mint-200">
               <time dateTime={post.updatedAt ?? post.publishedAt}>{date(post.updatedAt ?? post.publishedAt)}</time>
-              <Link href="/en" className="hover:text-white">
+              <Link href="/" className="hover:text-white">
                 By the Weekaya team
               </Link>
             </p>

@@ -34,7 +34,6 @@ ${posts.map((p) => `- [${p.title}](${absUrl(`/blog/${p.slug}`)}): ${p.descriptio
 
 ## Guides in English
 
-- [About ${SITE.latinName}](${absUrl("/en")}): what it is, what it blocks, its limits, and answers to common questions
 ${englishPosts.map((p) => `- [${p.title}](${absUrl(`/en/${p.slug}`)}): ${p.description}`).join("\n")}
 
 ## أسئلة شائعة

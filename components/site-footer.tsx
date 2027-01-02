@@ -62,7 +62,7 @@ export function SiteFooter() {
         </div>
         <p className="mt-10 border-t border-white/10 pt-6 text-sm text-brand-200">
           © ٢٠٢٦ وقاية (Weekaya). جميع الحقوق محفوظة.
-          <Link href="/en" hrefLang="en" lang="en" className="ms-4 inline-flex min-h-11 items-center underline underline-offset-4 hover:text-mint-200">
+          <Link href="/en/how-to-quit-porn-muslim" hrefLang="en" lang="en" className="ms-4 inline-flex min-h-11 items-center underline underline-offset-4 hover:text-mint-200">
             English
           </Link>
         </p>
